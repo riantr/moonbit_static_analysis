@@ -7519,12 +7519,12 @@ The measured reach, under a rule that is written down in the settle and defended
 control fixture whose answer is known by construction:
 
 ```
-    0505 the corpus reach, package-level calls   : 31939
-    0505 the corpus reach, unchecked calls        : 26400
-    0505 the corpus reach, files carrying them    : 1231
-    0505 the corpus reach, unchecked share        : 82.7
+    0505 the corpus reach, package-level calls   : 31901
+    0505 the corpus reach, unchecked calls        : 26364
+    0505 the corpus reach, files carrying them    : 1237
+    0505 the corpus reach, unchecked share        : 82.6
     0505 the interface population, files          : 133
-    0505 the interface population, `pub fn`       : 1495
+    0505 the interface population, `pub fn`       : 1494
 ```
 
 That is the pinned `moonbitlang/core 0.1.20261117+06da1ed44`, and the rule is: a
@@ -26715,3 +26715,162 @@ toolchain was also faster: 2402 seconds of mutation against 2985.
        把它写成「没动」就是**报告了一次从未做过的测量**。
    ⇒ 而**树自己的数一个都没动**，在新编译器下也是：89 道 mutation 全 True，
      body 级 515 条判决（475 KILLED / 40 SURVIVED）与旧跑**逐条相同**，连 "of N" 的分母都没变。
+
+## 0654: THE TOOLCHAIN'S CORE MOVED UNDER THE CORPUS, AND FIVE STAGES SAID SO IN FIVE DIFFERENT NUMBERS
+
+0653's full gate ended with a stage that had gone red for a reason nobody had asked
+about: the per-function census control refused to run, because the pinned corpus no
+longer type-checks.
+
+MEASURED, on the same corpus bytes:
+
+    the OLD compiler   0.10.22+124d61d05    0 errors    exit 0    33 s
+    the NEW compiler   1.0.0-rc1+3c0520448  99 errors   exit 1     5 s
+
+and all ten of the error-carrying files are in `builtin/` -- `array_sort`,
+`array_sort_impl`, `arrayview`, `double_mod_nonjs`, `double_ryu_nonjs`, `int64`,
+`iterator`, `range`, `to_string`, `uint64` -- plus one unattributed
+`Error: failed when checking project`. So the corpus had not gone bad. **The
+compiler had moved**, and 0615 had already ruled on that shape: when the
+toolchain's own core moves, the pinned corpus moves with it.
+
+THE CORPUS MOVED. `moonbitlang/core@0.1.20261117+06da1ed44` became
+`0.1.20261126+3c0520448` -- the version this toolchain bundles -- fetched with
+`moon fetch` into a scratch directory and dropped into `.repos/`, which is
+git-ignored, so the tree stayed clean. 1,929 files on disk against 1,937, and the
+`moon.mod` version agrees with the coordinate.
+
+THEN THE MEASUREMENT, AND IT WAS TAKEN BY THE GATE RATHER THAN BY HAND. One run with
+`-SkipMutations -AllowCorpusDrift` reports every drifted pin in the shape the release
+gate prints them -- `pinned :` above `actual :` -- and `-AllowCorpusDrift` is what
+makes the corpus stage report a drift instead of failing at it, so the census and the
+control behind it are reached rather than skipped. That run took 1,049 seconds and
+`exit=1`, and the five stages it named are the five that carry a corpus-derived pin:
+
+    dir2-behavior, suppression-off, raiseq-reach, finding-quality, notice-flood
+
+Every one of them is the same sentence in a different place: **the corpus moved and
+the number did not**.
+
+WHAT MOVED, measured:
+
+    the core corpus   files  1766 -> 1758   parsed  1705 -> 1696
+                      notices 14157 -> 14081  unreliable 957 -> 953
+                      unchecked 14775 -> 14723  total 15144 -> 15064
+                      actionable 30 -> 30        withheld 100 -> 100
+    its own surface   declared 1155 -> 1153  covered 1075 -> 1072
+                      missing 80 -> 81        modelled-only 269 -> 272
+    the eight trees   notices 24176 -> 24100  printed 4035 -> 4055
+                      aggregated 20141 -> 20045
+    the p.40 pair     opportunities 2943 -> 2928  agreements 2282 -> 2267
+    the p.39 split    sig-unknown 1941 -> 1929   not-callable 7647 -> 7670
+                      unresolved 16 -> 19        method 21350 -> 21288
+                      dotdot 104 -> 107          not-verified 31058 -> 31013
+    the p.57 aggregate declared 1165 -> 1163  covered 1075 -> 1072  missing 90 -> 91
+    suppression off   UnusedLocal 701 -> 706   UnusedParam 1338 -> 1350
+    the `raise?` reach 224 sites / 36 files -> 225 / 37
+    the 0505 premises 31939 / 26400 / 1231 -> 31901 / 26364 / 1237
+                      pub fn 1495 -> 1494      .mbti files 133 -> 133
+    the notice flood  14157 / 12403 / 1754 / 1766 / 1705
+                      -> 14081 / 12307 / 1774 / 1758 / 1696
+    the behavior lens core printed 1784 -> 1804, total 15144 -> 15064,
+                      behavior 5 -> 8, behavior-only 4 -> 7
+
+AND THIS IS WHAT DID **NOT** MOVE, and the not-moving half is the measurement:
+
+  * the generated-interface count, **133**, and the unknown-type count, **0** --
+    the `.mbti` audit's published scope is unchanged by a corpus of nearly the same
+    shape, and it was measured rather than assumed;
+  * the per-function census: **47** actionable and **16** demoted, and the split is
+    unchanged corpus by corpus (core 46 and 16, `moonbit_labeler` 1 and 0, the other
+    five zeros);
+  * the census control: **17 of 17** files read, so the corpus is still clean under
+    the new compiler and every file that carries a finding is still opened by
+    `moon check`;
+  * this repository's own source: **288** files, the same own-source notice table,
+    the same SSA cost, the same own-source half of every eight-tree figure. That is
+    the arithmetic proof that only ONE tree moved: every eight-tree number changed
+    by exactly the core corpus's own change and by nothing else -- 24,176 - 76 =
+    24,100 notices, and the seven-corpus and eight-tree unverified splits differ in
+    each class by the same amount as the core's.
+
+TWO NUMBERS DISAGREED, AND THE DIFFERENCE WAS A MECHANISM RATHER THAN A DEFECT. A
+direct scan of the new corpus reported `actionable=29 total=15063`, and the gate's
+corpus stage reported `30 / 15064`. The gate does not call the scanner the way a
+reader would: `Scan-Tree` passes `--extern-iface-dir .repos`, and one finding on this
+corpus is only reachable through an interface declared in ANOTHER package. Re-running
+with the gate's own flags reproduces `30 / 15064` exactly. So the pin is the gate's
+口径 -- its own terms of measurement -- and the file that says so is the gate, which is
+why the pin was taken from the gate's own output rather than from a scan of my own.
+
+AND THE READMEs CARRIED A NUMBER NO GATE READ. Both show the tool's `NOTICES` table as
+an example of the output, and both carried `notices=14157 printed=1754 aggregated=12403`
+-- the core corpus's numbers, written by hand. `check_readme_links.ps1` derives the
+eight-tree total and its split and every corpus row in the pin table, but the EXAMPLE
+BLOCK was read by nothing, so it would have been left stale by a corpus move and
+nothing would have said so. That is 0650's rule again, word for word. It is gated now,
+with two claims: the example's `notices=` is the pinned core corpus's notice count, and
+the example's `printed + aggregated = notices`, which is the identity the analyzer
+asserts on that very line. The second one is there because `printed` and `aggregated`
+for the core corpus are pinned in `settle_0506_notice_flood.ps1` -- a script this gate
+does not run -- so the identity is what catches a partial edit without making one gate
+depend on another's pins.
+
+AND THE DOCUMENTS HAD TWO MORE DEFECTS, AND THE SECOND ONE WAS FOUND BY THE FIX FOR THE
+FIRST. Drafting the `--out` documentation made the flag tables the next place to look, and
+`README.zh.md`'s table had drifted twice: `--ssa-cost` and `--contexts` were JAMMED ONTO ONE
+LINE with `||` -- so `--contexts` rendered as extra cells inside the `--ssa-cost` row -- and
+`--metrics`, `--explain` and `--explain-all` were missing outright. 13 rows against the
+English table's 17, one of the 13 malformed. Nothing read either table, so nothing could say
+so: the two READMEs document ONE CLI and were two implementations of its flag list.
+
+THE REPAIR CARRIES ITS OWN TRIPWIRE, because a one-time repair of that class comes back. It
+lives in `check_readme_links.ps1` and makes four claims: every flag the root `main.mbt`
+parses has a row in EACH table (so the table is checked against the CODE, not against
+itself); a row may name only ONE flag (that is the `||` jam, caught structurally, as two rows
+in one line); and the two tables carry the SAME set.
+
+AND THE TRIPWIRE FIRED ON ITS FIRST RUN, on a defect neither table had. `--taint-source` and
+`--taint-sink` are parsed by `main.mbt` (0587) and had a row in NEITHER table. Both missing
+means "the two tables carry the same set" was GREEN -- the harder shape to notice, because one
+document missing a row looks like a typo while two documents missing the same row looks like a
+decision. They are rows now, worded against the CLI's own usage comment: `--taint-source <fn>`
+names a function whose RESULT is tainted; `--taint-sink <fn>:<idx>` names a function and the
+index of its sensitive argument; and a sink that does not parse is an `ERROR` that stops the
+scan, because a sink whose index was silently dropped would scan the program and report
+nothing, which looks exactly like a clean program.
+
+THREE documents-versus-code defects in one increment -- the NOTICES example block that no gate
+read, the jammed row with three siblings missing, and the two taint flags in no table at all --
+and they share one cause: the README is a SECOND IMPLEMENTATION of what the tool does, and
+nobody was comparing the two.
+
+=> 判决: **工具链的 core 一动，语料就必须跟着动；而「跟着动」不是改一个版本号，是把每一个以语料为自变量的数重新测一遍，包括那些文档里手抄的。**
+   ⇒ 实测（2026-11-27/28）：同一份语料字节，旧 moonc `0.10.22+124d61d05` 给 **0 error / exit 0 / 33 s**，
+     新 moonc `1.0.0-rc1+3c0520448` 给 **99 error / exit 1 / 5 s**，10 个报错文件**全在 `builtin/`**
+     ⇒ **不是语料坏了，是编译器动了** ⇒ 0615 的先例适用：语料跟着工具链走。
+   ⇒ 而**测量要走门禁自己的通道**：一轮 `-SkipMutations -AllowCorpusDrift` 就把五段漂移
+     （dir2-behavior / suppression-off / raiseq-reach / finding-quality / notice-flood）
+     的 `pinned :` 与 `actual :` 全部打出来，1,049 秒，**不手工复刻任何一条 corpus 计算逻辑**。
+   ⇒ 而**两个数不同先比口径**：我直扫得到 `actionable=29 total=15063`，门禁得到 `30 / 15064`
+     ⇒ 差的那一条来自 `--extern-iface-dir .repos`——**一个只在别的包声明的接口里才可达的发现**
+     ⇒ 用门禁自己的旗标复跑，逐字复现 `30 / 15064` ⇒ **pin 取门禁的口径，不取我自己的口径**。
+   ⇒ 而**「没动」也是测量的一部分**：133 个生成接口、0 条 unknown-type、census 的 47/16、
+     控制段的 17/17、本仓库自己的 288 个文件与 SSA 成本**一个都没动**
+     ⇒ 这同时是「只有一棵树动了」的算术证明：每一条八树数字的变化量**恰好等于 core 自己那一份**
+       （24176 − 76 = 24100，等等）。
+   ⇒ 而**手抄的已发布数字，门禁不会替你看**：两份 README 的 `NOTICES` 示例块是手写的，
+     `check_readme_links.ps1` 派生八树总数与拆分、派生 pin 表里每一行语料，**唯独不读那个示例块**
+     ⇒ 语料一动它就会静止在那儿，而**没有任何东西会说一句话** ⇒ 这正是 0650 那条规矩
+     （"a published number that is not gated is a number that can go missing silently"）
+     ⇒ 现在它被两条判据看着：示例的 `notices=` 必须等于 pin 的 core 计数；示例的
+       `printed + aggregated = notices`，也就是分析器自己在那一行上断言的那个恒等式。
+   ⇒ 而**文档是「工具做了什么」的第二份实现，没人比对它就会漂**：这一处增量里抓到三处
+     文档-vs-代码缺口——README 的 `NOTICES` 示例块没有门禁在读；zh 旗标表被 `||` 挤坏一行的
+     同时整行丢了三条（少 `--metrics` / `--explain` / `--explain-all`）；`--taint-source` /
+     `--taint-sink` 两张表都没有。
+     ⇒ 而第三处是**前两处的修法的第一跑抓出来的**（绊线：解析器里每个旗标必须在两张表里各有一行、
+       一行只许点一个旗标、两张表必须是同一个集合）⇒ **修好这一次不算修，能抓住下一次才算。**
+     ⇒ 而**「两张表都缺同一行」比「一张表缺一行」更难看见**：前者让「两张表一致」这条判据亮绿
+       ⇒ ⇒ 所以判据要对着**代码**（解析器实际解析哪些旗标）立，不是对着**另一份文档**立。
+

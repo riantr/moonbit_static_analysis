@@ -15,7 +15,7 @@ param([string]$Root = '')
 #     async               printed  252  total 1656   behavior 0
 #     proton              printed  497  total 1799   behavior 0
 #     proton_contract     printed    0  total   29   behavior 0
-#     moonbit_core        printed 1784  total 15144  behavior 5  only 4
+#     moonbit_core        printed 1804  total 15064  behavior 8  only 7
 #
 # CORRECTED 2026-11-23. THIS ROW MOVED WITH 0640, AND 0642 IS THE INCREMENT THAT
 # PAYS THE DEBT. The row said:
@@ -158,7 +158,7 @@ $TARGETS = [ordered]@{
   'async'           = 'moonbitlang\async\0.22.4'
   'proton'          = 'moonbit-community\proton\0.3.4'
   'proton_contract' = 'moonbit-community\proton_contract\0.3.4'
-  'moonbit_core'    = 'moonbitlang\core\0.1.20261117+06da1ed44'
+  'moonbit_core'    = 'moonbitlang\core\0.1.20261126+3c0520448'
 }
 $gt = 0; $gb = 0; $go = 0; $gs = 0
 $measured = [ordered]@{}

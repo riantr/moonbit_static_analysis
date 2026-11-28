@@ -100,11 +100,11 @@ if (-not (Test-Path -LiteralPath $moonrun)) {
 # package-level calls, 16,250 -> 24,894 of them unchecked, 657 -> 1,160 files
 # carrying one, 159 -> 263 `.mbti` files and 2,116 -> 2,812 `pub fn`
 # declarations across them.
-$WANT_REACH_TOTAL   = 31939   # calls to a package-level function, pinned corpus
-$WANT_REACH_UNCHECK = 26400   # of those, the signature is known by NAME only
-$WANT_REACH_FILES   = 1231    # files carrying an unchecked call
+$WANT_REACH_TOTAL   = 31901   # calls to a package-level function, pinned corpus
+$WANT_REACH_UNCHECK = 26364   # of those, the signature is known by NAME only
+$WANT_REACH_FILES   = 1237    # files carrying an unchecked call
 $WANT_MBTI_FILES    = 133     # .mbti files in the pinned corpus
-$WANT_MBTI_PUBFN    = 1495    # `pub fn` declarations across them
+$WANT_MBTI_PUBFN    = 1494    # `pub fn` declarations across them
 $WANT_FAMILIES      = 18      # members of the `Family` enum
 $WANT_NAME_DIFFERS  = 5       # of them, whose public name is not the tag minus `F`
 
@@ -423,7 +423,7 @@ if ($c.Total -eq 4 -and $c.Checked -eq 1 -and $c.Unchecked -eq 3 -and $c.Uncheck
   Say-Bad 'A6ctl' 'total=4 checked=1 unchecked=3 (1 another .mbt, 2 interface only)' ('total=' + $c.Total + ' checked=' + $c.Checked + ' unchecked=' + $c.Unchecked + ' (' + $c.UncheckedMbt + ', ' + $c.UncheckedIface + ')') 'the counter is not trusted, so no reach number is reported'
 }
 
-$core = Join-Path $repos 'moonbitlang\core\0.1.20261117+06da1ed44'
+$core = Join-Path $repos 'moonbitlang\core\0.1.20261126+3c0520448'
 if ($Tree -ne '') { $core = $Tree }
 if (-not (Test-Path -LiteralPath $core)) {
   Write-Output ('  A6        ABORT    the pinned corpus is not there: ' + $core)

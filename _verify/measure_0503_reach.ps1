@@ -153,7 +153,7 @@ $wantFiles = [int]$pinM.Groups[2].Value
 $wantOthers = [int]$othM.Groups[1].Value
 
 # --- the measurement ---------------------------------------------------------
-$core = Join-Path $repos 'moonbitlang\core\0.1.20261117+06da1ed44'
+$core = Join-Path $repos 'moonbitlang\core\0.1.20261126+3c0520448'
 if ($Tree -ne '') { $core = $Tree }
 if (-not (Test-Path -LiteralPath $core)) {
   Write-Output ('FAIL: the corpus is not there: ' + $core)

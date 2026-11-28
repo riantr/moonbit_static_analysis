@@ -69,7 +69,7 @@ is the taxonomy and the authority for what each suffix means):
   (import blocks, `#attribute` lines, const/let, `impl ... for T`, suberror,
   using re-exports, async/extern, type params, labeled params, noraise/cancel).
   Verified over the **133** generated interfaces of the pinned
-  `moonbitlang/core` corpus (`0.1.20261117+06da1ed44`, the one the release gate
+  `moonbitlang/core` corpus (`0.1.20261126+3c0520448`, the one the release gate
   measures): **133/133** clean -- 0 `unknown type ... in interface signature`
   findings. The injected-defect control was re-run on 2026-10-06 against that
   day's parser: 5 defect classes caught, 2 negative controls silent (7/7), over

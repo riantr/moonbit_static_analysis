@@ -400,6 +400,8 @@ moonx riantr/moonbit_static_analysis@latest <target> [flags]
 | `--families MSA-007,MSA-002` | report **only** these families, by their **stable id**. The ids are the `MSA-NNN` codes every rendered finding and every JSON record carries; the full roster is in [Confidence, ids, profiles and `nosec`](#confidence-ids-profiles-and-nosec). An id this version does not know is a `WARNING` and the scan still runs -- a family added in a later release must not make an older analyzer's profile unusable, and a typo must be loud rather than fatal. |
 | `--exclude-families MSA-007` | report everything **except** these families. The same id vocabulary and the same rules. An id that is **both** included and excluded is an `ERROR` and the scan does not run at all: the two rules contradict each other, and which one won would be decided by the order of two `if`s inside the scanner. |
 | `--honor-nosec` | honour `// nosec` comments in the **analysed** source: `// nosec` silences every finding on that line, and `// nosec MSA-007` silences that one family on that line. **Off by default**, and the default is a decision rather than an omission: a tool that stops reporting a finding because of a comment in the analysed source has an output the reader cannot trust without reading that source first. A `// nosec` that suppresses **nothing** is reported as a finding of its own -- a stale suppression is a fact about the source, and the source is what this tool analyses. |
+| `--taint-source <fn>` | a **SOURCE**: a function whose **result** is tainted data. Repeatable. The security analysis has to know which functions produce untrusted data, and that is a fact about the analysed project — nothing a toolchain can know — so you name them. |
+| `--taint-sink <fn>:<idx>` | a **SINK**: a function and the index of its **sensitive** argument, counted from zero. Repeatable. `--taint-sink log:0` is the deck's own `<log(String), 0>`. A sink that does not parse is an `ERROR` and the scan does not run: a sink whose index was silently dropped would scan the program and report nothing, which looks exactly like a clean program. |
 | `--ssa-cost` | Measure what **static single assignment** would cost on the target tree and print one `SSA-COST` line: the variables the programs define, the versions SSA would give them, the phi-functions, and the copies their removal would need. It is a **query** and not a scan — it prints the line and stops, and no finding is reported. The claim it measures is the lecture's own — the *Intermediate Representation* lecture (`2_IR.pdf`, Nanjing University, Fall 2026), p.37: *"SSA may introduce too many variables and phi-functions"* — a claim with no number in it. The line carries its **coverage** beside the numbers, because a number without its coverage is half a number. |
 `--mmd` requires its path and `--mmd-auto` is a separate flag, on purpose: an optional
 value is ambiguous, because in `<target> --mmd <path>` the bare word after `--mmd` could
@@ -443,8 +445,8 @@ SUMMARY	files=107	parsed=32	actionable=56	notices=212	unreliable=15759	withheld=
   in one `NOTICES` table at the end of the scan:
 
 ```
-NOTICES	TOTAL	notices=14157	printed=1754	aggregated=12403	1754 of them are printed per line: the ones that can hide a finding, and the low-confidence ones, which name a place. The other 12403 are counted by shape below
-NOTICES	count=8330	test declaration is outside the analyzed subset; its body was not analyzed
+NOTICES	TOTAL	notices=14081	printed=1774	aggregated=12307	1774 of them are printed per line: the ones that can hide a finding, and the low-confidence ones, which name a place. The other 12403 are counted by shape below
+NOTICES	count=8390	test declaration is outside the analyzed subset; its body was not analyzed
 ```
 
   The table's `notices` is the SUMMARY's `notices`, its `printed` plus its `aggregated` is
@@ -636,17 +638,17 @@ the sentence named are the only two that **report** anything. The other three ar
 
 | reason | this tree | the seven corpora | reports? |
 |---|---:|---:|---|
-| a method call — the lens has no signature for a method | **3,855** | **21,350** | silent |
-| a callee that is not callable | **500** | **7,647** | reports (`MSA-008`) |
-| a cross-file value whose signature was never read | **191** | **1,941** | silent |
-| a `..` chain link — the lens has no signature for it | **0** | **104** | silent |
-| a name that did not resolve at all | **0** | **16** | reports (`MSA-002`) |
-| **the remainder** | **4,546** | **31,058** | |
+| a method call — the lens has no signature for a method | **3,855** | **21,288** | silent |
+| a callee that is not callable | **500** | **7,670** | reports (`MSA-008`) |
+| a cross-file value whose signature was never read | **191** | **1,929** | silent |
+| a `..` chain link — the lens has no signature for it | **0** | **107** | silent |
+| a name that did not resolve at all | **0** | **19** | reports (`MSA-002`) |
+| **the remainder** | **4,546** | **31,013** | |
 
-So **89.0 %** of this tree's 4,546 unverified call sites are silent, **75.3 %** of the
-corpora's 31,058 are, and **84.8 %** of this tree's remainder is one reason the old
+So **89.0 %** of this tree's 4,546 unverified call sites are silent, **75.2 %** of the
+corpora's 31,013 are, and **84.8 %** of this tree's remainder is one reason the old
 sentence never named — a method call. Across the seven corpora and this repository's own
-source together: **35,604** unverified call sites, of which **25,205** are method calls.
+source together: **35,559** unverified call sites, of which **25,143** are method calls.
 The old sentence was not wrong about the two classes it named — those are the two that
 report — but it was wrong about the **whole**, and a reader could not tell which part of
 the remainder was which. The split is printed by the analyzer as its own
@@ -763,10 +765,10 @@ line.
 | a genuine defect in the file | `error:` | actionable |
 
 Measured across the seven pinned corpora and this repository's own source, with the
-per-file printing cap lifted so the count is the whole finding set: **24,176** notices —
+per-file printing cap lifted so the count is the whole finding set: **24,100** notices —
 every declared scope limit, plus the low-confidence findings demoted in 0.4.38. The scan
-says so itself: its `NOTICES` table counts **4,035** of them as printed per line and
-**20,141** as aggregated — which is 4,035 + 20,141 = 24,176, the same number — and the 4,035
+says so itself: its `NOTICES` table counts **4,055** of them as printed per line and
+**20,045** as aggregated — which is 4,055 + 20,045 = 24,100, the same number — and the 4,055
 is exactly the number of rendered notice lines, the scope limits and the demoted findings
 together. A genuine defect of this family would
 render `error:`, and the release gate counts those separately and requires zero — and there
@@ -789,12 +791,12 @@ false positive on correct code.
 
 Measured, and the number is the reason this is worth reading. With the region suppression
 switched off — one line in `Walker::holes_in`, and the diff against the shipped build —
-the tool produces **701** `UnusedLocal` and **1,338** `UnusedParam` findings across the
+the tool produces **706** `UnusedLocal` and **1,350** `UnusedParam` findings across the
 seven pinned corpora and this repository's own source — the same 288 files the notice table
 above counts, with `_verify/` excluded because it holds no tracked source, so the pair is
 reproducible from a clean checkout. With it on, as it ships, it
 produces **one** of them: a local assigned and never read, in `moonbit_labeler`. So the
-suppression is hiding **700** locals and **1,338** parameters, and the per-binding
+suppression is hiding **705** locals and **1,350** parameters, and the per-binding
 narrowing recovers **none** of them on today's corpora — every one of those bindings is
 declared *before* its region, and the region could still have read it. What the narrowing
 buys is that regions are judged one binding at a time, so that **reading** a region
@@ -1844,8 +1846,8 @@ target was resolvable all along:
 
 | the deck's p.40 pair | count |
 |---|---|
-| cross-file calls whose callee the `.mbti` declares a signature for | **2,943** |
-| of those, the ones whose declared arity agrees with the argument count of the call | **2,282** |
+| cross-file calls whose callee the `.mbti` declares a signature for | **2,928** |
+| of those, the ones whose declared arity agrees with the argument count of the call | **2,267** |
 
 **AND THE 661 THAT DISAGREE ARE NOT A BUG IN THE ARITHMETIC — THEY ARE A WARNING ABOUT THE
 TABLE.** The interface table is **flat**: every `.mbti` under `.repos` is merged into one
@@ -1901,11 +1903,11 @@ about those forty types.
 
 | the deck's p.57 question | declared | covered | missing |
 |---|---|---|---|
-| `moonbit_core` — the standard library | **1,155** | **1,075** | **80** |
+| `moonbit_core` — the standard library | **1,153** | **1,072** | **81** |
 | `async` | 10 | 0 | 10 |
 | the other five corpora | 0 | 0 | 0 |
 | this repository | 0 | 0 | 0 |
-| **the eight trees** | **1,165** | **1,075** | **90** |
+| **the eight trees** | **1,163** | **1,072** | **91** |
 
 **AND THE ZEROS ARE THE MEASUREMENT, NOT A GAP IN THE MEASUREMENT.** The hand-modelled
 table is the **standard library's** surface, and a user's own package declares no method
@@ -1913,22 +1915,22 @@ of it — so only the tree that *is* the standard library says anything about it
 is the one other tree that says something: it declares ten methods of a built-in type
 (`Buffer`), and the hand-written table holds none of them.
 
-**THE 80 ARE THE FALSE-POSITIVE DIRECTION, AND THEY DO NOT FIRE TODAY.** A name the
+**THE 81 ARE THE FALSE-POSITIVE DIRECTION, AND THEY DO NOT FIRE TODAY.** A name the
 toolchain declares and the hand-written table lacks is a false positive waiting — *if the
-interfaces are not there to carry it*. MEASURED on `moonbit_core`: **0** of the 80
+interfaces are not there to carry it*. MEASURED on `moonbit_core`: **0** of the 81
 appear in an `undefined function` finding, because the `.mbti` files resolve them. So
 the gap is a **fallback** gap, and it is the direction the deck's p.60-61 alternative
 would close for good.
 
-**AND THE OTHER DIRECTION IS 269** — the table's own names `moonbit_core` no longer
+**AND THE OTHER DIRECTION IS 272** — the table's own names `moonbit_core` no longer
 declares. That is the MISSED-REPORT direction, and it is the one the table's header says
 it accepts on purpose: keeping a name the toolchain has dropped is a missed report, while
 dropping a name the toolchain still has is a false positive.
 
 **AND THE TABLE IS ONE TOOLCHAIN GENERATION BEHIND, WHICH IS MEASURED TOO — AND THE
 MEASUREMENT HAS MOVED SINCE IT WAS FIRST MEASURED.** The table is stamped
-`moon 0.1.20261016`; this host's toolchain is `moon 0.1.20261117`, and the core it pins
-declares **1,155** with **80** missing — the same numbers the host toolchain's own core
+`moon 0.1.20261016`; this host's toolchain is `moon 0.1.20261126`, and the core it pins
+declares **1,153** with **81** missing — the same numbers the host toolchain's own core
 tree measures. The pin one toolchain generation back declared **1,123** with **47**
 missing, so the gap is **wider** than the table's stamp implied, and the measurement
 **does** move between two toolchain generations. The earlier claim that it did not was

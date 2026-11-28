@@ -1075,7 +1075,7 @@ Write-Output ('  version : ' + (((Select-String -Path (Join-Path $root 'moon.mod
 #        extent and is therefore PRINTED rather than aggregated
 # The corpus stage re-measures the sum on every run, so this derivation is
 # checked rather than trusted.
-$NOTICE_TOTAL = '24176'
+$NOTICE_TOTAL = '24100'
 # 0550. THE EIGHT-TREE SPLIT, and the gap it closes. 0547 recorded the gap in
 # these words: "the EIGHT-TREE split is not -- `check_readme_links.ps1` checks
 # the total and the own-source pair, and the '3,402 + 16,214' sentence is prose
@@ -1241,8 +1241,8 @@ $NOTICE_TOTAL = '24176'
 # later, in the corpus stage, and reported as "corpus drift": the verdict was
 # right and the accusation was wrong). The pin-reconciliation guard below now
 # checks the PINS against each other, before any stage runs.
-$NOTICE_SPLIT_PRINTED = '4035'
-$NOTICE_SPLIT_AGGREGATED = '20141'
+$NOTICE_SPLIT_PRINTED = '4055'
+$NOTICE_SPLIT_AGGREGATED = '20045'
 # 0542. THE OWN-SOURCE PINS, and the CONVENTION they were measured under.
 #
 # The count is the number of files the self-scan READS, and the self-scan now
@@ -1526,9 +1526,9 @@ $SELF_SURFACE = 'modelled=1344|declared=0|covered=0|missing=0|modelled-only=1344
 #
 # THE PER-CORPUS TABLE that this aggregate is made of is `$PINNED_SURFACE`,
 # further down beside `$TARGETS`.
-$SURFACE_DECLARED = '1165'
-$SURFACE_COVERED = '1075'
-$SURFACE_MISSING = '90'
+$SURFACE_DECLARED = '1163'
+$SURFACE_COVERED = '1072'
+$SURFACE_MISSING = '91'
 #   $IFACE_SIG_AVAILABLE   the deck's p.40 pair, over the eight trees: how many
 #   $IFACE_SIG_AGREES      of the cross-file calls the type lens could NOT check
 #                          have a callee whose `.mbti` declares a signature, and
@@ -1561,8 +1561,8 @@ $SURFACE_MISSING = '90'
 # all three of those calls have a callee the `.mbti` declares a signature for
 # whose arity agrees. The corpora did not move, and the corpora are the ones the
 # pair is about.
-$IFACE_SIG_AVAILABLE = '2943'
-$IFACE_SIG_AGREES = '2282'
+$IFACE_SIG_AVAILABLE = '2928'
+$IFACE_SIG_AGREES = '2267'
 # 0616. THE SPLIT OF THE UNVERIFIED CALL SITES, pinned over the SEVEN CORPORA
 # and over the EIGHT TREES (the corpora and this repository's own source).
 #
@@ -1574,13 +1574,13 @@ $IFACE_SIG_AGREES = '2282'
 # MEASURED 0616-11-20 with the 0616 analyzer over the seven pinned corpora:
 # 31,058 not-verified call sites, of which 21,350 are a METHOD call -- the
 # class the old sentence never named, and 68.7 % of the whole.
-$UNVERIFIED_SPLIT_CORPORA = 'sig-unknown=1941|not-callable=7647|unresolved=16|method=21350|dotdot=104|not-verified=31058'
+$UNVERIFIED_SPLIT_CORPORA = 'sig-unknown=1929|not-callable=7670|unresolved=19|method=21288|dotdot=107|not-verified=31013'
 # 0648. AND AGAIN, AND THE OWN-SOURCE HALF IS THE WHOLE STORY: the seven
 # corpora did not move. sig-unknown 2132 and unresolved 16 and dotdot 104 are
 # unchanged; not-callable 8145 -> 8147 and method 25164 -> 25205 are the
 # own-source half (500 not callable and 3855 a method call there, against 498
 # and 3814 before); not-verified 35561 -> 35604.
-$UNVERIFIED_SPLIT_EIGHT = 'sig-unknown=2132|not-callable=8147|unresolved=16|method=25205|dotdot=104|not-verified=35604'
+$UNVERIFIED_SPLIT_EIGHT = 'sig-unknown=2120|not-callable=8170|unresolved=19|method=25143|dotdot=107|not-verified=35559'
 #   $SUPPOFF_LOCAL   what the region suppression hides, measured by
 #   $SUPPOFF_PARAM   `_verify/measure_suppression_off.ps1` with the
 #                    suppression switched OFF.
@@ -1681,8 +1681,8 @@ $UNVERIFIED_SPLIT_EIGHT = 'sig-unknown=2132|not-callable=8147|unresolved=16|meth
 # fix REMOVED a false positive rather than adding one -- and the `other
 # six corpora and this analyzer's own source` rows are byte-identical, so
 # the whole of the movement is that one file.
-$SUPPOFF_LOCAL = '701'
-$SUPPOFF_PARAM = '1338'
+$SUPPOFF_LOCAL = '706'
+$SUPPOFF_PARAM = '1350'
 
 #   $SSA_COST     what STATIC SINGLE ASSIGNMENT would COST on this project's
 #                 own source, measured by the scanner's own `--ssa-cost` mode
@@ -2079,7 +2079,7 @@ $SSA_COST = 'files=270|unreadable=0|functions=1457|converted=5|partial=1452|decl
 # the working tree), the two published artifacts disagreeing over one input, and
 # the gate that named a culprit it had not measured. It moved no analyzer
 # behaviour and no public interface, and it moved no other pin.
-$NARRATIVE_CHAPTERS = '195'
+$NARRATIVE_CHAPTERS = '196'
 
 # 0628. THE PIN THAT HOLDS THE LOOP'S OWN RULE LIST. The goal this repository
 # is written against is "compile the LOOP, and complete every task in
@@ -2190,7 +2190,7 @@ $NARRATIVE_CHAPTERS = '195'
 # block is passed through whole, and "whole" is asserted by its SHAPE -- and
 # the assertion is shown to go red by the release gate's own self-test, on the
 # same input, with the old filter as the control.
-$LOOP_RULES = '55'
+$LOOP_RULES = '56'
 
 # 0631. THE PIN THAT SAYS WHICH CORE THIS TREE WAS RE-GATED AGAINST. The CI
 # workflows install the toolchain with NO version, so the runner gets the
@@ -2329,7 +2329,7 @@ $SOUNDINESS_UNSOUND_IDS = 'X-ARG-TYPE-NAMED-ARITY|X-OP-PIPE-EXEMPT|X-NOSEC-REALI
 # 221 sites in 36 files. The `raise?` construct did not spread -- the other six
 # corpora and this repository's own source are still at zero, which is what
 # $RAISEQ_OTHERS pins -- the corpus that carries it is simply a larger one.
-$RAISEQ_REACH = '224|36'
+$RAISEQ_REACH = '225|37'
 $RAISEQ_OTHERS = '0'
 
 # THE EMPTY-PIN GUARD. A pin that is empty is not a pin -- it is a comparison
@@ -5044,7 +5044,7 @@ $PINNED = [ordered]@{
   'async'           = 'files=419 parsed=419 actionable=0 notices=1656 unreliable=0 withheld=0 unchecked=2879 total=1656'
   'proton'          = 'files=137 parsed=137 actionable=0 notices=1799 unreliable=0 withheld=0 unchecked=2901 total=1799'
   'proton_contract' = 'files=4 parsed=4 actionable=0 notices=29 unreliable=0 withheld=0 unchecked=12 total=29'
-  'moonbit_core'    = 'files=1766 parsed=1705 actionable=30 notices=14157 unreliable=957 withheld=100 unchecked=14775 total=15144'
+  'moonbit_core'    = 'files=1758 parsed=1696 actionable=30 notices=14081 unreliable=953 withheld=100 unchecked=14723 total=15064'
 }
 $TARGETS = [ordered]@{
   'moui'            = 'wzzc-dev\moui\0.1.12'
@@ -5053,7 +5053,7 @@ $TARGETS = [ordered]@{
   'async'           = 'moonbitlang\async\0.22.4'
   'proton'          = 'moonbit-community\proton\0.3.4'
   'proton_contract' = 'moonbit-community\proton_contract\0.3.4'
-  'moonbit_core'    = 'moonbitlang\core\0.1.20261117+06da1ed44'
+  'moonbit_core'    = 'moonbitlang\core\0.1.20261126+3c0520448'
 }
 
 #   $CORE_IFACES   the generated interfaces in the pinned `moonbit_core` corpus,
@@ -5117,7 +5117,7 @@ $PINNED_SURFACE = [ordered]@{
   'async'           = 'modelled=1344|declared=10|covered=0|missing=10|modelled-only=1344'
   'proton'          = 'modelled=1344|declared=0|covered=0|missing=0|modelled-only=1344'
   'proton_contract' = 'modelled=1344|declared=0|covered=0|missing=0|modelled-only=1344'
-  'moonbit_core'    = 'modelled=1344|declared=1155|covered=1075|missing=80|modelled-only=269'
+  'moonbit_core'    = 'modelled=1344|declared=1153|covered=1072|missing=81|modelled-only=272'
 }
 # 0604. AND THE EIGHT-TREE AGGREGATE, over the seven corpora AND this
 # repository's own source -- the three numbers that VARY, because `modelled` is

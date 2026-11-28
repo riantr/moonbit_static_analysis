@@ -74,7 +74,7 @@ $trees = [ordered]@{
   'async'           = (Join-Path $repos 'moonbitlang\async\0.22.4')
   'proton'          = (Join-Path $repos 'moonbit-community\proton\0.3.4')
   'proton_contract' = (Join-Path $repos 'moonbit-community\proton_contract\0.3.4')
-  'moonbit_core'    = (Join-Path $repos 'moonbitlang\core\0.1.20261117+06da1ed44')
+  'moonbit_core'    = (Join-Path $repos 'moonbitlang\core\0.1.20261126+3c0520448')
   'self'            = $root
 }
 

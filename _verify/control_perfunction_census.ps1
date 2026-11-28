@@ -66,7 +66,7 @@ $repos = Join-Path $root '.repos'
 $moon = 'C:\Users\31379\.moon\bin\moon.exe'
 $moonrun = 'C:\Users\31379\.moon\bin\moonrun.exe'
 $wasm = Join-Path $root '_build\wasm\debug\build\moonbit_static_analysis.wasm'
-$coreRel = 'moonbitlang\core\0.1.20261117+06da1ed44'
+$coreRel = 'moonbitlang\core\0.1.20261126+3c0520448'
 $core = Join-Path $repos $coreRel
 
 $BOX = [regex]::Escape(([string][char]0x256D) + ([string][char]0x2500))

@@ -351,9 +351,9 @@ false. Three causes, and all three are now fixed:
   `BenchError`) were types genuinely declared in a sibling file. Fixed in
   0.4.11, which gave the `.mbti` audit a module-wide interface symbol table.
 
-MEASURED on the pinned `moonbitlang/core` corpus (`0.1.20261117+06da1ed44`, the
+MEASURED on the pinned `moonbitlang/core` corpus (`0.1.20261126+3c0520448`, the
 tree the release gate scans): **0** `unknown type ... in interface signature`
-findings, out of **1,766** files and **133** generated interfaces. The 93 and the
+findings, out of **1,758** files and **133** generated interfaces. The 93 and the
 13 above are the HISTORY of the defect, not its current size.
 
 ONE MORE CLASS OF THE SAME SHAPE, and it is the one a toolchain upgrade

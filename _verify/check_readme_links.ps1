@@ -995,6 +995,148 @@ foreach ($e in $more) {
   if (-not $ok) { $fail++ }
 }
 
+# --- 5b2  the READMEs' NOTICES example block, gated -------------------------------
+#
+# 0654. THIS BLOCK WAS THE LAST PUBLISHED NUMBER IN THE READMEs THAT NO GATE READ.
+#
+# Both READMEs show the tool's own `NOTICES` table as an example of what the
+# output looks like, and both carried the numbers from a scan of the pinned core
+# corpus. When 0654 moved that corpus, the numbers moved with it -- 14,157 ->
+# 14,081 notices, 1,754 -> 1,774 printed, 12,403 -> 12,307 aggregated -- and the
+# move was made BY HAND, because nothing in this file looked at them. That is
+# 0650's rule again: a published number that is not gated is a number that can
+# go missing silently. It went stale in 0654 only because a human happened to
+# re-measure the corpus. The next corpus move would not have been so lucky.
+#
+# TWO CLAIMS, and the second one is why this is not just a copy of the pin:
+#
+#   1. the example's `notices=` IS the pinned core corpus's notice count, so the
+#      number is derived from the pin rather than written down twice;
+#   2. the example's `printed + aggregated = notices`, which is the identity the
+#      analyzer asserts on that very line. `printed` and `aggregated` are NOT
+#      pinned in release.ps1 -- they live in `settle_0506_notice_flood.ps1`, a
+#      script this gate does not run -- so the identity is what catches a partial
+#      edit: a reader (or a careless replace) that moved one of the three and not
+#      the others breaks the arithmetic, and that is visible without a second pin.
+$coreRowM = [regex]::Match($relTxt2, "'moonbit_core'\s*=\s*'files=\d+ parsed=\d+ actionable=\d+ notices=(\d+)")
+if (-not $coreRowM.Success) {
+  Write-Output '  FAIL: release.ps1 no longer carries the core corpus row this gate derives the NOTICES example from.'
+  $fail++
+} else {
+  $coreNotices = $coreRowM.Groups[1].Value
+
+# --- 5b3  the flag tables, against the parser --------------------------------------
+#
+# 0654. THE TWO READMEs DOCUMENT ONE CLI, AND THEY WERE TWO IMPLEMENTATIONS OF ITS
+# FLAG LIST -- one of them broken twice over.
+#
+# MEASURED, before this check existed: `README.zh.md`'s flag table carried 13 rows
+# against `README.md`'s 17, and one of the 13 was MALFORMED -- `--ssa-cost` and
+# `--contexts` had been jammed onto one line with `||`, so `--contexts` rendered as
+# extra cells inside the `--ssa-cost` row. `--metrics`, `--explain` and
+# `--explain-all` were missing outright. Nothing read either table, so nothing could
+# say so: the rows went missing the same way a corpus pin goes stale, silently.
+#
+# THREE CLAIMS, and they are different claims:
+#
+#   1. every flag the root `main.mbt` PARSES is a row in `README.md`'s table -- so the
+#      table is checked against the code, not against itself;
+#   2. the same for `README.zh.md` -- because a reader of one document should not have
+#      to consult the other;
+#   3. the two tables carry the SAME set -- a row added to one and not the other is the
+#      shape the four missing rows had.
+#
+# AND A STRUCTURAL ONE about the jam: a row's first cell may name at most ONE flag. The
+# `||` defect is exactly two rows in one line, and counting flags per row catches that
+# without knowing anything about `||`.
+$parser = Join-Path $root 'main.mbt'
+if (-not (Test-Path -LiteralPath $parser)) {
+  Write-Output '  SKIP: main.mbt is not in this tree, so the flag tables have nothing to be checked against.'
+} else {
+  $src = [System.IO.File]::ReadAllText($parser, [System.Text.Encoding]::UTF8)
+  $flags = @()
+  foreach ($m in [regex]::Matches($src, 'a == "(--[a-z0-9-]+)"')) {
+    $fl = $m.Groups[1].Value
+    if ($flags -notcontains $fl) { $flags += $fl }
+  }
+  Write-Output ('  the parser handles ' + $flags.Count + ' flag(s): ' + ($flags -join ' '))
+  $tables = @{}
+  foreach ($f in @('README.md','README.zh.md')) {
+    $p = Join-Path $root $f
+    $txt = [System.IO.File]::ReadAllText($p, [System.Text.Encoding]::UTF8)
+    $rows = @()
+    $inside = $false
+    foreach ($ln in ($txt -split "`r?`n")) {
+      if (-not $inside) {
+        if ($ln -match '^\|\s*(flag|旗标)\s*\|') { $inside = $true }
+        continue
+      }
+      if (-not $ln.StartsWith('|')) { break }
+      $first = ($ln -split '\|')[1]
+      if ($first.Trim() -eq '' -or $first.Trim() -match '^[-: ]+$') { continue }
+      $rows += $first
+    }
+    if ($rows.Count -eq 0) {
+      Write-Output ("  {0,-14} {1,-34} {2}" -f $f, 'the flag table', 'MISSING: no `| flag |` table found')
+      $fail++
+      continue
+    }
+    $named = @()
+    foreach ($r in $rows) {
+      $hits = @()
+      foreach ($m in [regex]::Matches($r, '(--[a-z0-9-]+)')) {
+        if ($hits -notcontains $m.Groups[1].Value) { $hits += $m.Groups[1].Value }
+      }
+      if ($hits.Count -gt 1) {
+        Write-Output ("  {0,-14} {1,-34} {2}" -f $f, 'one flag per row', ('FAIL: one row names ' + $hits.Count + ': ' + ($hits -join ' ')))
+        $fail++
+      }
+      foreach ($h in $hits) { if ($named -notcontains $h) { $named += $h } }
+    }
+    $tables[$f] = $named
+    $miss = @()
+    foreach ($fl in $flags) { if ($named -notcontains $fl) { $miss += $fl } }
+    if ($miss.Count -gt 0) {
+      Write-Output ("  {0,-14} {1,-34} {2}" -f $f, 'every parser flag has a row', ('FAIL: no row for ' + ($miss -join ' ')))
+      $fail++
+    } else {
+      Write-Output ("  {0,-14} {1,-34} {2}" -f $f, 'every parser flag has a row', ('OK (' + $named.Count + ' flag(s) named)'))
+    }
+  }
+  if ($tables.Count -eq 2) {
+    $onlyEn = @(); $onlyZh = @()
+    foreach ($fl in $tables['README.md']) { if ($tables['README.zh.md'] -notcontains $fl) { $onlyEn += $fl } }
+    foreach ($fl in $tables['README.zh.md']) { if ($tables['README.md'] -notcontains $fl) { $onlyZh += $fl } }
+    if ($onlyEn.Count -gt 0 -or $onlyZh.Count -gt 0) {
+      Write-Output ("  {0,-14} {1,-34} {2}" -f 'both tables', 'the same set of flags', ('FAIL: only README.md has ' + ($onlyEn -join ' ') + '; only README.zh.md has ' + ($onlyZh -join ' ')))
+      $fail++
+    } else {
+      Write-Output ("  {0,-14} {1,-34} {2}" -f 'both tables', 'the same set of flags', ('OK (' + $tables['README.md'].Count + ')'))
+    }
+  }
+}
+
+  foreach ($f in @('README.md','README.zh.md')) {
+    $p = Join-Path $root $f
+    $txt = [System.IO.File]::ReadAllText($p, [System.Text.Encoding]::UTF8)
+    $m = [regex]::Match($txt, 'NOTICES\s+TOTAL\s+notices=(\d+)\s+printed=(\d+)\s+aggregated=(\d+)')
+    if (-not $m.Success) {
+      Write-Output ("  {0,-14} {1,-34} {2}" -f $f, 'the NOTICES example block', 'MISSING: no `NOTICES TOTAL notices=... printed=... aggregated=...` line')
+      $fail++
+      continue
+    }
+    $en = $m.Groups[1].Value
+    $ep = [int]$m.Groups[2].Value
+    $ea = [int]$m.Groups[3].Value
+    $ok1 = ($en -eq $coreNotices)
+    Write-Output ("  {0,-14} {1,-34} {2}" -f $f, 'the NOTICES example: notices', $(if ($ok1) { 'OK (' + $en + ')' } else { 'MISSING: ' + $coreNotices + ', the example says ' + $en }))
+    if (-not $ok1) { $fail++ }
+    $ok2 = (($ep + $ea) -eq [int]$en)
+    Write-Output ("  {0,-14} {1,-34} {2}" -f $f, 'the NOTICES example: adds up', $(if ($ok2) { 'OK (' + $ep + ' + ' + $ea + ' = ' + $en + ')' } else { 'FAIL: ' + $ep + ' + ' + $ea + ' is not ' + $en }))
+    if (-not $ok2) { $fail++ }
+  }
+}
+
 # --- 5c  the shipped SKILL.md's `.mbti` claim, AND ITS SCOPE -----------------------
 #
 # The root `SKILL.md` SHIPS, and it says the `.mbti` audit is clean: "0

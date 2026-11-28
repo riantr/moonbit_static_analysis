@@ -173,7 +173,7 @@ $ErrorActionPreference = 'Continue'
 # The other corpora stay in the list, in the order they were tried, because a
 # corpus that gains a gap later must be found without touching this file.
 $script:GP_CORPORA = [ordered]@{
-  'core'     = 'moonbitlang\core\0.1.20261117+06da1ed44'
+  'core'     = 'moonbitlang\core\0.1.20261126+3c0520448'
   'async'    = 'moonbitlang\async\0.22.4'
   'proton'   = 'moonbit-community\proton\0.3.4'
   'moui'     = 'wzzc-dev\moui\0.1.12'
