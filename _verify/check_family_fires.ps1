@@ -185,8 +185,22 @@ function Test-FamilyFires {
   # --- the sweep ---------------------------------------------------------------
   $sw = Invoke-Sweep $Dir $taint['source'] $taint['sink']
   $lines = $sw.Text -split "`r?`n"
-  if ($sw.Err.Trim() -ne '') {
-    if (-not $Quiet) { Write-Output '  FAIL: the sweep wrote to stderr:' ; Write-Output ('        ' + $sw.Err.Trim()) }
+  # THE STDERR CONTRACT (0655). The sweep's report is a file as well, and the
+  # path is announced on stderr -- stdout is the report and it does not change.
+  # So stderr is not empty BY DESIGN, and the pin is the same two judgements as
+  # in `check_own_tree_clean.ps1`: nothing but OUT notes, and at least one.
+  $notes = @()
+  $stray = @()
+  foreach ($ln in ($sw.Err -split "`r?`n")) {
+    if ($ln.Trim() -eq '') { continue }
+    if ($ln -match '^OUT\t') { $notes += $ln } else { $stray += $ln }
+  }
+  if ($stray.Count -gt 0) {
+    if (-not $Quiet) { Write-Output '  FAIL: the sweep wrote to stderr something that is not an OUT note:' ; Write-Output ('        ' + ($stray -join ' | ')) }
+    $script:firesFail++
+  }
+  if ($notes.Count -eq 0) {
+    if (-not $Quiet) { Write-Output '  FAIL: the sweep announced no report file. The default write did not happen.' }
     $script:firesFail++
   }
   $summary = ''

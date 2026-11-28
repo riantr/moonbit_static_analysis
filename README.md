@@ -68,6 +68,10 @@ mismatch in the same probe). Reproduce it with
   says so in its own header.
 - ✅ **Provenance in the filename** — package, version, **toolchain** and timestamp, so a
   scan can be compared with a later one.
+- ✅ **The report is a file too** — `--out`. The text report also lands in
+  `_build/qa/<package>_<version>_<toolchain>_<stamp>.md`, the same stem the diagram gets,
+  and `--out <path>` sends it anywhere else. **stdout does not change**: the path is
+  announced on **stderr**, so every capture of the report stays byte-for-byte what it was.
 - ⚠️ **`--per-function`** — a second entry point for the behavioral lens. Read
   [Coverage and limits](#coverage-and-limits) before using its numbers.
 
@@ -93,9 +97,9 @@ supply every one of them when the module is instantiated. `moonx` supplies them 
 async runtime that ships with **your** MoonBit toolchain.
 
 **The set is measured, not stated, and it is a FLOOR rather than a mirror.** The published
-0.6.0 artifact imports **92** symbols; this tree's own release build of the *same source*,
-rebuilt against the toolchain this host now has, imports **92** as well — and the contract is
-**93**, one wider than either, because a floor has to cover the artifact an older build
+0.6.0 artifact imports **92** symbols; this tree's own release build of the *same source* —
+rebuilt against the toolchain this host now has, and carrying `--out` — imports **93** as well — and
+the contract is **94**, one wider than either, because a floor has to cover the artifact an older build
 produced as well as the one this build produces. `moon publish` uploads the **source** and
 mooncakes compiles it **server-side**, so the artifact's exact import set belongs to the
 registry's builder toolchain rather than to this repository, and the two builders do not
@@ -117,7 +121,7 @@ published *bytes* have to fit inside it:
 The floor is checked against the **toolchain**, and the toolchain has two layers: the bundled
 `moonbitlang/core` declares **213** host externs, and the toolchain's C runtime implements
 **288** `moonbit_rt_*` names — one of them, `moonbit_rt_make_openat_job`, is the file-IO job
-the registry's builder emitted and **no core declares it**. Together they cover all **93**.
+the registry's builder emitted and **no core declares it**. Together they cover all **94**.
 
 **Since 0.4.45 the runtime comes from `moonbitlang/core/async` — the copy bundled with
 your toolchain — and this package depends on nothing at all.** No `moon.mod` import
@@ -128,18 +132,20 @@ toolchain has" is what broke 0.4.38.
 **THE HOST ABI NAME DID NOT CHANGE, AND THE SYMBOL SET GOT BIGGER.** A wasm import's
 module name comes from the FFI declaration in the source, and `moonbitlang/core/async`
 still declares its host externs under the name `moonbitlang/async` — so the host
-supplies the same module as before. What changed is the set: **90 → 93**, and the contract is
-now **93** — the floor that serves both the local build and the published one.
+supplies the same module as before. What changed is the set: **90 → 93** on 2026-11-09 and
+**93 → 94** on 2026-11-28 (0655, when the tool began writing the report file), and the
+contract is now **94** — the floor that serves both the local build and the published one.
 
 | | symbols |
 |---|---|
 | **new** | `stdio/get_stdio_handle`, `thread_pool/get_read_console_result`, `thread_pool/make_read_console_job`, `thread_pool/make_write_console_job`, `thread_pool/run_job` |
 | **gone** | `io/errno_is_read_EOF/windows`, `thread_pool/errno_is_cancelled` |
+| **new (0655)** | `thread_pool/make_mkdir_job` |
 
 **AND THE FLOOR WENT UP WITH IT, WHICH IS THE PART TO READ TWICE.** MEASURED: the
-standalone `moonbitlang/async` 0.22.5 covers only **89** of the 93 — it has
+standalone `moonbitlang/async` 0.22.5 covers only **89** of the 94 — it has
 `stdio/get_stdio_handle` and none of the four `thread_pool` additions. The bundled
-`moonbitlang/core` **0.10.21+06da1ed44** declares 213 externs and covers all 93. So:
+`moonbitlang/core` **0.10.21+06da1ed44** declares 213 externs and covers all 94. So:
 
 > **0.4.45 and later need a MoonBit toolchain bundling `moonbitlang/core` 0.10.21+06da1ed44
 > or later** — moon 0.1.20261117 or later. A toolchain that still bundles the standalone
@@ -153,8 +159,17 @@ named the consequence in its own words: *the floor and the toolchain are one fac
 toolchain that moved must move the floor.* So the floor moved, and **one symbol went with
 it**: core 0.10.21 declares `thread_pool/make_openat_job` where 0.10.20 declared
 `thread_pool/make_open_stat_job`, and the new toolchain gives **no host** the old name — so
-the contract is **93** symbols, not 94. A floor that names a symbol no host can provide is a
-floor that drops users, and that is the direction the gate treats as a failure.
+the contract went to **93** symbols, not the 94 it had been. A floor that names a symbol no
+host can provide is a floor that drops users, and that is the direction the gate treats as a
+failure.
+
+**AND THE FLOOR WENT UP ONE MORE TIME, ON 2026-11-28, BECAUSE THE TOOL NOW WRITES A
+FILE.** MEASURED from the artifact's own import section: the build that has `--out` asks for
+one more symbol, `thread_pool/make_mkdir_job` — the job that creates the directory the report
+file goes into. So the contract is **94** symbols again, and the toolchain that is already the
+floor still covers every one of them: its bundled core declares the symbol. A floor that does
+not name a symbol the artifact needs fails on every host that has it, which is the other
+direction of the same failure.
 
 The failure arrives before the analyzer runs a single line:
 
@@ -317,7 +332,9 @@ not additive.
 |---|---|
 | `mermaid_states` | `(verdicts : Array[Verdict], summary : Summary, prov : ScanProvenance, per_file : Int32, max_files : Int32) -> String` |
 | `provenance_for` | `async (target : String, root : String) -> ScanProvenance` |
+| `scan_artifact_stem` | `(p : ScanProvenance, root : String) -> String` |
 | `scan_artifact_name` | `(p : ScanProvenance, root : String) -> String` |
+| `scan_report_name` | `(p : ScanProvenance, root : String) -> String` |
 | `aggregate` | `(verdicts : Array[Verdict]) -> Summary` |
 | `stamp_utc` | `(ms : Int64) -> String` |
 | `moon_mod_version` | `(src : String) -> String` |
@@ -358,6 +375,11 @@ tree_unknown_unknown_0.1.20261104_20261114T055946Z.mmd     # version not determi
 decides whether a scan can be compared with a later one. If the `moon version` subprocess
 fails, that field reads `unknown` rather than being wrong.
 
+The TEXT report carries the same four fields under the same stem, with `.md` instead of
+`.mmd` — `scan_report_name` and `scan_artifact_name` are the same string with a different
+suffix, so the drawing and the report of one scan cannot describe two scans. Both are
+built from `scan_artifact_stem`.
+
 Three things this deliberately does **not** do: it does not omit what it could not
 determine (a missing version, toolchain or clock is the literal token `unknown` — with four
 fields, dropping the segment would *shift* the others); it does not produce a dotfile (a
@@ -390,6 +412,7 @@ moonx riantr/moonbit_static_analysis@latest <target> [flags]
 | `--no-auto-fetch-deps` | by default the analyzer reads the target's `moon.mod` and `moon fetch`es each direct import. Pass this to skip the auto-fetch. |
 | `--mmd <path>` | **also** write the scan as a mermaid `stateDiagram-v2` to `<path>`, and print `MMD<TAB><path>` on the last line. Opt-in on purpose: stdout stays the authoritative text report. |
 | `--mmd-auto` | the same, but pick the name and write it to the **working directory** — never inside the analysed tree. |
+| `--out <path>` | **also** write the text report there, and print `OUT<TAB><path>` on **stderr**. The report already goes to stdout and stdout stays the authoritative copy, so the path goes to the channel for notes and stdout is left byte-for-byte what it was. **Default, with no flag at all: `_build/qa/<name>.md`**, where `<name>` is the same stem the diagram gets, with `.md` for the text report. A path ending in a separator names a **directory** and keeps the auto name. A write that fails is reported on stderr, and the scan still finishes — there is no non-zero exit to give (see below). |
 | `--per-function` | enter the behavioral lens at each **function** rather than at the module. |
 | `--explain MSA-011` | print that family's **contract** — what it asserts, the assumption it rests on, and what it does **not** cover — then stop. No scan runs. The value is mandatory, for the same reason `--mmd`'s is: a bare word after the flag could equally be the value or the target. |
 | `--explain-all` | the whole roster, each family's three parts, then stop. No scan runs. |
@@ -405,11 +428,21 @@ moonx riantr/moonbit_static_analysis@latest <target> [flags]
 | `--ssa-cost` | Measure what **static single assignment** would cost on the target tree and print one `SSA-COST` line: the variables the programs define, the versions SSA would give them, the phi-functions, and the copies their removal would need. It is a **query** and not a scan — it prints the line and stops, and no finding is reported. The claim it measures is the lecture's own — the *Intermediate Representation* lecture (`2_IR.pdf`, Nanjing University, Fall 2026), p.37: *"SSA may introduce too many variables and phi-functions"* — a claim with no number in it. The line carries its **coverage** beside the numbers, because a number without its coverage is half a number. |
 `--mmd` requires its path and `--mmd-auto` is a separate flag, on purpose: an optional
 value is ambiguous, because in `<target> --mmd <path>` the bare word after `--mmd` could
-equally be a second, unexpected target, and there is no way to tell the two apart.
+equally be a second, unexpected target, and there is no way to tell the two apart. `--out`
+requires its path for the same reason, and it needs no `-auto` spelling because its
+default is already the automatic one — `_build/qa/` and a name built by
+`scan_report_name`.
+
+**Why `_build/qa/` and not the working directory.** The working directory is the project
+the reader is standing in, and a QA run must not leave its report among that project's
+sources. `_build/` is where the toolchain already puts what it generates, so "what did the
+scan just produce" has one answer.
 
 > **The CLI cannot exit non-zero.** MoonBit exposes no process-exit entry point in the
 > packages available here, so a target that cannot be located prints `ERROR` and still
-> exits 0 — **a caller must read the output, not the exit code**.
+> exits 0 — **a caller must read the output, not the exit code**. `--out` does not change
+> that, and it is not a workaround for it: a write that fails prints `ERROR` on stderr and
+> the process still exits 0.
 
 ## Understanding the output
 
@@ -638,17 +671,17 @@ the sentence named are the only two that **report** anything. The other three ar
 
 | reason | this tree | the seven corpora | reports? |
 |---|---:|---:|---|
-| a method call — the lens has no signature for a method | **3,855** | **21,288** | silent |
-| a callee that is not callable | **500** | **7,670** | reports (`MSA-008`) |
-| a cross-file value whose signature was never read | **191** | **1,929** | silent |
+| a method call — the lens has no signature for a method | **3,868** | **21,288** | silent |
+| a callee that is not callable | **477** | **7,670** | reports (`MSA-008`) |
+| a cross-file value whose signature was never read | **193** | **1,929** | silent |
 | a `..` chain link — the lens has no signature for it | **0** | **107** | silent |
 | a name that did not resolve at all | **0** | **19** | reports (`MSA-002`) |
-| **the remainder** | **4,546** | **31,013** | |
+| **the remainder** | **4,538** | **31,013** | |
 
-So **89.0 %** of this tree's 4,546 unverified call sites are silent, **75.2 %** of the
-corpora's 31,013 are, and **84.8 %** of this tree's remainder is one reason the old
+So **89.5 %** of this tree's 4,538 unverified call sites are silent, **75.2 %** of the
+corpora's 31,013 are, and **85.2 %** of this tree's remainder is one reason the old
 sentence never named — a method call. Across the seven corpora and this repository's own
-source together: **35,559** unverified call sites, of which **25,143** are method calls.
+source together: **35,551** unverified call sites, of which **25,156** are method calls.
 The old sentence was not wrong about the two classes it named — those are the two that
 report — but it was wrong about the **whole**, and a reader could not tell which part of
 the remainder was which. The split is printed by the analyzer as its own
@@ -703,7 +736,7 @@ whole finding set:
 
 | notice | n | | notice | n | | 
 |---|---:|---|---|---:|---|
-| `test` declaration | 1848 | | `const` declaration | 7 |
+| `test` declaration | 1854 | | `const` declaration | 7 |
 | `if` expression | 102 | | `short lambda` | 8 |
 | `struct` declaration | 121 | | `type` declaration | 7 |
 | `anonymous function literal` | 48 | | `try` expression | 1 |
@@ -712,7 +745,7 @@ whole finding set:
 Removing one of those rows needs an AST node for that form, which is why they are features
 and not notices to be reworded. The distinction that matters is not the wording but the
 **position**: **159** of them sit inside a function's extent and can switch that body's
-audit off, so they are printed one per line; the other **2022** sit outside every function's
+audit off, so they are printed one per line; the other **2028** sit outside every function's
 extent, hide nothing, and are counted by shape in one table at the end of the scan.
 
 **The split is the analyzer's own geometry, and it is a position rather than a wording.**
@@ -765,10 +798,10 @@ line.
 | a genuine defect in the file | `error:` | actionable |
 
 Measured across the seven pinned corpora and this repository's own source, with the
-per-file printing cap lifted so the count is the whole finding set: **24,100** notices —
+per-file printing cap lifted so the count is the whole finding set: **24,106** notices —
 every declared scope limit, plus the low-confidence findings demoted in 0.4.38. The scan
 says so itself: its `NOTICES` table counts **4,055** of them as printed per line and
-**20,045** as aggregated — which is 4,055 + 20,045 = 24,100, the same number — and the 4,055
+**20,051** as aggregated — which is 4,055 + 20,051 = 24,106, the same number — and the 4,055
 is exactly the number of rendered notice lines, the scope limits and the demoted findings
 together. A genuine defect of this family would
 render `error:`, and the release gate counts those separately and requires zero — and there
@@ -1846,8 +1879,8 @@ target was resolvable all along:
 
 | the deck's p.40 pair | count |
 |---|---|
-| cross-file calls whose callee the `.mbti` declares a signature for | **2,928** |
-| of those, the ones whose declared arity agrees with the argument count of the call | **2,267** |
+| cross-file calls whose callee the `.mbti` declares a signature for | **2,930** |
+| of those, the ones whose declared arity agrees with the argument count of the call | **2,269** |
 
 **AND THE 661 THAT DISAGREE ARE NOT A BUG IN THE ARITHMETIC — THEY ARE A WARNING ABOUT THE
 TABLE.** The interface table is **flat**: every `.mbti` under `.repos` is merged into one
@@ -2043,25 +2076,25 @@ subscript while `x` has three, so a variable with exactly one definition keeps i
 phi-functions"* and *"May introduce inefficiency problem when translating to machine code (due to
 copy operations)"* — and neither claim carries a number. On the lecture's own twelve-instruction
 program: **8** variables become **16** versions, **8** phi-functions appear, and taking them away
-would need **16** copies. Over this project's own source — 270 files, 1,457 functions, 9,315
-instructions of 3AC — the same measurement gives **1,186** variables becoming **2,825** versions,
-**976** phi-functions and **2,410** copies. The claim is not a figure of speech.
+would need **16** copies. Over this project's own source — 270 files, 1,463 functions, 9,354
+instructions of 3AC — the same measurement gives **1,191** variables becoming **2,831** versions,
+**976** phi-functions and **2,420** copies. The claim is not a figure of speech.
 
 The measurement is a mode of the scanner, `--ssa-cost`, and it prints one line:
 
 ```
-SSA-COST	files=270	unreadable=0	functions=1457	converted=5	partial=1452	declined=6637	…
+SSA-COST	files=270	unreadable=0	functions=1463	converted=5	partial=1458	declined=6665	…
 ```
 
 It reports its **coverage** beside the numbers, because a number without its coverage is half a
-number: the files read, the functions measured, and the statements the lowering declined (6,637
+number: the files read, the functions measured, and the statements the lowering declined (6,665
 of them — the 3AC layer converts the statements it understands and counts the rest). The release
 gate pins the line, so the next increment that moves it has to move the pin on purpose.
 ## Verification
 
 ```bash
 moon check --target all --deny-warn   # 0 errors, 0 warnings (js / native / wasm / wasm-gc)
-moon test --deny-warn                # 1848/1848 on wasm; 1683/1683 on js and wasm-gc
+moon test --deny-warn                # 1854/1854 on wasm; 1683/1683 on js and wasm-gc
 moon run src/cli                     # program demo + file-kind demo + sample machine audit
 ```
 
@@ -2308,6 +2341,12 @@ with cvc5.
 The release-by-release history — every version's changes, the measurement behind each
 change, and the correction when one was needed — is in **[CHANGELOG.md](CHANGELOG.md)**
 ([中文](CHANGELOG.zh.md)).
+
+> **NOTE: the released artifact is older than this tree, because the source has moved under
+> version 0.6.0.** The published 0.6.0 was cut before this tree's `src/` moved, and what
+> moved is a FEATURE and not a comment: `--out` — the text report is a file too, in
+> `_build/qa/` by default — landed after 0.6.0 was published, so `moonx
+> riantr/moonbit_static_analysis@latest` does not have it yet. The next release ships it.
 
 ## Contributing
 

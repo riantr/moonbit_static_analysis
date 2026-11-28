@@ -71,9 +71,13 @@ pub fn prov_or_unknown(String) -> String
 
 pub async fn provenance_for(String, String) -> ScanProvenance
 
-pub async fn scan(String, Array[String], Array[String], Bool, String, Bool, Int32, Bool, Profile, Bool, Bool, Array[String], Array[String]) -> Unit
+pub async fn scan(String, Array[String], Array[String], Bool, String, Bool, Int32, Bool, Profile, Bool, Bool, Array[String], Array[String], String) -> Unit
 
 pub fn scan_artifact_name(ScanProvenance, String) -> String
+
+pub fn scan_artifact_stem(ScanProvenance, String) -> String
+
+pub fn scan_report_name(ScanProvenance, String) -> String
 
 pub fn show_plan(Int32, Int32) -> (Int32, Bool)
 

@@ -345,3 +345,33 @@ test "the name builder is shown failing on what it must catch" {
   assert_false(name.contains(">"))
   assert_false(name.contains("|"))
 }
+
+///|
+test "the report name is the artifact stem: one scan, two names" {
+  let prov = p("t", "1.0", "20261009T051511Z")
+  let mmd = @sa.scan_artifact_name(prov, "t")
+  let md = @sa.scan_report_name(prov, "t")
+  assert_true(mmd.has_suffix(".mmd"))
+  assert_true(md.has_suffix(".md"))
+  // THE STEMS ARE EQUAL. The mermaid drawing and the text report are two
+  // views of ONE scan, so a name that could describe two different scans
+  // would be a name that lies about one of them.
+  assert_eq(md[0:md.length() - 3], mmd[0:mmd.length() - 4])
+}
+
+///|
+test "the stem is the name without its suffix, and the name is the stem with it" {
+  let prov = p("t", "1.0", "20261009T051511Z")
+  assert_eq(
+    @sa.scan_artifact_stem(prov, "t"),
+    "t_1.0_0.1.20260920_20261009T051511Z",
+  )
+  assert_eq(
+    @sa.scan_artifact_name(prov, "t"),
+    @sa.scan_artifact_stem(prov, "t") + ".mmd",
+  )
+  assert_eq(
+    @sa.scan_report_name(prov, "t"),
+    @sa.scan_artifact_stem(prov, "t") + ".md",
+  )
+}

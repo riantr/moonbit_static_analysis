@@ -488,7 +488,18 @@ if (-not (Test-Path -LiteralPath $skillPath)) {
   $saTests = 0
   $saDir = Join-Path $root 'src\sa'
   if (Test-Path -LiteralPath $saDir) {
-    foreach ($f in (Get-ChildItem -LiteralPath $saDir -Filter '*_test.mbt' -File -Recurse)) {
+    # 0655. THE COUNT IS OVER EVERY FILE UNDER src/sa, and not over the
+    # `*_test.mbt` files alone. MEASURED: the two were the same number only as
+    # long as every test in src/sa happened to live in a `*_test.mbt` file, and
+    # the claim this check makes is about src/sa's declarations -- not about a
+    # filename pattern. The four tests that live in `src/sa/main.mbt` (a `fn`
+    # without `pub` is private to its FILE in MoonBit, so a path helper can only
+    # be tested where it is defined) are part of src/sa's declarations, and the
+    # wasm/js difference counts them: 1854 - 1683 = 171 = every declaration
+    # under src/sa -- 167 in `*_test.mbt` files and 4 in `main.mbt`. The
+    # narrower filter reported 167 and the CLAIM was true: the check was
+    # measuring a proxy, not the thing the claim is about.
+    foreach ($f in (Get-ChildItem -LiteralPath $saDir -Filter '*.mbt' -File -Recurse)) {
       $saTests += ([regex]::Matches([System.IO.File]::ReadAllText($f.FullName, [System.Text.Encoding]::UTF8), '(?m)^[ \t]*test[ \t]+"')).Count
     }
   }

@@ -767,6 +767,119 @@ pub fn tally_partial_reasons(
 }
 
 ///|
+/// Print one line of the report AND keep it, so the same report can be written
+/// to a file without scanning the tree twice.
+///
+/// The buffer is an `Array` and it is passed IN. An `Array` is a reference, so
+/// `push` inside this function changes the caller's array -- the same property
+/// `scan` already relies on when it collects `files` and `printed`. That is the
+/// whole reason this is a FUNCTION and not a closure: a closure would have to
+/// capture the buffer, and a capture rule is one more thing to get right.
+fn emit(lines : Array[String], s : String) -> Unit {
+  println(s)
+  lines.push(s)
+}
+
+///|
+/// WHERE the text report goes, and what the file is called.
+///
+/// `out_path` is the CLI's `--out` value, and it has FOUR shapes:
+///
+///   ""      nothing is written -- stdout is the whole report
+///   "@"     the DEFAULT: `_build/qa/<name>.md`
+///   a path ending in a separator   a DIRECTORY, and the name is appended
+///   any other path                 that exact file
+///
+/// The default is `_build/qa/` and not the working directory, because the
+/// working directory is the PROJECT the reader is standing in, and a QA run
+/// must not leave its report among the project's sources. `_build/` is where
+/// the toolchain already puts what it generates, so a reader looking for "what
+/// did the scan just produce" finds it beside the build.
+///
+/// The name is the one `scan_report_name` builds: the same stem the mermaid
+/// artifact carries -- package, version, toolchain, stamp -- with `.md` for
+/// the text report. The two files are two views of ONE scan, so their names
+/// cannot describe two scans.
+fn report_path(out_path : String, name : String) -> String {
+  if out_path == "@" {
+    return "_build/qa/" + name
+  }
+  if out_path.has_suffix("/") || out_path.has_suffix("\\") {
+    return out_path + name
+  }
+  out_path
+}
+
+///|
+/// The DIRECTORY a path lives in, or "" when the path names no directory.
+///
+/// It is the directory, not the file, that has to be CREATED before the file
+/// can be written, and the separator may be either kind: a path typed on
+/// Windows carries `\`, one typed on a Unix shell carries `/`, and a path that
+/// crossed a machine can carry both.
+///
+/// The cut is at the LAST separator, and the slice is by BYTE -- the unit
+/// `String::length` and `String::rev_find` use -- so a path carrying
+/// multi-byte characters is cut in the right place.
+fn parent_dir(path : String) -> String {
+  let a = path.rev_find("/")
+  let b = path.rev_find("\\")
+  let cut = match (a, b) {
+    (Some(x), Some(y)) => if x > y { x } else { y }
+    (Some(x), None) => x
+    (None, Some(y)) => y
+    (None, None) => -1
+  }
+  if cut <= 0 {
+    return ""
+  }
+  path[0:cut].to_owned()
+}
+
+///|
+/// Write the collected report to disk, if a place was asked for.
+///
+/// THE PATH IS ANNOUNCED ON STDERR, and that is a decision rather than an
+/// accident. stdout is the REPORT, and the report is a published artifact:
+/// the READMEs quote it, the release gate parses it, and a byte-level capture
+/// of it is committed to this repository. A tool that starts writing a file
+/// must not change what it PRINTS, or every capture of it becomes a second
+/// thing to re-pin. The path is a NOTE about the report, and stderr is where
+/// notes go.
+///
+/// A failure to write is reported on stderr for the same reason: a line on
+/// stdout would put something that is not the report into the report.
+async fn flush_report(
+  lines : Array[String],
+  out_path : String,
+  prov : ScanProvenance,
+  root : String,
+) -> Unit {
+  if out_path == "" || lines.length() == 0 {
+    return
+  }
+  let name = scan_report_name(prov, root)
+  let path = report_path(out_path, name)
+  let dir = parent_dir(path)
+  if dir != "" {
+    let _ = @fs.mkdir(dir, recursive=true, allow_existing=true) catch {
+      err => {
+        eprintln("ERROR\t--out: cannot create the directory \{dir}: \{err}")
+        return
+      }
+    }
+  }
+  let text = lines.join("\n") + "\n"
+  let _ = @fs.write_text(path, text) catch {
+    err => {
+      eprintln("ERROR\t--out: cannot write \{path}: \{err}")
+      return
+    }
+  }
+  eprintln("OUT\t\{path}")
+}
+
+///|
 /// Public entry point. `target` is a registry coordinate or a path; the
 /// module's root package forwards the CLI arguments here, which is what makes
 /// `moonx riantr/moonbit_static_analysis@latest <target>` work without naming
@@ -815,34 +928,44 @@ pub async fn scan(
   contexts : Bool,
   taint_sources : Array[String],
   taint_sinks : Array[String],
+  out_path : String,
 ) -> Unit {
   // 0587. THE TAINT SPECIFICATION IS READ FIRST, and a malformed sink is
   // REFUSED rather than dropped: a sink whose index was silently ignored
   // would scan the program and report nothing, which looks exactly like a
   // clean program.
+  // THE REPORT BUFFER. Every line the scan prints also goes in here, so the
+  // same text can be written to a file at the end. It is declared BEFORE the
+  // first print, because a line printed before the buffer exists would be in
+  // the file and not on stdout -- and the file and stdout must be the SAME
+  // text.
+  let lines : Array[String] = []
   let taint = @flow.taint_spec_empty()
   for s in taint_sources {
     @flow.taint_spec_source(taint, s)
   }
   for s in taint_sinks {
     if !@flow.taint_spec_sink_text(taint, s) {
-      println("ERROR\ttaint sink '\{s}' is not '<function>:<argument index>'")
+      emit(
+        lines,
+        "ERROR\ttaint sink '\{s}' is not '<function>:<argument index>'",
+      )
       return
     }
   }
   let root = locate(target)
   if root == "" {
-    println("ERROR\tcannot locate source for target: \{target}")
+    emit(lines, "ERROR\tcannot locate source for target: \{target}")
     return
   }
   if excludes.length() > 0 {
-    println("EXCLUDE\t\{excludes.join(" ")}")
+    emit(lines, "EXCLUDE\t\{excludes.join(" ")}")
   }
-  println("TARGET\t\{target}\t\{root}")
+  emit(lines, "TARGET\t\{target}\t\{root}")
   let files : Array[String] = []
   let complete = collect(root, files, excludes)
   if complete {
-    println("SCANNED\t\{files.length()} files under \{root}")
+    emit(lines, "SCANNED\t\{files.length()} files under \{root}")
   }
   // Build the cross-file symbol table BEFORE iterating files: a single
   // walk over the target's tree + the user's extern dirs is cheaper than
@@ -858,12 +981,14 @@ pub async fn scan(
     iface_dirs,
   )
   if iface_tab.n_types() + iface_tab.n_values() > 0 {
-    println(
+    emit(
+      lines,
       "IFACE\ttypes=\{iface_tab.n_types()}\tvalues=\{iface_tab.n_values()}\t(dirs=\{iface_dirs.length()})",
     )
   }
   if skipped_dot > 0 {
-    println(
+    emit(
+      lines,
       "IFACE\t\{skipped_dot} dot-directories under the target were NOT read for interface names (they hold a dependency's code); pass --extern-iface-dir <that path> to index them",
     )
   }
@@ -881,7 +1006,8 @@ pub async fn scan(
   // a table missing names it never looked for is indistinguishable from a
   // target that has none.
   if priv_tabs.length() > 0 {
-    println(
+    emit(
+      lines,
       "PRIVTAB\tpackages=\{priv_tabs.length()}\tnames=\{priv_names}\t(package-private top-level names, sibling files only)",
     )
   }
@@ -944,9 +1070,10 @@ pub async fn scan(
         // to hide: there was nothing to report, and nothing had been checked
         // either. The count is a disclosure, not a finding, and it is NOT part
         // of the SUMMARY's sum.
-        println("CLEAN\t\{v.kind}\tunchecked=\{v.n_unchecked}\t\{v.path}")
+        emit(lines, "CLEAN\t\{v.kind}\tunchecked=\{v.n_unchecked}\t\{v.path}")
       } else {
-        println(
+        emit(
+          lines,
           "FOUND\t\{v.kind}\tdefects=\{n - v.notices}\tnotices=\{v.notices}\tunchecked=\{v.n_unchecked}\t\{v.path}",
         )
         // 0506. The printed set is the defects plus the notices that can HIDE
@@ -964,10 +1091,10 @@ pub async fn scan(
         printed_notice_count += count_notices(printed)
         let (shown, more) = show_plan(printed.length(), findings_shown_per_file)
         for i in 0..<shown {
-          println(printed[i].render())
+          emit(lines, printed[i].render())
         }
         if more {
-          println("...  \{printed.length() - shown} more in this file")
+          emit(lines, "...  \{printed.length() - shown} more in this file")
         }
       }
     } else {
@@ -978,7 +1105,8 @@ pub async fn scan(
       // boundary as one without.
       let n = v.findings.length()
       if n > 0 {
-        println(
+        emit(
+          lines,
           "PARTIAL\t\{v.kind}\tdefects=\{n - v.notices}\tnotices=\{v.notices}\tunchecked=\{v.n_unchecked}\tread up to line \{v.region_line}, \{v.unreliable} after it not shown\t\{v.path}",
         )
         let (printed, aggregated) = partition_findings(
@@ -992,10 +1120,11 @@ pub async fn scan(
         printed_notice_count += count_notices(printed)
         let (shown, more) = show_plan(printed.length(), findings_shown_per_file)
         for i in 0..<shown {
-          println(printed[i].render())
+          emit(lines, printed[i].render())
         }
         if more {
-          println(
+          emit(
+            lines,
             "...  \{printed.length() - shown} more before the boundary in this file",
           )
         }
@@ -1057,20 +1186,22 @@ pub async fn scan(
     total_notices, printed_notice_count, aggregated_notices, show_notices,
   )
   for line in table {
-    println(line)
+    emit(lines, line)
   }
   let pct = if files.length() == 0 {
     0
   } else {
     s.parsed_files * 1000 / files.length()
   }
-  println(
+  emit(
+    lines,
     "PARSED\t\{s.parsed_files}/\{files.length()} files understood (\{pct / 10}.\{pct % 10}%); \{s.partial_files} more read only up to their first parse error",
   )
   for k in kinds {
     let nf = get_or_zero(kind_files, k)
     if nf > 0 {
-      println(
+      emit(
+        lines,
         "BYKIND\t\{k}\tfiles=\{nf}\tparsed=\{get_or_zero(kind_parsed, k)}\tdefects=\{get_or_zero(kind_defects, k)}\tnotices=\{get_or_zero(kind_notices, k)}",
       )
     }
@@ -1082,25 +1213,28 @@ pub async fn scan(
   let (reasons, examples) = tally_partial_reasons(verdicts)
   let unreadable = files.length() - s.parsed_files
   if unreadable > 0 {
-    println(
+    emit(
+      lines,
       "NOTPARSE\t\{unreadable} files, \{s.withheld} finding(s) withheld — they measure what this analyzer does not understand, not what your code does",
     )
     for r, c in reasons {
-      println("  \{c}x  \{r}")
+      emit(lines, "  \{c}x  \{r}")
       let ex = match examples.get(r) {
         Some(a) => a
         None => []
       }
       for p in ex {
-        println("      e.g. \{p}")
+        emit(lines, "      e.g. \{p}")
       }
     }
   }
-  println(
+  emit(
+    lines,
     "SUMMARY\tfiles=\{files.length()}\tparsed=\{s.parsed_files}\tactionable=\{s.actionable}\tnotices=\{s.notices}\tunreliable=\{s.unreliable}\twithheld=\{s.withheld}\tunchecked=\{s.n_unchecked}\ttotal=\{s.total}\t(actionable+notices+unreliable = total; withheld ⊆ unreliable; unchecked calls are not findings)",
   )
   if !complete {
-    println(
+    emit(
+      lines,
       "NOTE\tthis tree exceeded the \{max_files}-file cap; the counts above cover only what was walked",
     )
   }
@@ -1117,7 +1251,7 @@ pub async fn scan(
   // uses when they want the number.
   if metrics {
     for line in metrics_lines(verdicts, s, files.length()) {
-      println(line)
+      emit(lines, line)
     }
     // 0604. THE HAND-MODELLED NATIVE SURFACE, MEASURED AGAINST THE DECLARED
     // ONE -- the deck's p.57 against the toolchain's own interfaces.
@@ -1130,7 +1264,8 @@ pub async fn scan(
       declared.push(k)
     }
     let ns = @core.native_surface_coverage(declared)
-    println(
+    emit(
+      lines,
       "METRICS\tnative-surface\tmodelled=\{ns.modelled}\tdeclared=\{ns.declared}\tcovered=\{ns.covered}\tmissing=\{ns.missing}\tmodelled-only=\{ns.modelled_only}\t(the hand-modelled builtin table against the methods the target's OWN interfaces declare for those types)",
     )
   }
@@ -1148,11 +1283,17 @@ pub async fn scan(
   //     its executions doing it" -- §8.3 versus §8.4 is a design decision, not
   //     an adequacy ratio.
   if contexts {
-    println(ctx_line(ctx_total))
+    emit(lines, ctx_line(ctx_total))
   }
   if mmd_out != "" {
     emit_mmd(mmd_out, verdicts, s, target, root, findings_shown_per_file)
   }
+  // THE FILE, LAST. The report is written after everything that produced it
+  // has been printed, so a file that exists is a file with the whole report
+  // in it -- and the provenance is taken from the SAME call the mermaid
+  // artifact uses, so the two names cannot describe different scans.
+  let prov = provenance_for(target, root)
+  flush_report(lines, out_path, prov, root)
 }
 
 ///|
@@ -2234,4 +2375,46 @@ pub fn add_method_segments(tab : @core.IfaceSymTab) -> Unit {
   for seg in method_segments(tab) {
     tab.add_value(seg)
   }
+}
+
+///|
+test "the report path has four shapes, and the default is the build directory" {
+  // THE DEFAULT: `_build/qa/` and the auto name. The working directory is the
+  // PROJECT the reader stands in, and a QA report does not belong among the
+  // project's sources.
+  assert_eq(report_path("@", "x.md"), "_build/qa/x.md")
+  // AN EXACT FILE: the path is taken as it was given.
+  assert_eq(report_path("out.md", "x.md"), "out.md")
+  // A DIRECTORY: the trailing separator says so, and the auto name is kept.
+  assert_eq(report_path("reports/", "x.md"), "reports/x.md")
+  assert_eq(report_path("reports\\", "x.md"), "reports\\x.md")
+}
+
+///|
+test "the directory is cut at the LAST separator, and either separator counts" {
+  assert_eq(parent_dir("_build/qa/x.md"), "_build/qa")
+  assert_eq(parent_dir("a/b/c/x.md"), "a/b/c")
+  assert_eq(parent_dir("a\\b\\x.md"), "a\\b")
+  assert_eq(parent_dir("a/b\\c/x.md"), "a/b\\c")
+  // A FILE WITH NO DIRECTORY: nothing to create.
+  assert_eq(parent_dir("x.md"), "")
+}
+
+///|
+test "a multi-byte character in the path does not move the cut" {
+  // THE CUT IS IN BYTES and the length is in bytes, so a path carrying a
+  // multi-byte character is cut at the right place. A cut made in the wrong
+  // unit produces a path that is not a path, and the write then fails with a
+  // message about a path nobody asked for.
+  assert_eq(parent_dir("qa/\u{4f60}\u{597d}/x.md"), "qa/\u{4f60}\u{597d}")
+  assert_eq(parent_dir("qa/\u{4f60}\u{597d}\\x.md"), "qa/\u{4f60}\u{597d}")
+}
+
+///|
+test "the default path's directory is the one the default names" {
+  // THE TWO FUNCTIONS AGREE: the path the default builds lives in the
+  // directory the default says it does.
+  let path = report_path("@", "x.md")
+  assert_eq(parent_dir(path), "_build/qa")
+  assert_eq(path, "_build/qa/" + "x.md")
 }

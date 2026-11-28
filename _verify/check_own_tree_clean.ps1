@@ -62,7 +62,7 @@ $script:sourceKinds = @('.mbt', '.mbti', '.mbtp', '.mbt.md', '.mbtx')
 
 # THE SCAN. One walk of one tree, through the local wasm.
 function Scan-Tree {
-  param([string]$Path, [string]$Exclude = '')
+  param([string]$Path, [string]$Exclude = '', [string]$OutPath = '')
   $tmp = Join-Path $env:TEMP ('otc_' + [Guid]::NewGuid().ToString('N').Substring(0, 8))
   New-Item -ItemType Directory -Force -Path $tmp | Out-Null
   $out = Join-Path $tmp 'o.txt'
@@ -70,6 +70,10 @@ function Scan-Tree {
   $a = @($wasm, $Path, '--extern-iface-dir', $repos, '--no-auto-fetch-deps',
          '--findings-shown-per-file', '1000000', '--honor-nosec')
   if ($Exclude -ne '') { $a += @('--exclude', $Exclude) }
+  # 0655. THE REPORT PATH, when the caller asks for one. The default -- no
+  # `--out` at all -- is the tool's own default, and the OUT note it prints on
+  # stderr is what the stderr contract below reads.
+  if ($OutPath -ne '') { $a += @('--out', $OutPath) }
   Start-Process -FilePath $moonrun -ArgumentList $a -RedirectStandardOutput $out -RedirectStandardError $err -NoNewWindow -Wait | Out-Null
   $text = [System.IO.File]::ReadAllText($out)
   $errText = [System.IO.File]::ReadAllText($err)
@@ -133,8 +137,30 @@ if (-not (Test-Path -LiteralPath $wasm)) {
 if (-not $SelfTest) {
   Write-Output '=== the false-positive pin: this tree has no actionable finding ==='
   $sw = Scan-Tree $root '_verify'
-  if ($sw.Err.Trim() -ne '') {
-    Write-Output ('  FAIL: the scan wrote to stderr: ' + $sw.Err.Trim())
+  # THE STDERR CONTRACT (0655). The report is a FILE as well as a stream, and
+  # the path is announced on STDERR -- stdout is the report, and stdout does not
+  # change (MEASURED: byte-for-byte identical to the build that predates the
+  # flag). So stderr is no longer empty BY DESIGN, and the pin is no longer
+  # 'stderr is empty'. It is two judgements, and both are about things that can
+  # actually go wrong:
+  #
+  #   1. every non-empty stderr line must be an OUT note -- so a diagnostic the
+  #      analyzer did not mean to print still fails, and so does a report that
+  #      could NOT be written (the tool says ERROR on stderr in that case);
+  #   2. there must be AT LEAST ONE OUT note -- so a scan that wrote no report
+  #      at all fails too, which the old pin could not see at all.
+  $notes = @()
+  $stray = @()
+  foreach ($ln in ($sw.Err -split "`r?`n")) {
+    if ($ln.Trim() -eq '') { continue }
+    if ($ln -match '^OUT\t') { $notes += $ln } else { $stray += $ln }
+  }
+  if ($stray.Count -gt 0) {
+    Write-Output ('  FAIL: the scan wrote to stderr something that is not an OUT note: ' + ($stray -join ' | '))
+    exit 1
+  }
+  if ($notes.Count -eq 0) {
+    Write-Output '  FAIL: the scan announced no report file. The default write did not happen.'
     exit 1
   }
   if ($sw.Summary -eq '') {
@@ -211,8 +237,37 @@ if ($defSw.Actionable -gt 0) {
 }
 
 Write-Output ''
+Write-Output '--- the defect: a report path that cannot be written ---'
+# 0655. THE STDERR CONTRACT HAS TO BE ABLE TO GO RED TOO, and the way it goes
+# red is a report that could not be written: the tool says so on stderr, which
+# is the channel that carries the note. The copy is scanned with an `--out`
+# path UNDER A FILE, so the directory cannot be created -- and the scan still
+# prints its report, because a file that cannot be written is not a reason to
+# lose the report.
+$blocker = Join-Path $copy 'blocker.txt'
+[System.IO.File]::WriteAllText($blocker, 'not a directory', (New-Object System.Text.UTF8Encoding($false)))
+$badSw = Scan-Tree $copy '' (Join-Path $copy 'blocker.txt\report.md')
+$stray = @()
+foreach ($ln in ($badSw.Err -split "`r?`n")) {
+  if ($ln.Trim() -eq '') { continue }
+  if ($ln -notmatch '^OUT\t') { $stray += $ln }
+}
+if ($stray.Count -gt 0) {
+  Write-Output ('  OK: the pin caught it: ' + $stray[0])
+} else {
+  Write-Output '  FAIL: a report path that cannot be written was NOT reported on stderr -- so the pin cannot see it.'
+  $bad++
+}
+if ($badSw.Summary -ne '') {
+  Write-Output ('  OK: the scan still printed its report: ' + $badSw.Summary)
+} else {
+  Write-Output '  FAIL: the scan lost its report because the file could not be written.'
+  $bad++
+}
+
+Write-Output ''
 if ($bad -eq 0) {
-  Write-Output 'SELFTEST OK: the copy is the tree, it reads clean, and a planted stale suppression makes the count move.'
+  Write-Output 'SELFTEST OK: the copy is the tree, it reads clean, a planted stale suppression makes the count move, and a report that cannot be written is caught on stderr.'
   exit 0
 }
 Write-Output ('SELFTEST FAILED: ' + $bad + ' check(s) did not hold.')

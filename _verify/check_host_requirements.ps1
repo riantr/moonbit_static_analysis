@@ -883,10 +883,17 @@ if ($SelfTest) {
     }
     Write-Output ('  ok  ' + $c.Label + ' -- a stale copy is caught: ' + $joined)
   }
-  # AND THE CONTRACT AGAINST ITSELF. A copy whose prose says 94 while its list
-  # carries 93 has to be caught.
+  # AND THE CONTRACT AGAINST ITSELF. A copy whose prose says one number while its
+  # list carries another has to be caught.
+  #
+  # 0655. THE MUTATION IS DERIVED FROM THE CONTRACT'S OWN COUNT, and not typed. It
+  # used to replace the typed pair 'all 93 symbols below' with 'all 94 symbols
+  # below' -- and when the floor moved to 94 the mutation changed NOTHING, so the
+  # case proved nothing and the self-test said so honestly. That is the same rule
+  # the release-freshness self-test states: a fault that names a literal stops
+  # applying the moment the tree moves.
   $ctxt = [System.IO.File]::ReadAllText($contractPath, [Text.Encoding]::UTF8)
-  $cmut = $ctxt.Replace('all 93 symbols below', 'all 94 symbols below')
+  $cmut = $ctxt.Replace(('all ' + $contractData.count + ' symbols below'), ('all ' + ([int]$contractData.count + 1) + ' symbols below'))
   if ($cmut -eq $ctxt) {
     Write-Output 'FAIL: the contract -- the mutation changed nothing, so the case proved nothing'
     $fail++

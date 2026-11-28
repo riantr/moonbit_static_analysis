@@ -54,26 +54,28 @@ warnings = "-0079"
 // `moonbitlang/core/async` still declares its host externs under the name
 // "moonbitlang/async". The host supplies the same MODULE as before. What
 // changed is the SET of symbols, and the set got BIGGER: the artifact now
-// requires 93, not 90.
+// requires 94, not 90.
 //
 //     + stdio/get_stdio_handle
 //     + thread_pool/get_read_console_result
 //     + thread_pool/make_read_console_job
 //     + thread_pool/make_write_console_job
 //     + thread_pool/run_job
+//     + thread_pool/make_mkdir_job  (0655: the tool writes the report file)
 //     - io/errno_is_read_EOF/windows
 //     - thread_pool/errno_is_cancelled
 //
-// (measured 2026-11-09 from the artifact's own import section, not from a
-// package's declared externs, because the bytes are what a user instantiates.)
+// (measured from the artifact's own import section, not from a package's
+// declared externs, because the bytes are what a user instantiates -- the
+// first five on 2026-11-09, the sixth on 2026-11-28.)
 //
 // THE FLOOR IS A TOOLCHAIN NOW, AND IT IS HIGHER THAN IT WAS. MEASURED: the
-// standalone `moonbitlang/async` 0.22.5 covers only 89 of the 93 -- it has
+// standalone `moonbitlang/async` 0.22.5 covers only 89 of the 94 -- it has
 // `stdio/get_stdio_handle` and none of the four thread_pool additions -- so a
 // toolchain still bundling the standalone module CANNOT instantiate this
 // artifact. The floor is **moon 0.1.20261117 or later**: its bundled
 // `moonbitlang/core` 0.10.21+06da1ed44 and the toolchain's runtime together
-// cover all 93 -- the runtime supplies the one symbol
+// cover all 94 -- the runtime supplies the one symbol
 // (`thread_pool/make_openat_job`) that no core declares.
 //
 // THAT IS THE TRADE, and it is a real one. The dependency is gone, but the

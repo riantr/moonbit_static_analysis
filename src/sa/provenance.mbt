@@ -223,6 +223,20 @@ fn pad4(n : Int32) -> String {
 /// and with four fields, dropping one shifts every later field into the wrong
 /// slot, so a reader would parse `core_0.1.2_20261009` as the moonbit version.
 pub fn scan_artifact_name(p : ScanProvenance, root : String) -> String {
+  scan_artifact_stem(p, root) + ".mmd"
+}
+
+///|
+/// The STEM of a scan artifact: package, version, toolchain, stamp -- and NOT
+/// the suffix.
+///
+/// The stem is the part two artifacts of ONE scan share. The mermaid drawing
+/// and the text report are two views of the same scan, so they carry the same
+/// stem and differ only in the suffix -- `.mmd` and `.md`. Splitting the stem
+/// out is what makes `scan_artifact_name` and `scan_report_name` two names
+/// that CANNOT describe different scans: they are the same string with a
+/// different suffix, not two strings that have to be kept in step by hand.
+pub fn scan_artifact_stem(p : ScanProvenance, root : String) -> String {
   let stem = if is_coordinate(p.target) {
     let (mod, _) = split_coord(p.target)
     mod
@@ -240,8 +254,17 @@ pub fn scan_artifact_name(p : ScanProvenance, root : String) -> String {
   "_" +
   slug(or_unknown(p.moonbit)) +
   "_" +
-  slug(or_unknown(p.scanned_at)) +
-  ".mmd"
+  slug(or_unknown(p.scanned_at))
+}
+
+///|
+/// The name of the TEXT report of one scan: the same stem, with `.md`.
+///
+/// The counterpart of `scan_artifact_name`, and the reason the two are split
+/// at all: the mermaid artifact and the text report are written by the same
+/// scan and must be NAMED by the same scan.
+pub fn scan_report_name(p : ScanProvenance, root : String) -> String {
+  scan_artifact_stem(p, root) + ".md"
 }
 
 ///|

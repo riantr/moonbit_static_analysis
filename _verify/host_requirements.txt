@@ -101,7 +101,7 @@
 # `~/.moon/lib/runtime/fs.c`. So the floor is the TOOLCHAIN (`moon
 # 0.1.20261117`), and the gate checks the toolchain's core AND its runtime.
 # MEASURED on this host: the core declares 213 externs, the runtime implements
-# 288 `moonbit_rt_*` names, and the UNION of the two covers all 93 symbols below.
+# 288 `moonbit_rt_*` names, and the UNION of the two covers all 94 symbols below.
 #
 # The floor is a TOOLCHAIN now, not a pin: `moon.mod` no longer depends on
 # `moonbitlang/async` at all, so there is nothing in the source tree that
@@ -135,7 +135,7 @@
 # declares it and the new runtime does not implement it, so no host on the
 # new toolchain can provide it. `make_fsync_job` STAYS: the new toolchain
 # does provide it, and a floor is a floor -- it covers the older artifact
-# that needed it. THAT IS WHY THE LIST IS 93 AND NOT 92.
+# that needed it. THAT IS WHY THAT LIST WAS 93 AND NOT 92.
 #
 # AND THE TWO BUILDS AGREE NOW, which they did not before: with the old core
 # the local build and the release build of the same source differed by one
@@ -147,11 +147,28 @@
 # to ignore the gate -- it is to move the floor, and to write down that it
 # moved and what it cost. The CI runner installs the NEWEST toolchain, so a
 # contract that did not move would fail there first.
+#
+# 0655. THE TOOL NOW WRITES A FILE, AND A FILE NEEDS A DIRECTORY. MEASURED from
+# the artifact's own import section: the build that has `--out` asks for one
+# more symbol --
+#
+#     thread_pool/make_mkdir_job
+#
+# -- because `@fs.mkdir` is what creates the directory the report file goes
+# into, and the HOST provides that job. So the floor moves from 93 to 94, and
+# it moves ON PURPOSE: a floor that names a symbol no host can provide drops
+# users, and a floor that does not name a symbol the artifact needs fails on
+# every host that has it. The toolchain that is already the floor still covers
+# every one of them -- its bundled core declares the symbol.
+#
+# `thread_pool/make_fsync_job` STAYS in the list even though this build does not
+# import it: a floor covers the OLDER artifact that needed it, and the newer
+# toolchain still provides it.
 
 min-host-core: 0.10.21+06da1ed44
 min-host-toolchain: 0.1.20261117
 host-abi-module: moonbitlang/async
-symbols: 93
+symbols: 94
 
 # --- the symbols the artifact requires from the `moonbitlang/async` HOST ABI ---
 # --------------------------------------------------------------------------
@@ -164,6 +181,8 @@ symbols: 93
 # provided by NO host on the new toolchain. `thread_pool/make_fsync_job`
 # stays: the new toolchain provides it, and a floor covers the older artifact
 # that needed it.
+# widened to 94 on 2026-11-28 (0655): the tool writes the report file, and
+# `@fs.mkdir` needs the host's mkdir job -- `thread_pool/make_mkdir_job`.
 # --------------------------------------------------------------------------
 
 c_buffer/free
@@ -240,6 +259,7 @@ thread_pool/job_get_err
 thread_pool/job_get_ret
 thread_pool/make_fstatx_job
 thread_pool/make_fsync_job
+thread_pool/make_mkdir_job
 thread_pool/make_openat_job
 thread_pool/make_read_console_job
 thread_pool/make_read_job

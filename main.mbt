@@ -70,6 +70,18 @@ async fn main {
   //                           authoritative text report, and a diagram may be a
   //                           deliberate subset (see `mermaid_states`' file cap),
   //                           so it is never the only output.
+  //   --out <path>            ALSO write the text report to `<path>`, and
+  //                           print `OUT<TAB><path>` on STDERR. The report
+  //                           already goes to stdout, and stdout stays the
+  //                           authoritative copy: the path is a note about the
+  //                           report, so it goes to the channel for notes, and
+  //                           stdout is left byte-for-byte what it was.
+  //                           The DEFAULT -- with no flag at all -- is
+  //                           `_build/qa/<name>.md`, where `<name>` is the
+  //                           same stem the mermaid artifact gets (package,
+  //                           version, toolchain, stamp) with `.md` for the
+  //                           text report. A path ending in a separator names
+  //                           a DIRECTORY and keeps the auto name.
   //   --mmd-auto              Same, but pick the name and write it to the
   //                           working directory -- and the name is the SAME
   //                           one `scan_artifact_name` builds:
@@ -163,6 +175,11 @@ async fn main {
   // "" = off; "@" = on with an auto-named file in the working directory;
   // anything else = on, writing exactly here.
   let mut mmd_out = ""
+  // 0655. THE REPORT FILE. "@" is the DEFAULT and it means `_build/qa/<name>.md`
+  // -- a QA run leaves its report in the project's build directory, not among
+  // the project's sources. `--out <path>` sends it somewhere else, and a path
+  // ending in a separator names a DIRECTORY and keeps the auto name.
+  let mut out_path = "@"
   let mut per_function = false
   let mut show_notices = false
   let mut findings_shown_per_file = @sa.default_findings_shown_per_file
@@ -288,6 +305,18 @@ async fn main {
       mmd_out = args[i]
     } else if a == "--mmd-auto" {
       mmd_out = "@"
+    } else if a == "--out" {
+      // The path is REQUIRED here, for the same reason `--mmd`'s is: in
+      // `<target> --out <path>` the bare word after the flag could equally be
+      // the path or a second, unexpected target, and there is no way to tell
+      // the two apart. The DEFAULT needs no flag at all -- it is what the
+      // scanner already does.
+      if i + 1 >= args.length() {
+        println("ERROR\t--out needs a path")
+        return
+      }
+      i += 1
+      out_path = args[i]
     } else if a == "--per-function" {
       per_function = true
     } else if a == "--show-notices" {
@@ -379,5 +408,6 @@ async fn main {
     contexts,
     taint_sources,
     taint_sinks,
+    out_path,
   )
 }

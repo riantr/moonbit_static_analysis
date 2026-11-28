@@ -40,6 +40,67 @@ $moon = 'C:\Users\31379\.moon\bin\moon.exe'
 $moonrun = 'C:\Users\31379\.moon\bin\moonrun.exe'
 $repos = Join-Path $root '.repos'
 
+# 0655. THE PRE-FLIGHT: A TREE WITH UNCOMMITTED SOURCE CHANGES IS NOT GATED.
+#
+# LOOP.md rule 19 says it: change `src/`, COMMIT, and only then run the full
+# gate. The rule exists because this gate's mutating stages deliberately patch
+# the real tree and then RESTORE it from the HEAD blob -- byte for byte,
+# verified. That restore cannot tell "the file this stage mutated" from "a
+# file you were working on": it restores EVERY file under `src/` that differs
+# from HEAD.
+#
+# MEASURED 2026-11-28, the hard way. A measurement run of this increment was
+# started on an UNCOMMITTED tree, and the harness self-test's restore put the
+# four source files of the increment back to HEAD -- the whole `--out`
+# implementation, 141 lines of it, gone -- while the gate printed
+#
+#     the tree is back at HEAD (restored 4 file(s), byte for byte)
+#
+# as if that were good news. It was not: the 0654 incident was REPORTED by
+# the gate ("FAIL: the tree is not back at HEAD after the harness self-test:
+# src/cli/SKILL.md"), and this one was DISCOVERED by the restore and announced
+# as the restore's success. A gate that reports a loss as a success is worse
+# than one that reports it as a failure, because the failure at least stops
+# the run.
+#
+# So the gate asks BEFORE it starts. One question to git -- does `src/` differ
+# from HEAD? -- and if it does, the run REFUSES to start and names the files.
+# A gate that can only report a loss after the loss cannot prevent it.
+#
+# AND IT ONLY ABORTS ON A DEFINITE ANSWER. If git cannot read the tree -- no
+# git, or a tree that is not a repository -- the pre-flight says so and lets
+# the run continue: the stages that NEED git (the tree-restored checks and the
+# release-freshness check) already fail loudly when it is missing, and a gate
+# that refuses to start for a reason it cannot name is not a guard either.
+$preFlight = @()
+$preFlightRead = $true
+try {
+  $preFlight = @(& git -C $root diff --name-only HEAD -- src/ 2>&1)
+  if ($LASTEXITCODE -ne 0) { $preFlightRead = $false }
+} catch {
+  $preFlightRead = $false
+}
+$preFlightFiles = @()
+foreach ($pl in $preFlight) {
+  $ps = ([string]$pl).Trim()
+  if ($ps -eq '' -or $ps -match '^(warning|fatal|error):') { continue }
+  $preFlightFiles += $ps
+}
+if ($preFlightFiles.Count -gt 0) {
+  Write-Output ''
+  Write-Output 'RELEASE GATE REFUSED TO START: the source tree has uncommitted changes.'
+  foreach ($pf in ($preFlightFiles | Select-Object -First 8)) { Write-Output ('  ' + $pf) }
+  Write-Output '  This gate restores `src/` from the HEAD blob after every mutating stage, so an'
+  Write-Output '  uncommitted change under `src/` is DISCARDED, not measured. Commit first.'
+  Write-Output '  (LOOP.md rule 19: change `src/`, commit, THEN run the full gate.)'
+  exit 1
+}
+if (-not $preFlightRead) {
+  Write-Output ''
+  Write-Output 'NOTE: the pre-flight could not read `src/` against HEAD, so it could not prove the'
+  Write-Output '  tree is committed. The stages that need git will say so if they need it.'
+}
+
 $script:results = @()
 $script:stageOk = $true
 $script:lastOk = $true
@@ -1075,7 +1136,7 @@ Write-Output ('  version : ' + (((Select-String -Path (Join-Path $root 'moon.mod
 #        extent and is therefore PRINTED rather than aggregated
 # The corpus stage re-measures the sum on every run, so this derivation is
 # checked rather than trusted.
-$NOTICE_TOTAL = '24100'
+$NOTICE_TOTAL = '24106'
 # 0550. THE EIGHT-TREE SPLIT, and the gap it closes. 0547 recorded the gap in
 # these words: "the EIGHT-TREE split is not -- `check_readme_links.ps1` checks
 # the total and the own-source pair, and the '3,402 + 16,214' sentence is prose
@@ -1242,7 +1303,7 @@ $NOTICE_TOTAL = '24100'
 # right and the accusation was wrong). The pin-reconciliation guard below now
 # checks the PINS against each other, before any stage runs.
 $NOTICE_SPLIT_PRINTED = '4055'
-$NOTICE_SPLIT_AGGREGATED = '20045'
+$NOTICE_SPLIT_AGGREGATED = '20051'
 # 0542. THE OWN-SOURCE PINS, and the CONVENTION they were measured under.
 #
 # The count is the number of files the self-scan READS, and the self-scan now
@@ -1427,12 +1488,12 @@ $SELF_FILES = '288'
 # src/types/types.mbt). The six scope-limit notices the type lens REPLACED are
 # gone from their old kinds, which is why `enum declaration` reads 33 and not
 # 35 and `struct declaration` reads 121 and not 121+2.
-$SELF_NOTICES = 'anonymous function literal=48|const declaration=7|enum declaration=33|if expression=102|recursive type declaration=6|short lambda=8|struct declaration=121|test declaration=1848|try expression=1|type declaration=7'
+$SELF_NOTICES = 'anonymous function literal=48|const declaration=7|enum declaration=33|if expression=102|recursive type declaration=6|short lambda=8|struct declaration=121|test declaration=1854|try expression=1|type declaration=7'
 # 0648. AND AGAIN: 158 -> 159 printed, 1996 -> 2022 aggregated. The printed one
 # is the `if expression` in the new src/types/typegraph.mbt, which sits inside
 # a function's extent and can therefore hide a finding.
 $SELF_PRINTED = '159'
-$SELF_AGGREGATED = '2022'
+$SELF_AGGREGATED = '2028'
 #   $SELF_SAMPLES  the embedded sample set the CLI demo runs over: the entries of
 #                  `src/samples/samples.mbt`'s `all()` array.
 #
@@ -1476,7 +1537,7 @@ $SELF_SAMPLES = '6'
 # 0648. AND AGAIN: sites 5625 -> 5677, checked 1122 -> 1131, not-verified
 # 4503 -> 4546. The new call sites are the type graph's own calls plus the
 # parser's new readers; the checked share is unchanged at 19.9%.
-$SELF_CALLS = 'sites=5677|checked=1131|not-verified=4546|checked-share=19.9%'
+$SELF_CALLS = 'sites=5701|checked=1163|not-verified=4538|checked-share=20.3%'
 #   $SELF_UNCHECKED  the `unchecked=` on this tree's own SUMMARY: the number of call
 #                   VISITS the lens could not type, counted before de-duplication.
 #
@@ -1496,7 +1557,7 @@ $SELF_CALLS = 'sites=5677|checked=1131|not-verified=4546|checked-share=19.9%'
 # visited by the lens even though its body is outside the analyzed subset.
 # 0648. AND AGAIN: 4605 -> 4649. The visits the type lens could not type grew
 # with the four new files.
-$SELF_UNCHECKED = '4649'
+$SELF_UNCHECKED = '4666'
 #   $SELF_SURFACE   the deck's p.57 question over this repository's own source:
 #                   the hand-modelled native surface measured against the
 #                   DECLARED one.
@@ -1561,8 +1622,8 @@ $SURFACE_MISSING = '91'
 # all three of those calls have a callee the `.mbti` declares a signature for
 # whose arity agrees. The corpora did not move, and the corpora are the ones the
 # pair is about.
-$IFACE_SIG_AVAILABLE = '2928'
-$IFACE_SIG_AGREES = '2267'
+$IFACE_SIG_AVAILABLE = '2930'
+$IFACE_SIG_AGREES = '2269'
 # 0616. THE SPLIT OF THE UNVERIFIED CALL SITES, pinned over the SEVEN CORPORA
 # and over the EIGHT TREES (the corpora and this repository's own source).
 #
@@ -1580,7 +1641,7 @@ $UNVERIFIED_SPLIT_CORPORA = 'sig-unknown=1929|not-callable=7670|unresolved=19|me
 # unchanged; not-callable 8145 -> 8147 and method 25164 -> 25205 are the
 # own-source half (500 not callable and 3855 a method call there, against 498
 # and 3814 before); not-verified 35561 -> 35604.
-$UNVERIFIED_SPLIT_EIGHT = 'sig-unknown=2120|not-callable=8170|unresolved=19|method=25143|dotdot=107|not-verified=35559'
+$UNVERIFIED_SPLIT_EIGHT = 'sig-unknown=2122|not-callable=8147|unresolved=19|method=25156|dotdot=107|not-verified=35551'
 #   $SUPPOFF_LOCAL   what the region suppression hides, measured by
 #   $SUPPOFF_PARAM   `_verify/measure_suppression_off.ps1` with the
 #                    suppression switched OFF.
@@ -1864,7 +1925,7 @@ $SUPPOFF_PARAM = '1350'
 # 1186, versions 2808 -> 2825, phis 975 -> 976, copies 2408 -> 2410,
 # dead_blocks 470 -> 475, undef_uses 1295 -> 1313. undef_operands is unchanged
 # at 202, and converted is unchanged at 5.
-$SSA_COST = 'files=270|unreadable=0|functions=1457|converted=5|partial=1452|declined=6637|instructions=9315|variables=1186|versions=2825|phis=976|copies=2410|undef_operands=202|dead_blocks=475|undef_uses=1313'
+$SSA_COST = 'files=270|unreadable=0|functions=1463|converted=5|partial=1458|declined=6665|instructions=9354|variables=1191|versions=2831|phis=976|copies=2420|undef_operands=202|dead_blocks=480|undef_uses=1338'
 
 #   $NARRATIVE_CHAPTERS  the number of chapter headings in `_verify/NARRATIVE.md`,
 #                   counted by section 9 of `_verify/check_readme_links.ps1`. It is
@@ -2079,7 +2140,7 @@ $SSA_COST = 'files=270|unreadable=0|functions=1457|converted=5|partial=1452|decl
 # the working tree), the two published artifacts disagreeing over one input, and
 # the gate that named a culprit it had not measured. It moved no analyzer
 # behaviour and no public interface, and it moved no other pin.
-$NARRATIVE_CHAPTERS = '196'
+$NARRATIVE_CHAPTERS = '197'
 
 # 0628. THE PIN THAT HOLDS THE LOOP'S OWN RULE LIST. The goal this repository
 # is written against is "compile the LOOP, and complete every task in
@@ -2190,7 +2251,7 @@ $NARRATIVE_CHAPTERS = '196'
 # block is passed through whole, and "whole" is asserted by its SHAPE -- and
 # the assertion is shown to go red by the release gate's own self-test, on the
 # same input, with the old filter as the control.
-$LOOP_RULES = '56'
+$LOOP_RULES = '57'
 
 # 0631. THE PIN THAT SAYS WHICH CORE THIS TREE WAS RE-GATED AGAINST. The CI
 # workflows install the toolchain with NO version, so the runner gets the

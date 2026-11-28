@@ -9507,7 +9507,7 @@ against this tree, so it cannot rot without the gate saying so.
     row 3  src/sa/profile.mbt:285       fn parse_nosec
     row 3  src/sa/profile.mbt:380       fn apply_nosec
     row 3  src/sa/profile.mbt:425       fn stale_report
-    row 3  src/sa/main.mbt:1430         fn filtered_reports
+    row 3  src/sa/main.mbt:1571         fn filtered_reports
     --- END TRANSFER MAP ---
 
 AND 0613 MOVED THREE OF THE LINES, and the map moved with them. The map is a map of
@@ -26874,3 +26874,376 @@ nobody was comparing the two.
      ⇒ 而**「两张表都缺同一行」比「一张表缺一行」更难看见**：前者让「两张表一致」这条判据亮绿
        ⇒ ⇒ 所以判据要对着**代码**（解析器实际解析哪些旗标）立，不是对着**另一份文档**立。
 
+
+
+## 0655: THE REPORT IS A FILE TOO, AND THE STDOUT IS NOT ALLOWED TO NOTICE
+
+A project runs the analyzer for QA through `moonx riantr/moonbit_static_analysis@latest`, and
+what it gets back is a stream of lines on stdout. Streams have to be redirected, piped, or
+scraped, and none of those is "keep this report".
+
+So the report is now a FILE as well, and the default place for it is `_build/qa/`.
+
+THE DEFAULT, and why it is that default. `--out` names where the text report goes, and with
+no flag at all the report lands in `_build/qa/<package>_<version>_<toolchain>_<stamp>.md`.
+`_build/` and not the working directory, because the working directory is the PROJECT the
+reader is standing in, and a QA run must not leave its report among that project's sources.
+`_build/` is where the toolchain already puts what it generates, so "what did the scan just
+produce" has one answer. A path ending in a separator names a DIRECTORY and keeps the auto
+name; any other path is that exact file.
+
+THE NAME IS NOT A SECOND NAME. The report carries the same stem as the mermaid artifact --
+package, version, toolchain, stamp -- with `.md` for the text report and `.mmd` for the
+drawing. So `scan_artifact_name` was split: `scan_artifact_stem` builds the stem, and the two
+names are that stem plus a suffix. Two views of ONE scan cannot end up describing two scans,
+because there is only one string underneath them.
+
+THE ONE THING THAT HAD TO BE RIGHT IS WHICH STREAM SAYS WHAT. The report is on stdout, and
+stdout does not change: the path is a NOTE about the report, so it goes to STDERR, as
+`OUT<TAB><path>`. A tool that starts writing a file must not change what it PRINTS, or every
+capture of it becomes a second thing to re-pin -- and this repository publishes a byte-level
+capture of the analyzer's output.
+
+MEASURED, against the build that predates the flag: the old stdout and the new stdout are
+**byte-for-byte identical** (676 bytes on a one-file scratch tree, zero differing bytes),
+while the file the flag writes is those same 676 bytes. (The absolute count is an artifact
+of the scratch path -- the `TARGET` line carries it -- so the claim is the IDENTICAL, not
+the number.) The six shapes were measured too:
+
+AND THE CLAIM CARRIES ITS SCOPE, because a seventh shape says otherwise. `--mmd` and
+`--out` together, MEASURED:
+
+    plain stdout      676 bytes   (7 lines)
+    --mmd stdout      692 bytes   (8 lines -- the extra one is `MMD<TAB>drawing.mmd`)
+    the report file   680 bytes   (7 lines -- NO MMD line)
+
+So the file is the REPORT, and stdout is the report PLUS the CLI layer's note about the
+OTHER artifact. The `MMD` line is printed by the CLI, after `@sa.scan(...)` has already
+returned and written the file, and it belongs to the drawing -- not to the report. The
+six-shape battery measured the claim in every shape that carries no CLI note, and the
+seventh shape is what says the claim needs its scope.
+
+AND THE TWO NOTES SIT ON TWO STREAMS, and that is two rules rather than a defect. `OUT` is
+NEW in 0655, and 0655's rule is that a path is a note and a note goes to stderr. `MMD` is
+OLD -- it is on stdout, it is the last line, and moving it would change published bytes,
+which 0655's own rule forbids. So a note about one artifact is on stderr and a note about
+another is on stdout, and neither is where the other would be.
+
+    no flag            -> _build/qa/<name>.md        (the default)
+    --out myreport.md  -> myreport.md
+    --out reports/     -> reports/<name>.md          (the directory is created)
+    --out <bad path>   -> stdout unchanged, stderr: ERROR --out: cannot create the directory
+    --out (no value)   -> stdout: ERROR --out needs a path, and NO scan runs
+    --out <path>       -> the file's bytes == stdout's bytes
+
+The two negative controls are there because "the file was written" is not the only thing that
+can go wrong: a path that cannot be written must say so ON STDERR and must not cost the reader
+the report, and a flag with no value must be REFUSED rather than read as the default. And the
+second control was re-measured in a FRESH directory, because the first version of that check
+could not tell "the no-value run wrote nothing" from "an earlier run had already made the
+directory": in a fresh scratch, `--out` with no value prints `ERROR --out needs a path` and
+leaves NO `_build` directory at all, and `--out` pointing UNDER A FILE prints the whole
+report on stdout and `ERROR --out: cannot create the directory` on stderr.
+
+AND THE TWO GATES THAT PINNED "STDERR MUST BE EMPTY", because a tool that starts writing
+files has to tell the gates what stderr means now. `check_own_tree_clean.ps1` and
+`check_family_fires.ps1` both held "the scan wrote nothing to stderr", which was true while
+stderr carried nothing at all. With the OUT note it is no longer true BY DESIGN -- and the
+pin did NOT get loosened. It became TWO judgements: "stderr holds nothing but the OUT notes"
+AND "there is at least one OUT note". The second one is STRONGER than the old pin, because
+the old pin could not see "no report was written at all"; and a report that could NOT be
+written fails the first one, because the tool says ERROR on stderr in that case. The new
+judgement is shown to go red: the false-positive pin's own self-test now scans a copy with
+an `--out` path UNDER A FILE, so the directory cannot be created, and requires the pin to
+catch it -- and requires the report to still come out, because a file that cannot be written
+is not a reason to lose the report.
+
+AND A THIRD GATE, WHOSE TRIGGER IS THIS INCREMENT ITSELF. `_verify/check_release_freshness.ps1`
+asks git two questions -- which commit set the version in `moon.mod`, and has `src/` moved
+since -- and if the source has moved under a version that is already on the registry, then the
+published artifact is OLDER than this tree and the documents have to say so. Moving `src/` is
+exactly what 0655 does, so both READMEs carry the statement again, with the version named in
+it (0.6.0), and it says what moved: a FEATURE and not a comment. That is the sentence a
+reader needs, because `moonx riantr/moonbit_static_analysis@latest` resolves to the PUBLISHED
+tool -- which does not have `--out` yet. The gate that checks it exists because a reader once
+downloaded the published tool and got the pre-fix behaviour the documents described as fixed.
+
+AND THE CHAIN THAT SIX TESTS AND ONE FILE PULLED, because a number that moves is never only in
+one place. Six new tests took the suite from 1848 to 1854, and that number is published in
+three documents -- the two READMEs and the workspace skill -- and it is ALSO the analyzer's own
+notice table, because the frontend reads past a `test` declaration and counts it. So the
+own-source notice table moved 1848 -> 1854, and the pin in release.ps1 moved with it.
+
+AND THE HOST CONTRACT MOVED, because the tool now CREATES A DIRECTORY. MEASURED from the
+artifact's own import section: the build with `--out` asks for one more host symbol,
+`thread_pool/make_mkdir_job` -- the job that creates the directory the report file goes into.
+So the floor moves from 93 to 94, ON PURPOSE, and every copy of the count moves with it: the
+contract itself, `SKILL.md`, `moon.mod`, and the two READMEs. The other "93"s in those
+documents are NOT this 93 -- compiler warnings on another tree, a lecture's page, the `.mbti`
+audit's finding count -- and they were left alone.
+
+AND A GATE WAS MEASURING A PROXY, and the proxy stopped being the thing it stood for.
+`check_readme_links.ps1` checks that the difference between the wasm total and the js total IS
+src/sa's test declarations, and it measured "under src/sa" with the files named `*_test.mbt`.
+Those were the same number only as long as every test in src/sa lived in a `*_test.mbt` file.
+MEASURED: 1854 - 1683 = 171 = every declaration under src/sa -- 167 in `*_test.mbt` files and 4
+in `src/sa/main.mbt`, where a private helper can only be tested because a `fn` without `pub` is
+private to its FILE. The claim was TRUE; the CHECK was measuring a proxy, and the filter now
+counts every file under src/sa.
+
+AND TWO SELF-TESTS CARRIED A LITERAL, and a literal stops applying the moment the tree moves.
+The host-contract self-test replaced the typed pair 'all 93 symbols below' with 'all 94 symbols
+below' -- and when the floor moved to 94 the mutation changed NOTHING, so the case proved
+nothing. The mutation is now DERIVED from the contract's own `symbols:` pin, which is the rule
+the release-freshness self-test already states.
+
+AND A PIN THAT MOVES CREATES EXPECTATIONS SOMEWHERE ELSE, and the gate named all of them
+at once. The notice table's `test declaration` row moved 1848 -> 1854, and that number is
+not only the analyzer's own count of `test` declarations: `check_readme_links.ps1` DERIVES
+`EXTENSIONS.md`'s evidence row and `QA_TODO.md`'s C1 candidate from it, and derives C2 from
+the `not-verified` field of the call metrics, which had moved to 4538. The SSA cost moved, and
+the PROSE beside the metrics line in both READMEs still quoted the old numbers -- the line
+had been moved and the paragraph had not, which is the exact drift that block of the gate
+exists to catch. So the eleven MISSING rows were not eleven new defects; they were ONE pin
+moving and eleven copies of it:
+
+    EXTENSIONS.md              the .mbt evidence row        (1,848 -> 1,854)
+    _verify/QA_TODO.md         the C1 candidate              (1848 -> 1854)
+    _verify/QA_TODO.md         the C2 candidate              (4546 -> 4538)
+    README.md / README.zh.md   the SSA cost in PROSE -- the coverage, the variables and the
+                               versions, the phi-functions and the copies, the declined
+                               statements
+
+A pin is not a number in a file. It is a number with COPIES, and the copies live in
+documents that the pin's owner never opens. The gate is what opens them.
+
+AND THE TRANSFER MAP MOVED, because the map is a map of THIS tree. 0655 put 141 lines in
+front of `fn filtered_reports` in `src/sa/main.mbt` -- the report buffer, the two path
+helpers and their tests -- so the row that said 1,430 no longer said where the symbol is,
+and `check_transfer_scope.ps1` said so BY ITSELF:
+
+    FAIL: row 3  src/sa/main.mbt:1430 does not carry "fn filtered_reports".
+
+The honest fix is to RE-MEASURE the map, not to loosen the check: matching the token
+anywhere in the file would have made the gate green and the map meaningless, because the
+map's whole value is that it says WHERE, not just WHAT. MEASURED against this tree, every
+other row still resolves where the map says it does, and only this one moved -- 1,430 ->
+1,571.
+
+AND THE EIGHT-TREE SPLIT MOVED WITH THE SOURCE, because its own-source half IS this tree.
+The tree's half: sig-unknown 191 -> 193, not-callable 500 -> 477, method 3855 -> 3868,
+not-verified 4546 -> 4538. AND THE CORPORA'S HALF DID NOT MOVE, which is the point: the
+analyzer's reading of the seven corpora did not change, so the pin moves by exactly this
+tree's half, and the three shares the READMEs publish move with it.
+
+AND THE CORPUS-SIDE PINS MOVED WITH IT, for the same reason, because four of them count
+this tree among the eight. MEASURED, in the corpus stage of one run:
+
+    the eight trees carry 24106 notices, pinned 24100
+    the eight trees split into 4055 printed and 20051 aggregated, pinned 4055 / 20045
+    the eight trees resolve 2930 cross-file targets and 2269 of their arities agree,
+      pinned 2928 / 2267
+    the seven corpora split the remainder as sig-unknown=1929|...|not-verified=31013
+      -- UNCHANGED
+    the eight trees split the remainder as sig-unknown=2122|not-callable=8147|
+      unresolved=19|method=25156|dotdot=107|not-verified=35551
+
+AND TWO STAGES MEASURED THE SAME NUMBER, which is the cross-check that says the
+measurement is a measurement and not a coincidence. The eight trees' remainder minus the
+corpora' remainder is this tree's unverified call sites:
+
+    35551 - 31013 = 4538
+
+and 4538 is what `$SELF_CALLS` says its `not-verified` is -- a pin the SELF-SCAN stage
+measured, by a different route, on a different measurement. Two measurements that were
+never compared agree, so the split is a split of something real.
+
+AND THE GATE ALMOST TOOK THE INCREMENT WITH IT, and rule 19 already said it would. The
+harness self-test mutates the real tree on purpose and then RESTORES it from the HEAD
+blob, byte for byte -- and that restore cannot tell "the file this stage mutated" from
+"a file you were working on": it restores EVERY file under `src/` that differs from HEAD.
+MEASURED 2026-11-28: a measurement run of this increment was started on an UNCOMMITTED
+tree, and the restore put the four source files of the increment back to HEAD -- the whole
+`--out` implementation, 141 lines of it, gone -- while the gate printed
+
+    the tree is back at HEAD (restored 4 file(s), byte for byte)
+
+as if that were good news. It was NOT: the 0654 incident was REPORTED by the gate
+(`FAIL: the tree is not back at HEAD after the harness self-test: src/cli/SKILL.md`), and
+this one was DISCOVERED by the restore and announced as the restore's success. A gate that
+reports a loss as a success is worse than one that reports it as a failure, because the
+failure at least stops the run.
+
+SO THE GATE NOW SAYS SO BEFORE IT STARTS. The pre-flight asks git one question -- does
+`src/` differ from HEAD? -- and if it does, the run REFUSES to start and names the files,
+because a gate that can only report a loss after the loss cannot prevent it. The rule was
+already written (LOOP rule 19: change `src/`, commit, THEN run the full gate); what was
+missing was the gate that ENFORCES it. The work was recovered from a worktree copy -- and
+it was recoverable by luck, because a worktree happened to exist.
+
+AND THE FULL GATE RAN 139 STAGES, AND 138 OF THEM WERE TRUE, and the one False is
+the WORLD moving rather than this tree. `lunaflow-scan-live` compares the published
+scan record against the registry, and the registry published `riantr/LunaFlow@0.1.40`
+while the record names `0.1.38`:
+
+    the latest of riantr/LunaFlow   0.1.38  FAIL (the registry now serves 0.1.40)
+      -- the record is stale and must be re-measured
+    === the candidate: the same scan against @latest ===
+    $LUNAFLOW_SCAN = 'analyzer=0.6.0|corpus=0.1.40|files=78|parsed=75|pct=96.1|...'
+
+The candidate block is printed WHOLE, and that is 0653's fix holding: 0653 measured the
+remedy and then threw it away, and the fix was to pass the block through as a block
+instead of filtering it line by line.
+
+AND THE CORPUS STAGE NEVER RAN, and nothing in the run said so. It sits behind
+`if ($failed.Count -eq 0)`, and `lunaflow-scan-live` was red, so the whole corpus
+section -- including the stages that check the five pins this increment moved -- was
+SKIPPED. The stage table simply does not carry those rows. LOOP rule 55 already says
+what a missing row means: "not run" is not "not changed", and a missing cell is an
+UNMEASURED cell, not a cell that agreed. So the corpus stage was run separately, on
+the committed tree, and every corpus row says [MATCH ].
+
+WHAT IMPLEMENTATION LOOKS LIKE, and the one decision in it. Every line the scan prints also
+goes into an `Array[String]`, and the file is that array joined with newlines at the end. The
+buffer is passed INTO a plain function rather than captured by a closure: an `Array` is a
+reference, and `scan()` already relies on that property when it collects `files` and
+`printed`, so a capture rule would have been one more thing to get right for no gain. The
+directory is cut at the LAST separator, either kind counts, and the cut is in BYTES -- a
+multi-byte character in the path must not move it -- and that is pinned by a test rather than
+assumed.
+
+THE TESTS, and WHERE THEY LIVE, because the place is a fact about the language. A `fn` without
+`pub` is private to its FILE in MoonBit, so a test file in the same PACKAGE cannot see
+`report_path` or `parent_dir` at all -- it says `the value identifier parent_dir is unbound`.
+The two path functions are therefore tested where they are DEFINED, as `test` blocks at the
+end of `src/sa/main.mbt`, and the two NAME functions, which are `pub`, are tested in
+`src/sa/provenance_test.mbt` with the rest of the provenance. 1,854 tests, all green.
+
+THE PINS, the documents and the record:
+
+    $SELF_NOTICES                     test declaration 1848 -> 1854
+    $SELF_AGGREGATED                  2022 -> 2028
+    $SELF_CALLS                       sites 5677 -> 5701, checked 1131 -> 1163,
+                                      not-verified 4546 -> 4538, checked-share 19.9 % -> 20.3 %
+    $SELF_UNCHECKED                   4649 -> 4666
+    $SSA_COST                         functions 1457 -> 1463, instructions 9315 -> 9354,
+                                      variables 1186 -> 1191, versions 2825 -> 2831,
+                                      copies 2410 -> 2420, declined 6637 -> 6665
+    $UNVERIFIED_SPLIT_EIGHT           this tree's half of the unverified split: sig-unknown 191 -> 193,
+                                      not-callable 500 -> 477, method 3855 -> 3868,
+                                      not-verified 4546 -> 4538
+    $NOTICE_TOTAL                     24100 -> 24106
+    $NOTICE_SPLIT_AGGREGATED          20045 -> 20051   (printed 4055 did not move)
+    $IFACE_SIG_AVAILABLE              2928 -> 2930
+    $IFACE_SIG_AGREES                 2267 -> 2269
+    _verify/host_requirements.txt     symbols 93 -> 94, and the new symbol in the list
+    SKILL.md / moon.mod / both READMEs  the floor's count, where it is a live claim
+    $NARRATIVE_CHAPTERS / $LOOP_RULES  196 / 56 -> 197 / 57
+
+=> 判决: **一个工具开始写文件，就不得改变它打印的字节——报告流是被发布的产物，而文件的路径是一条说明，说明归 stderr。**
+   ⇒ 实测（2026-11-28）：旧构建与新构建的 stdout **逐字节相同**（676 字节、零个不同字节），而文件就是那同一份 676 字节。
+   ⇒ 而**这句话得带上它的适用范围**，因为**第七个形态说的不是这个**：
+     `--mmd drawing.mmd --out report.md` 实测——
+       纯 stdout 676 字节（7 行）／`--mmd` 的 stdout 692 字节（8 行，多的是 `MMD<TAB>drawing.mmd`）
+       ／**报告文件 680 字节（7 行，没有 MMD 那行）**
+     ⇒ ⇒ 所以文件是**报告**，而 stdout 是**报告加上 CLI 层对另一份产物的说明**
+     ⇒ ⇒ 那行 `MMD` 是 CLI 打的：`@sa.scan(...)` 已经返回、文件已经写完，它讲的是**那张图**、不是报告
+     ⇒ ⇒ 六个形态量的都是「不带 CLI 说明行」的形态，而**第七个形态正是这句话需要范围的原因**。
+   ⇒ 而**两条说明在两条流上**，这是**两条规矩**的结果、不是缺陷：
+     `OUT` 是 0655 **新增**的，而 0655 的规矩是「路径是说明，说明归 stderr」；
+     `MMD` 是**旧的**——它在 stdout 上、在最后一行，动它就是**改动已发布的字节**，
+     而那正是 0655 自己的规矩**禁止**的
+     ⇒ ⇒ 于是关于一份产物的说明在 stderr、关于另一份产物的说明在 stdout，**两个都不在对方该在的地方**。
+   ⇒ 而“文件写出了”不是唯一能出错的地方：**写不了必须在 stderr 上说、并且不能报告丢掉**（负对照：写不了时 stdout 不变）；
+     **无值的旗标必须拒绝而不是当成默认值**（负对照：`--out` 不带值 → `ERROR --out needs a path`，扫描根本不跑）。
+   ⇒ 而**名字不能是第二个名字**：报告与那张图共用同一个主干名（包/版本/工具链/时间戳），
+     `scan_artifact_name` 被拆成 `scan_artifact_stem` + 后缀 ⇒ 一次扫描的两个视图**不可能描述两次扫描**。
+   ⇒ 而**实现里的一个决定**：缓冲是 `Array[String]`，而函数是**普通函数、带参数**而不是闭包
+     ⇒ `Array` 是引用这一点 `scan()` 既然已经在用（它收 `files` 和 `printed`）⇒ 为一个未验证的捕获规则方往里多了一个可能出错的点。
+   ⇒ 而**测试放在哪里是语言的事实**：MoonBit 里不带 `pub` 的 `fn` 是**文件级私有**，同包的测试文件根本看不到 `report_path`
+     ⇒ 因此路径两个函数的测试放在**它们定义的文件里**（`src/sa/main.mbt` 末尾的 `test` 块），而两个**公开**的名字函数测在 `provenance_test.mbt` 。
+   ⇒ 而**多字节路径不能被切错**：目录在**最后一个分隔符**处切，两种分隔符都算，且切在**字节**上
+     ⇒ 这一条是被**测试钉住**的，不是假定的。
+   ⇒ 而**「默认写文件」会撞上「stderr 必须为空」那种判据**——本轮抓到两个门禁：`check_own_tree_clean.ps1`
+     与 `check_family_fires.ps1` 都钉着「scan 不许往 stderr 写东西」
+     ⇒ ⇒ 判据不是改松来过，而是改成**两条**：「stderr 里除了 OUT 说明没有别的」**且**「至少有一条 OUT 说明」
+     ⇒ ⇒ 后一条比旧判据**更强**（旧判据看不见「一个报告都没写出来」），而「报告写不了」时工具在 stderr 上说的是 ERROR
+     ⇒ ⇒ 并且**判据被证明能红**：自检多扫一遍「`--out` 指向一个文件底下的路径」的副本，要求新判据抓住它，
+     **并**要求报告仍然照常打印 ⇒ 「文件写不了」不许变成「报告丢了」。
+   ⇒ 而**「源码动了」本身就是一道门禁的触发条件**：`check_release_freshness.ps1` 问 git 两个问题
+     ——哪个提交设的 `moon.mod` 里的版本、`src/` 之后动过没有 ⇒ 若源码在已发布的版本底下动了，
+     那么**已发布的产物就比这棵树旧**，两份 README 就必须把这句话写出来，并写明版本号 0.6.0
+     ⇒ ⇒ 而这句话不是装饰：`moonx riantr/moonbit_static_analysis@latest` 解析到的是**已发布**的工具，
+     而**它还没有 `--out`** ⇒ ⇒ 这道判据之所以存在，是因为曾有读者下载了已发布的工具，
+     拿到的是文档说「已经修好」的那个旧行为。
+   ⇒ 而**六个测试和一个文件拉出了一条链**——会动的数从来只在一个地方：六个新测试把套件从 1848 带到
+     1854，而这个数**三份文档在发布**（两份 README + workspace skill），它**同时**还是分析器自己的
+     notice 表（前端读过去一个 `test` 声明就数一个）⇒ ⇒ 自扫描的 notice 表从 1848 走到 1854，
+     release.ps1 里的 pin 跟着走。
+   ⇒ 而**宿主契约也动了**，因为工具现在要**建目录**：实测（从产物自己的 import 段读）带 `--out` 的
+     构建多要一个宿主符号 `thread_pool/make_mkdir_job`——建报告文件所在目录的那个 job
+     ⇒ ⇒ 于是下限从 93 走到 94，而且是**刻意**走的，而它的每一份副本都得跟着走：契约本身、
+     `SKILL.md`、`moon.mod`、两份 README ⇒ ⇒ 那些文件里**别的**「93」不是这个 93（别人树上的编译
+     warning、讲义的页码、`.mbti` 审计的发现数），它们一个都没动。
+   ⇒ 而**一道门禁量的是代理**，而代理不再是它代表的那个东西了：`check_readme_links.ps1` 断言
+     「wasm 总数减 js 总数**就是** src/sa 的 test 声明数」，而它是用「`*_test.mbt` 文件」来量
+     「src/sa 的声明」的——这两个数只有在 src/sa 的每个测试都住在 `*_test.mbt` 文件里时才相等
+     ⇒ ⇒ 实测：1854 − 1683 = 171 = src/sa 下的**全部**声明（167 个在 `*_test.mbt` 文件里，
+     4 个在 `src/sa/main.mbt`——那里才能测私有函数，因为不带 `pub` 的 `fn` 是**文件级**私有）
+     ⇒ ⇒ **断言是真的，量的是代理** ⇒ 现在过滤器数 src/sa 下的每一个文件。
+   ⇒ 而**两个自检里写着字面量**，而字面量在树一动就失效：宿主契约的自检原先把写死的
+     'all 93 symbols below' 换成 'all 94 symbols below'——下限走到 94 之后这个 mutation **什么也没改**，
+     于是那个用例什么也没证明 ⇒ ⇒ 现在这个 mutation 是**从契约自己的 `symbols:` pin 派生**的，
+     这正是 release-freshness 自检早就写下的那条规矩。
+    ⇒ 而**移一个 pin 会在别处创造期望**，而门禁**一轮里把它们全点了名**：notice 表的 `test declaration`
+      1848 → 1854 ⇒ `EXTENSIONS.md` 的证据行与 `QA_TODO.md` 的 C1 候选**从它派生**；
+      C2 候选从 call metrics 的 `not-verified` 派生，而那个数已经走到 4538；
+      SSA-cost 动了 ⇒ 两份 README 里**紧挨着 metrics 行的那段散文**还写着旧数
+      （行动了、段落没动——这正是那段判据要抓的漂移）⇒ ⇒ 那十一处 MISSING 不是十一个新缺陷，
+      而是**一个 pin 动了、十一个副本还在原地** ⇒ ⇒ pin 不是文件里的一个数，pin 是**带副本的数**，
+      而副本住在 pin 的主人从不打开的文档里 ⇒ ⇒ 打开它们的是门禁。
+    ⇒ 而**TRANSFER MAP 也挪了位**，因为那张地图画的是**这棵树**：0655 在 `fn filtered_reports`
+      前面放了 141 行（报告缓冲、两个路径函数和它们的测试）⇒ 写着 1,430 的那一行不再说得出
+      那个符号在哪儿，而 `check_transfer_scope.ps1` **自己说的**：
+        FAIL: row 3  src/sa/main.mbt:1430 does not carry "fn filtered_reports".
+      ⇒ ⇒ 老实的修法是**重新量那张地图**，不是放松检查：在文件里任意位置匹配那个 token
+      会让门禁变绿、却让地图变成废话——地图的全部价值就在它说的是**哪里**，不只是**什么**
+      ⇒ ⇒ 实测：这张树的其余每一行仍然在地图说的地方，只有这一行挪了——1,430 → 1,571。
+    ⇒ 而**八树拆分跟着源码动了**，因为它的「本仓库这一半」**就是这棵树**：树这一半动了——sig-unknown 191 → 193、not-callable 500 → 477、method 3855 → 3868、not-verified 4546 → 4538；而**语料那一半没动**——这正是要点：分析器读那七份语料的方式没变，
+      所以这个 pin 恰好按树这一半的量在动，而两份 README 发布的那三个百分比也跟着它动。
+    ⇒ 而**门禁差点把这个增量一起带走**，而**规则 19 早就写着它会**：harness 自检**故意**改真树，
+      然后**从 HEAD 的 blob 还原**——而那个还原**分不清**「这一段刚改的那个文件」和「你正在改的那个文件」：
+      它把 `src/` 下**每一个**与 HEAD 不同的文件都还原了。实测 2026-11-28：这一轮的测量跑是
+      **在未提交的树上**起的，而还原把本增量的**四个源文件**放回了 HEAD——**整个 `--out` 实现、
+      141 行，没了**——而门禁印的是
+        the tree is back at HEAD (restored 4 file(s), byte for byte)
+      读起来像好消息。它**不是**：0654 那次是**门禁报告**的（`FAIL: the tree is not back at HEAD ...`），
+      而这次是**还原自己发现的**、并且被当成**还原的成功**报了出来
+      ⇒ ⇒ **把损失报成成功的门禁，比把损失报成失败的门禁更坏**：失败至少让这一轮停下来。
+    ⇒ ⇒ 所以**门禁现在在开跑之前就说**：预检问 git 一个问题——`src/` 与 HEAD 是不是不一样？——
+      不一样就**拒绝开跑**并点名那些文件，因为**只能在损失之后报告损失的门禁，拦不住损失**
+      ⇒ ⇒ 规矩**早就写好了**（LOOP 规则 19：改 `src/`、提交、**然后**才跑完整门禁），
+      缺的是**执行它的门禁** ⇒ ⇒ 而这次的工作是从一份 worktree 副本救回来的
+      ——**能救回来是运气**，因为碰巧存在着一份 worktree。
+   ⇒ 而**完整门禁跑了 139 段、138 段是 True**，而那一个 False 是**世界在动**，不是这棵树在动：
+     `lunaflow-scan-live` 拿已发布的扫描记录去对注册表，而注册表发布了 `riantr/LunaFlow@0.1.40`、
+     记录里写的是 `0.1.38` ⇒ ⇒ 门禁**自己把补救措施打了出来**：
+       === the candidate: the same scan against @latest ===
+       $LUNAFLOW_SCAN = 'analyzer=0.6.0|corpus=0.1.40|files=78|parsed=75|pct=96.1|...'
+     ⇒ ⇒ 而那个候选块是**整块**印出来的 ⇒ ⇒ 这正是 0653 那个修复在起作用：
+       0653 把补救措施**测出来了又扔掉**，而修法是**把整块透传**，不是逐行过滤。
+   ⇒ 而**语料那三十几段根本没跑**，而且**这一轮没有任何一句话提到这件事**：
+     语料段在 `if ($failed.Count -eq 0)` 的守卫后面，而 `lunaflow-scan-live` 红了
+     ⇒ ⇒ 整个语料段——**包括检查本轮移的那五个 pin 的那些段**——被**整段跳过**
+     ⇒ ⇒ 阶段表里**根本没有那些行** ⇒ ⇒ LOOP 规则 55 早就说过这一格读作什么：
+       「**没跑**」不是「**没变**」，而**缺一行是一格未测量，不是一格同意**
+     ⇒ ⇒ 所以语料段**单独补跑**了一次（在已提交的树上），每一条语料行都是 `[MATCH ]`。
+   ⇒ 而**动过的 pin**：自扫描 notice 表的 `test declaration` 1848 → 1854；聚合 notices 2022 → 2028；
+     call metrics `sites` 5677 → 5701、`checked` 1131 → 1163、`not-verified` 4546 → 4538、
+     `checked-share` 19.9 % → 20.3 %；未检查 4649 → 4666；SSA-cost 的 functions 1457 → 1463、
+     instructions 9315 → 9354、variables 1186 → 1191、versions 2825 → 2831、copies 2410 → 2420、
+     declined 6637 → 6665；八树 notice 总数 24100 → 24106、汇总 20045 → 20051；
+     跨文件签名可解析 2928 → 2930、arity 一致 2267 → 2269；
+     八树 unverified 拆分里本仓库这一半：sig-unknown 191 → 193、not-callable 500 → 477、method 3855 → 3868、not-verified 4546 → 4538；
+     宿主契约的 `symbols:` 93 → 94（并把新符号写进清单）；`SKILL.md`/`moon.mod`/两份 README 里作为**活声明**的下限计数；
+     `$NARRATIVE_CHAPTERS`/`$LOOP_RULES` 196/56 → 197/57。

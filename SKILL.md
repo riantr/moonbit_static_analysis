@@ -51,7 +51,7 @@ moonx riantr/moonbit_static_analysis@0.6.0 riantr/moonbit_doubleML
 > the command needs no `/src/sa` suffix.
 >
 > **IF `moonx` SAYS `failed to instantiate … .wasm`, IT IS A TOOLCHAIN FLOOR, NOT A
-> BUG IN THE TARGET.** The host contract requires 93 symbols from
+> BUG IN THE TARGET.** The host contract requires 94 symbols from
 > `moonbitlang/async` — the FLOOR, and the host has to supply every one of them
 > at instantiation time — from the async runtime bundled with the USER's
 > toolchain.
@@ -61,7 +61,7 @@ moonx riantr/moonbit_static_analysis@0.6.0 riantr/moonbit_doubleML
 > toolchain's own `moonbitlang/core/async`, so the floor is a toolchain floor:
 > **moon 0.1.20261117 or later**, whose bundled `moonbitlang/core`
 > 0.10.21+06da1ed44 and the toolchain's runtime together cover every one of the
-> 93. A toolchain still bundling the standalone `moonbitlang/async` cannot
+> 94. A toolchain still bundling the standalone `moonbitlang/async` cannot
 > instantiate this artifact.
 > The fix on the user's side is to upgrade the MoonBit toolchain or to use an
 > older analyzer version — NOT to change the project being scanned.
@@ -273,14 +273,14 @@ that carries the scale:
 
 ```
 METRICS	read	files=288	parsed=288	partial=0	understood=100.0%
-METRICS	calls	sites=5677	checked=1131	not-verified=4546	checked-share=19.9%	(...)
-METRICS	unverified-split	sig-unknown=191	not-callable=500	unresolved=0	method=3855	dotdot=0	sum=4546	not-verified=4546	(...)
-METRICS	findings	total=2181	high=0	low=0	undecided=2181	(...)
-METRICS	family	MSA-001	ParseError	severity=error	high=0	low=0	undecided=2181	total=2181
+METRICS	calls	sites=5701	checked=1163	not-verified=4538	checked-share=20.3%	(...)
+METRICS	unverified-split	sig-unknown=193	not-callable=477	unresolved=0	method=3868	dotdot=0	sum=4538	not-verified=4538	(...)
+METRICS	findings	total=2187	high=0	low=0	undecided=2187	(...)
+METRICS	family	MSA-001	ParseError	severity=error	high=0	low=0	undecided=2187	total=2187
 ```
 
 *(those are the analyzer's own tree, scanned by its own build — 288 files, every
-finding a declared scope limit, and a call-argument adequacy of 19.9%.)*
+finding a declared scope limit, and a call-argument adequacy of 20.3%.)*
 
   * **read** — `parsed/files`, the same ratio the `PARSED` line prints. A file
     the frontend did not understand is measured as blindness, not as a clean
@@ -293,13 +293,13 @@ finding a declared scope limit, and a call-argument adequacy of 19.9%.)*
     **2** sites and not 3 (measured). ⇒ the share is an **upper bound** on what
     was verified; it can overstate and cannot understate.
     `not-verified` has **FIVE** reasons, and the analyzer prints them in its own
-    `METRICS unverified-split` row: a method call (**3,855** on this tree), a callee
-    that is not callable (**500**, reported as `MSA-008`), a cross-file value whose
-    signature was never read (**191**), a `..` chain link (**0**), and a name that
+    `METRICS unverified-split` row: a method call (**3,868** on this tree), a callee
+    that is not callable (**477**, reported as `MSA-008`), a cross-file value whose
+    signature was never read (**193**), a `..` chain link (**0**), and a name that
     did not resolve at all (**0**, reported as `MSA-002`). Only **two** of the five
     are statements the analyzer *made* — the not-callable one and the unresolved one
     — and the other three are **SILENT**: the lens has no signature to check against,
-    so it says nothing at all. On this tree the silent three are **89.0 %** of the
+    so it says nothing at all. On this tree the silent three are **89.5 %** of the
     remainder, so "not-verified" is mostly the lens saying nothing rather than the
     analyzer saying something. (The README's coverage section carries the full table,
     for this tree and for the corpora.) `sites` is **site-based**: a call in a
@@ -307,7 +307,7 @@ finding a declared scope limit, and a call-argument adequacy of 19.9%.)*
     carrying the return hint) and is counted once. The `unchecked=` on the
     `SUMMARY` and per-file lines counts **visits**, not sites, so the two
     numbers are deliberately not arithmetically related — on this tree the naive
-    subtraction `sites - checked - unchecked` is **−103**.
+    subtraction `sites - checked - unchecked` is **−128**.
   * **findings / family** — one row per family that spoke, with its stable id
     and its severity, split by the axis that says how sure the analyzer was.
     `undecided` **is** the declared-scope-limit count: constructs it read and
@@ -934,6 +934,10 @@ on the module and call the API — `@pipeline.run`, `@moonfiles.literate` /
 `<package>_<version>_<moonbit>_<UTC stamp>.mmd`, e.g.
 `moonbit_static_analysis_0.6.0_0.1.20261023_20261024T060000Z.mmd`.
 
+The same stem names the TEXT report with `.md`: `@sa.scan_report_name(prov, root)`. The
+two are built from `@sa.scan_artifact_stem`, so one scan's drawing and one scan's report
+cannot end up describing two different scans.
+
 Read that name as provenance, not decoration: it is what distinguishes two
 scans of the same tree. `package` is the coordinate, or the **resolved**
 directory for a path. `version` comes from the coordinate's `@version` or the
@@ -957,7 +961,23 @@ judged wrong and what to change.
 
 To produce one from the CLI instead of writing a program, pass `--mmd <path>`
 or `--mmd-auto`. Both *also* write the file and print `MMD<TAB><path>`; the
-text report on stdout is unchanged and stays authoritative. Treat the drawing
+text report on stdout is unchanged and stays authoritative.
+
+### Writing the report to a file
+
+The text report lands in a file as well, and **it does so with no flag at all**:
+`_build/qa/<package>_<version>_<toolchain>_<stamp>.md`. `--out <path>` sends it
+somewhere else, and a path ending in a separator names a directory and keeps the
+auto name.
+
+The one thing to know about it is which stream says what. The report is on
+**stdout**, unchanged — a capture of it is byte-for-byte what the tool printed
+before `--out` existed (MEASURED, against the previous build). The path is a NOTE
+about the report, so it goes to **stderr**, as `OUT<TAB><path>`. A write that fails
+prints `ERROR` on stderr and the scan still finishes, because this CLI has no
+non-zero exit to give. `_build/` rather than the working directory because the
+working directory is the project being analysed, and a QA run must not leave its
+report among that project's sources. Treat the drawing
 as a supplement, never a replacement: it is lossy by construction, ranking
 files by actionable count and stopping at its own cap, and it says so in a
 `%% THIS DRAWING IS A SUBSET` comment. All four provenance fields are real on
