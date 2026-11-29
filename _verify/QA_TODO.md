@@ -531,6 +531,16 @@ construct — and that is a decision to be MEASURED, as LOOP.md's own table of
   274 files WITH `--honor-nosec`; the default profile's 0 was measured
   separately. Neither run proves the absence of false positives on the 20 % of
   call sites that are never checked.
+- That `scan` and `scan_to` are covered by a unit test. They are NOT, and
+  0656 says so where the claim would have been made. MEASURED at 0656: no test
+  file in `src/` calls either entry point -- they run a whole scan of a target
+  tree, so a test for them would be an integration test wearing a unit test's
+  name. What IS covered: the path helpers by the four unit tests where they
+  are DEFINED, the CLI's `--out` contract end to end by the two release-gate
+  stages that run the scan and require the OUT note, and the public surface by
+  the byte comparison against `v0.6.0`. THE GAP THAT IS LEFT: `report_path`
+  documents FOUR shapes for `--out` and its test file covers THREE -- the empty
+  path, which is the one the compatibility wrapper uses.
 
 ---
 

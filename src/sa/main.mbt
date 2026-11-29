@@ -914,7 +914,54 @@ async fn flush_report(
 /// rest are counted by shape in the `NOTICES` table. `show_notices` prints
 /// every notice per line, which is what the tool did before 0506 and what
 /// every measurement that reads the rendered list needs.
+
+///|
+/// The scan, as it was before 0655: the same scan, with no report FILE.
+///
+/// 0655 added `--out`, and it first added a PARAMETER to this function -- which
+/// would have broken every consumer that calls it, and would have forced a
+/// MINOR release (this repository's rule: "a `pub` struct gaining a field
+/// breaks any consumer that constructs it, so that is a MINOR bump, not a
+/// patch") for a CLI flag. So the parameter went to `scan_to` instead, and
+/// this function kept the signature it has had since 0.6.0.
+///
+/// An empty report path is what "no report file" has always meant, so the
+/// wrapper is not a special case: it is the same scan with the file turned
+/// off.
 pub async fn scan(
+  target : String,
+  excludes : Array[String],
+  extern_iface_dirs : Array[String],
+  auto_fetch_deps : Bool,
+  mmd_out : String,
+  per_function : Bool,
+  findings_shown_per_file : Int32,
+  show_notices : Bool,
+  profile : Profile,
+  metrics : Bool,
+  contexts : Bool,
+  taint_sources : Array[String],
+  taint_sinks : Array[String],
+) -> Unit {
+  scan_to(
+    target, excludes, extern_iface_dirs, auto_fetch_deps, mmd_out, per_function,
+    findings_shown_per_file, show_notices, profile, metrics, contexts, taint_sources,
+    taint_sinks, "",
+  )
+}
+
+///|
+/// Public entry point, and the one that writes the report FILE as well.
+///
+/// `out_path` is where the text report goes: "" for no file, "@" for the
+/// default `_build/qa/<name>.md`, a path ending in a separator for a
+/// DIRECTORY that keeps the auto name, and any other path for that exact file.
+/// The path is announced on STDERR, and the report on stdout is unchanged.
+///
+/// This is `scan` plus one thing, and it is a SEPARATE function rather than a
+/// new parameter on `scan`, because `scan` is `pub` and a published artifact's
+/// public surface is what a reader's build binds to. See `scan`.
+pub async fn scan_to(
   target : String,
   excludes : Array[String],
   extern_iface_dirs : Array[String],

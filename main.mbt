@@ -390,7 +390,7 @@ async fn main {
     println("ERROR\t\{profile_error}")
     return
   }
-  @sa.scan(
+  @sa.scan_to(
     target,
     excludes,
     extern_iface_dirs,

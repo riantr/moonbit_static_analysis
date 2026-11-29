@@ -1537,7 +1537,7 @@ $SELF_SAMPLES = '6'
 # 0648. AND AGAIN: sites 5625 -> 5677, checked 1122 -> 1131, not-verified
 # 4503 -> 4546. The new call sites are the type graph's own calls plus the
 # parser's new readers; the checked share is unchanged at 19.9%.
-$SELF_CALLS = 'sites=5701|checked=1163|not-verified=4538|checked-share=20.3%'
+$SELF_CALLS = 'sites=5702|checked=1164|not-verified=4538|checked-share=20.4%'
 #   $SELF_UNCHECKED  the `unchecked=` on this tree's own SUMMARY: the number of call
 #                   VISITS the lens could not type, counted before de-duplication.
 #
@@ -1925,7 +1925,7 @@ $SUPPOFF_PARAM = '1350'
 # 1186, versions 2808 -> 2825, phis 975 -> 976, copies 2408 -> 2410,
 # dead_blocks 470 -> 475, undef_uses 1295 -> 1313. undef_operands is unchanged
 # at 202, and converted is unchanged at 5.
-$SSA_COST = 'files=270|unreadable=0|functions=1463|converted=5|partial=1458|declined=6665|instructions=9354|variables=1191|versions=2831|phis=976|copies=2420|undef_operands=202|dead_blocks=480|undef_uses=1338'
+$SSA_COST = 'files=270|unreadable=0|functions=1464|converted=5|partial=1459|declined=6666|instructions=9354|variables=1191|versions=2831|phis=976|copies=2420|undef_operands=202|dead_blocks=480|undef_uses=1338'
 
 #   $NARRATIVE_CHAPTERS  the number of chapter headings in `_verify/NARRATIVE.md`,
 #                   counted by section 9 of `_verify/check_readme_links.ps1`. It is
@@ -2140,7 +2140,7 @@ $SSA_COST = 'files=270|unreadable=0|functions=1463|converted=5|partial=1458|decl
 # the working tree), the two published artifacts disagreeing over one input, and
 # the gate that named a culprit it had not measured. It moved no analyzer
 # behaviour and no public interface, and it moved no other pin.
-$NARRATIVE_CHAPTERS = '197'
+$NARRATIVE_CHAPTERS = '198'
 
 # 0628. THE PIN THAT HOLDS THE LOOP'S OWN RULE LIST. The goal this repository
 # is written against is "compile the LOOP, and complete every task in
@@ -2251,7 +2251,7 @@ $NARRATIVE_CHAPTERS = '197'
 # block is passed through whole, and "whole" is asserted by its SHAPE -- and
 # the assertion is shown to go red by the release gate's own self-test, on the
 # same input, with the old filter as the control.
-$LOOP_RULES = '57'
+$LOOP_RULES = '58'
 
 # 0631. THE PIN THAT SAYS WHICH CORE THIS TREE WAS RE-GATED AGAINST. The CI
 # workflows install the toolchain with NO version, so the runner gets the

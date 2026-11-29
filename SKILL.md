@@ -273,14 +273,14 @@ that carries the scale:
 
 ```
 METRICS	read	files=288	parsed=288	partial=0	understood=100.0%
-METRICS	calls	sites=5701	checked=1163	not-verified=4538	checked-share=20.3%	(...)
+METRICS	calls	sites=5702	checked=1164	not-verified=4538	checked-share=20.4%	(...)
 METRICS	unverified-split	sig-unknown=193	not-callable=477	unresolved=0	method=3868	dotdot=0	sum=4538	not-verified=4538	(...)
 METRICS	findings	total=2187	high=0	low=0	undecided=2187	(...)
 METRICS	family	MSA-001	ParseError	severity=error	high=0	low=0	undecided=2187	total=2187
 ```
 
 *(those are the analyzer's own tree, scanned by its own build — 288 files, every
-finding a declared scope limit, and a call-argument adequacy of 20.3%.)*
+finding a declared scope limit, and a call-argument adequacy of 20.4%.)*
 
   * **read** — `parsed/files`, the same ratio the `PARSED` line prints. A file
     the frontend did not understand is measured as blindness, not as a clean

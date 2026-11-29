@@ -9507,7 +9507,7 @@ against this tree, so it cannot rot without the gate saying so.
     row 3  src/sa/profile.mbt:285       fn parse_nosec
     row 3  src/sa/profile.mbt:380       fn apply_nosec
     row 3  src/sa/profile.mbt:425       fn stale_report
-    row 3  src/sa/main.mbt:1571         fn filtered_reports
+    row 3  src/sa/main.mbt:1618         fn filtered_reports
     --- END TRANSFER MAP ---
 
 AND 0613 MOVED THREE OF THE LINES, and the map moved with them. The map is a map of
@@ -27247,3 +27247,205 @@ THE PINS, the documents and the record:
      八树 unverified 拆分里本仓库这一半：sig-unknown 191 → 193、not-callable 500 → 477、method 3855 → 3868、not-verified 4546 → 4538；
      宿主契约的 `symbols:` 93 → 94（并把新符号写进清单）；`SKILL.md`/`moon.mod`/两份 README 里作为**活声明**的下限计数；
      `$NARRATIVE_CHAPTERS`/`$LOOP_RULES` 196/56 → 197/57。
+
+## 0656: THE VERSION NUMBER WAS DECIDED BY THE IMPLEMENTATION, AND SO THE IMPLEMENTATION CHANGED
+
+A user asked why the next release was going to be 0.7.0, when the thing it carries is a CLI
+flag. The question was right, and the answer turned out not to be a version number -- it was
+a signature.
+
+AND THE VERSION NUMBER WAS DECIDED BY THE IMPLEMENTATION, and so the implementation
+changed. This repository's version policy is written down -- `CHANGELOG.md:5391` (0.6.0):
+"A MINOR version ... the PUBLIC SURFACE MOVED ... a `pub` struct gaining a field breaks
+any consumer that constructs it -- so this is a MINOR bump (0.5.x -> 0.6.0), not a patch";
+and `CHANGELOG.md:5301` (0.5.4): "A PATCH version. The analyzer's PUBLIC SURFACE DOES NOT
+MOVE". So the version number is a FUNCTION of the public surface.
+
+0655 added `--out` by adding a PARAMETER to `pub async fn scan`, and that breaks every
+consumer that CALLS it -- the same shape as 0.6.0's "breaks any consumer that constructs
+it" -- so the release would have had to be a MINOR, 0.7.0, for a reason that has nothing
+to do with the feature. A CLI FLAG does not have to break a library's public API.
+
+SO THE SIGNATURE GOES BACK, and the capability arrives as a NEW function:
+
+    pub async fn scan(...)                13 parameters -- as 0.6.0 shipped it
+    pub async fn scan_to(..., out_path)   the same scan, plus the report file
+
+`scan` is a thin wrapper -- `scan_to` with the report path empty, which is what "no report
+file" has always meant -- and the CLI calls `scan_to`.
+
+AND THE PROOF IS BYTES, not an opinion. Compared against the interface file as 0.6.0
+shipped it (`git show v0.6.0:src/sa/pkg.generated.mbti`):
+
+    REMOVED (a consumer could stop compiling)   : none
+    `scan` itself                               : BYTE-IDENTICAL
+    ADDED (the surface grew)                    : scan_to, scan_artifact_stem,
+                                                  scan_report_name
+
+AND THE CANDIDATE THAT WAS RULED OUT, because it looked like a second MINOR ground and
+is not one: the host contract moved 93 -> 94 symbols, and this repository DID once make
+that a MINOR -- but not for that reason. 0606 turned the contract from a MIRROR into a
+FLOOR, and THAT is what 0.5.0 is about. The later move, 0615, NARROWED the contract from
+94 to 93 and sat in 0.5.1, which is a PATCH. So the SIZE of the contract is not the
+criterion; the SHAPE of what the package asks of its host is. 0655 does not change that
+shape -- the tool asks for one more host job, and the contract was already a floor -- so
+the contract is NOT a second reason, and it is said here so the next reader does not have
+to re-derive it.
+
+AND THE RULE THAT COMES OUT OF IT, because it is not about this repository's version
+numbers: A VERSION NUMBER IS A FUNCTION OF THE PUBLIC SURFACE, and the public surface is a
+CHOICE. Two implementations of the same feature can have different versions, and the
+difference is not a detail of the feature -- it is whether the feature was allowed to cost
+a consumer its build. So when a feature arrives and the version number comes out wrong, the
+first question is not "which number is right" but "which public surface does this feature
+NEED".
+
+AND THE BASELINE IS THE TAG, because a claim about what 0.6.0 shipped has to be measured
+against 0.6.0 and not against "the commit before this one". `v0.6.0` is `ef00f0e`.
+MEASURED: `v0.6.0` and `0768b64` agree byte for byte on `src/sa/pkg.generated.mbti`, so the
+two baselines COINCIDE -- and the coincidence is worth measuring, because a claim that
+happens to be true for the wrong reason is a claim that stops being true the moment the
+reason changes. The proof script names the tag, because the tag is the one that means it.
+
+AND THE MAP MOVED AGAIN, because the map is a map of THIS tree. This increment put 47 lines
+in front of `fn filtered_reports` -- the wrapper, the new function, and the two doc blocks
+that explain them -- so the row that said 1,571 says 1,618, and `check_transfer_scope.ps1`
+said so BY ITSELF:
+
+    FAIL: row 3  src/sa/main.mbt:1571 does not carry "fn filtered_reports".
+
+The honest fix is to RE-MEASURE the map, not to loosen the check. MEASURED against this
+tree, every other row still resolves where the map says it does, and only this one moved.
+
+AND THE PRINTED BYTES DID NOT MOVE, because this increment changed WHERE the report path
+arrives, not WHAT the tool prints. MEASURED against the build that predates the flag: the
+old stdout and the new stdout are byte-for-byte identical (676 bytes, zero differing
+bytes), the file the flag writes is those same 676 bytes, the two negative controls still
+hold -- `--out` with no value writes nothing at all and `--out` under a file still prints
+the whole report and says ERROR on stderr -- and the `--mmd` shape still measures 692 on
+stdout and 680 in the file. A rework that moves a parameter between two functions must not
+move a byte that a reader captured.
+
+AND 0655'S CHAPTER NAMES A CALL SITE THAT MOVED, and saying so is cheaper than pretending
+it did not. 0655 wrote that the `MMD` line is printed after `@sa.scan(...)` has returned;
+after this increment the CLI calls `@sa.scan_to(...)`, and `scan` is the wrapper that keeps
+the old signature alive. The sentence was true when it was written, so it stays; this
+paragraph is what makes the document true NOW.
+
+
+AND WHAT IS NOT COVERED, because a chapter that implies coverage it does not have is a lie
+about coverage. `scan` and `scan_to` have NO unit test: they run a whole scan of a target
+tree, so a test for them would be an integration test wearing a unit test's name, and this
+repository has no such harness -- there is not one in the tree today, and MEASURED: no test
+file in `src/` calls either entry point. What IS covered: the path helpers by the four unit
+tests where they are DEFINED (`src/sa/main.mbt`, because a private `fn` is file-private in
+MoonBit); the CLI's `--out` contract end to end by the two release-gate stages that run the
+scan and require the OUT note; and the public surface itself by the byte comparison against
+`v0.6.0`. AND THE GAP THAT IS LEFT, named rather than implied: `report_path` documents FOUR
+shapes for `--out` and its test file covers THREE -- the fourth is the EMPTY path, which is
+the one the compatibility wrapper uses, and the wrapper's own line (`scan_to(..., "")`) is
+not covered either. That is recorded here as MISSING, rather than papered over with a test
+that would only prove that a path mapper returns a path.
+
+THE PINS, the documents and the record:
+
+    $SELF_CALLS                       sites 5701 -> 5702, checked 1163 -> 1164,
+                                      not-verified 4538 -> 4538, checked-share 20.3 % -> 20.4 %
+    $SSA_COST                         functions 1463 -> 1464, partial 1458 -> 1459,
+                                      declined 6665 -> 6666
+                                      (the other NINE numbers did not move: the new
+                                      function is a delegation, so it adds a function and
+                                      a declined body and no instructions)
+    $NARRATIVE_CHAPTERS / $LOOP_RULES  197 / 57 -> 198 / 58
+
+and the pins that did NOT move, because a pin that holds is a result too: $SELF_NOTICES (the
+test declaration, 1854), $SELF_AGGREGATED (2028), $SELF_UNCHECKED (4666), $NOTICE_TOTAL
+(24106), $NOTICE_SPLIT_AGGREGATED (20051), $IFACE_SIG_AVAILABLE (2930), $IFACE_SIG_AGREES
+(2269) and $UNVERIFIED_SPLIT_EIGHT. Every corpus row says [MATCH ].
+
+and the documents: SKILL.md (the `METRICS calls` line and the sentence that spells the share
+out) and both READMEs (the SSA-COST line, the sentence above it, and the sentence that spells
+the declined count out). Seven anchors, every one of them checked for uniqueness against this
+tree before a single byte was written.
+
+
+=> 判决: **版本号是公开表面的函数，而公开表面是一个选择——特性来了而版本号不对时，第一个问题不是「哪个号对」，而是「这个特性需要哪一个公开表面」。**
+⇒ 而**版本号是被实现方式定死的**，所以**实现改了**。本仓库的版本策略是**白纸黑字**的——
+     `CHANGELOG.md:5391`（0.6.0）：「一个 MINOR 版本，理由是用户能感觉到的：**公开表面动了**……
+     给 `pub` 结构体加字段会**打断任何构造它的使用者**——所以这是 MINOR（0.5.x → 0.6.0），不是 patch」；
+     `CHANGELOG.md:5301`（0.5.4）：「一个 PATCH 版本。分析器的**公开表面没有动**」
+     ⇒ ⇒ 所以**版本号是公开表面的函数**。
+     而 0655 加 `--out` 的方式是**给 `pub async fn scan` 加一个参数**，那会**打断每一个调用它的人**——
+     与 0.6.0 那句「打断任何构造它的使用者」是**同一个形状** ⇒ ⇒ 于是这一版被迫是 MINOR、0.7.0，
+     而**理由与这个特性毫无关系**：一个 **CLI 旗标本来不必打断一个库的公开 API**。
+     ⇒ ⇒ 所以**签名挪回原位**，而能力以**一个新函数**到达：
+       `pub async fn scan(...)` 13 个参数——与 0.6.0 发出去的一字不差；
+       `pub async fn scan_to(..., out_path)` 同一个扫描，外加那个报告文件
+     ⇒ ⇒ `scan` 是一个**薄包装**（`scan_to` 加上空报告路径，而「不写报告文件」一直就是这个意思），
+       而 CLI 调的是 `scan_to`。
+   ⇒ ⇒ 而**证明是字节、不是意见**：对着 0.6.0 发出去的那份接口文件
+     （`git show v0.6.0:src/sa/pkg.generated.mbti`）逐行比：
+       **移除**（会让使用者编译不过）：**零**；
+       `scan` 自己：**逐字节相同**；
+       **新增**（表面长大了）：`scan_to`、`scan_artifact_stem`、`scan_report_name`。
+   ⇒ ⇒ 而**被否掉的候选理由**（它看着像第二个 MINOR 依据，其实不是）：宿主契约从 93 走到 94 个符号，
+     而本仓库**确实**有一次因为它而发了 MINOR——**但不是因为那个**：
+     0606 把契约从 **MIRROR** 变成 **FLOOR**，而**那才是 0.5.0 的主题**；
+     而后来的 0615 把契约**收窄** 94 → 93，落在 **0.5.1**，那是个 **PATCH**
+     ⇒ ⇒ 所以**契约的大小不是判据**，**这个包向宿主要的东西的形状才是**
+     ⇒ ⇒ 0655 没有改那个形状（工具多要一个宿主 job，而契约**本来就是** floor）⇒ ⇒ 契约**不是**第二个理由
+     ⇒ ⇒ 写在这儿，是为了让下一个读者**不必重新推一遍**。
+   ⇒ ⇒ 而**从这件事里出来的规矩**，因为它与本仓库的版本号无关：
+     **版本号是公开表面的函数，而公开表面是一个选择。**
+     同一个特性的两种实现可以有不同的版本号，而差别**不是这个特性的细节**——
+     它是「这个特性被允许**让一个使用者编不过**了吗」
+     ⇒ ⇒ 所以当一个特性来了、而版本号**不对**的时候，第一个问题不是「哪个号对」，
+     而是「**这个特性需要哪一个公开表面**」。
+
+   
+
+   ⇒ 而**基准是那个 tag**，因为「0.6.0 发出去的是什么」这句话必须对着 **0.6.0** 量，
+     而不是对着「上一个提交」量：`v0.6.0` 是 `ef00f0e`
+     ⇒ ⇒ 实测：`v0.6.0` 与 `0768b64` 的 `src/sa/pkg.generated.mbti` **逐字节相同**，
+       所以两个基准**恰好重合**——而这个重合**值得量**，因为一个因为**错误的理由**而成立的断言，
+       在理由变的那天就不再成立 ⇒ ⇒ 证明脚本点名的是 tag，因为**只有 tag 才意味着那件事**。
+   ⇒ 而**地图又挪了一次**，因为这张地图是**这棵树**的地图：本轮在 `fn filtered_reports` 前面
+     放了 47 行（薄包装、新函数、以及解释它们的两段文档），于是写着 1,571 的那一行变成 1,618，
+     而 `check_transfer_scope.ps1` **自己说的**：
+       FAIL: row 3  src/sa/main.mbt:1571 does not carry "fn filtered_reports".
+     ⇒ ⇒ 老实的修法是**重新量那张地图**，不是放松检查：实测，这张树的其余每一行仍然在地图说的地方，
+       只有这一行挪了。
+   ⇒ 而**打印的字节没有动**，因为本轮改的是报告路径**从哪里进来**，不是工具**打印什么**：
+     实测，对着没有这个旗标的旧构建——旧 stdout 与新 stdout **逐字节相同**（676 字节、0 个不同字节），
+     写出来的文件就是那**同一份** 676 字节；两个否定对照照旧成立（`--out` 不带值时**一个文件都不写**，
+     `--out` 指向文件底下时**报告照常打印**、stderr 上是 ERROR）；`--mmd` 那个形态照旧是 stdout 692、文件 680
+     ⇒ ⇒ **一个把参数在两个函数之间搬来搬去的回改，不许动读者捕获过的任何一个字节。**
+   ⇒ 而**0655 那章点名的调用点挪了**，而**说出来比装作没挪便宜**：0655 写的是「`MMD` 那行是在
+     `@sa.scan(...)` 返回之后才打的」；本轮之后 CLI 调的是 `@sa.scan_to(...)`，而 `scan` 是那个
+     **保住旧签名**的包装 ⇒ ⇒ 那句话**写的时候是真的**，所以它留着；**是这一段让文档现在也是真的**。
+
+   ⇒ 而**没被覆盖的东西**，因为一章里暗示着它并没有的覆盖，就是关于覆盖的一句谎：
+     `scan` 与 `scan_to` **没有单测**——它们要扫一整棵目标树，所以给它们的测试是一个
+     **穿着单测名字的集成测试**，而本仓库**没有**那样的夹具（实测：`src/` 下**没有任何**测试文件
+     调用这两个入口）⇒ ⇒ **被覆盖的是**：两个路径函数由**它们定义处**的四个单测覆盖
+     （`src/sa/main.mbt`，因为私有 `fn` 在 MoonBit 里是文件级私有）；CLI 的 `--out` 契约由
+     **两道会真跑扫描、并要求那条 OUT 说明**的发布门禁段端到端覆盖；而**公开表面本身**由对着
+     `v0.6.0` 的逐字节比较覆盖
+     ⇒ ⇒ 而**留下的那个缺口**，被点名而不是被暗示：`report_path` 为 `--out` 写了**四种**形态，
+       而它的测试文件覆盖了**三种**——**第四种是空路径**，而那正是兼容包装用的那一个；
+       而包装自己那一行（`scan_to(..., "")`）**也没有**被覆盖
+       ⇒ ⇒ 所以这里**把它记成缺失**，而不是用一个只会证明「路径映射函数返回一个路径」的测试糊过去。
+   ⇒ 而**动过的 pin**：
+       `$SELF_CALLS`：`sites` 5701 → 5702、`checked` 1163 → 1164、`not-verified` 4538 → 4538、
+         `checked-share` 20.3 % → 20.4 %；
+       `$SSA_COST`：`functions` 1463 → 1464、`partial` 1458 → 1459、`declined` 6665 → 6666
+         （其余**九个**数没动：新函数是一次委派，所以它带来一个函数、一条被放弃的语句，
+         而**没有带来指令**）；
+       `$NARRATIVE_CHAPTERS`/`$LOOP_RULES` 197/57 → 198/58。
+   ⇒ 而**没动的 pin** 也是结果：`$SELF_NOTICES`（test declaration，1854）、`$SELF_AGGREGATED`（2028）、
+     `$SELF_UNCHECKED`（4666）、`$NOTICE_TOTAL`（24106）、`$NOTICE_SPLIT_AGGREGATED`（20051）、
+     `$IFACE_SIG_AVAILABLE`（2930）、`$IFACE_SIG_AGREES`（2269）与 `$UNVERIFIED_SPLIT_EIGHT`
+     ⇒ ⇒ 而**语料段每一行都是 `[MATCH ]`**。
+   ⇒ 而**文档**：SKILL.md（`METRICS calls` 那一行与把占比写出来的那句）与两份 README
+     （SSA-COST 那一行、它上面那句散文、以及把放弃条数写出来的那句）⇒ 7 个锚点，
+     每一个都在写下第一个字节之前对着这棵树验过唯一性。

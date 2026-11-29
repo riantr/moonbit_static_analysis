@@ -2076,18 +2076,18 @@ subscript while `x` has three, so a variable with exactly one definition keeps i
 phi-functions"* and *"May introduce inefficiency problem when translating to machine code (due to
 copy operations)"* — and neither claim carries a number. On the lecture's own twelve-instruction
 program: **8** variables become **16** versions, **8** phi-functions appear, and taking them away
-would need **16** copies. Over this project's own source — 270 files, 1,463 functions, 9,354
+would need **16** copies. Over this project's own source — 270 files, 1,464 functions, 9,354
 instructions of 3AC — the same measurement gives **1,191** variables becoming **2,831** versions,
 **976** phi-functions and **2,420** copies. The claim is not a figure of speech.
 
 The measurement is a mode of the scanner, `--ssa-cost`, and it prints one line:
 
 ```
-SSA-COST	files=270	unreadable=0	functions=1463	converted=5	partial=1458	declined=6665	…
+SSA-COST	files=270	unreadable=0	functions=1464	converted=5	partial=1459	declined=6666	…
 ```
 
 It reports its **coverage** beside the numbers, because a number without its coverage is half a
-number: the files read, the functions measured, and the statements the lowering declined (6,665
+number: the files read, the functions measured, and the statements the lowering declined (6,666
 of them — the 3AC layer converts the statements it understands and counts the rest). The release
 gate pins the line, so the next increment that moves it has to move the pin on purpose.
 ## Verification
