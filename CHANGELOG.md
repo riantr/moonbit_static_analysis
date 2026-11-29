@@ -5531,3 +5531,121 @@ increment that FOLLOWS the publish, measured on the published artifact -- exactl
 0639 did for 0.5.3.
 
 The tests are 1683 / 1848 / 1683 (js / wasm / wasm-gc).
+## 0.6.1 -- the report is a file too, and the version number was decided by the implementation
+
+**WHAT THIS RELEASE IS.** A PATCH version, and the reason is a property of the PUBLIC SURFACE:
+it only GREW. Measured against the bytes the registry serves for `v0.6.0`, file by file: NO
+public symbol was removed, `scan` is BYTE-IDENTICAL to the 0.6.0 one, and three symbols were
+added (`scan_to`, `scan_artifact_stem`, `scan_report_name`). This repository's own rule is that a
+broken public surface is a MINOR and an only-wider one is a PATCH, and the surface did not break
+-- so 0.6.1 is the number the implementation earns, and 0.7.0 would have been a bigger number
+than the change justified.
+
+**WHAT IT ADDS IS A CAPABILITY**, and it is the one 0655 named: the text report is a FILE too.
+`--out <path>` writes it where the reader says, and with no `--out` at all the report lands in
+`_build/qa/<name>.md`, where the name is built from the target rather than guessed.
+
+    0649  a release proves its own source by the blobs of its tag, and a gate that names a
+          culprit it did not measure sends the reader to the wrong place
+    0650  a row in the README that no gate could check, and the tripwire that now watches it
+    0651  the tripwire's first run, and the shell that reads an exit code before the branch does
+    0652  the core moved, the re-gate says the tree is still fine on it, and a hardcoded size is
+          a number the world moves
+    0653  the corpus moved while the gate was running, and the gate measured the remedy and then
+          threw it away
+    0654  the toolchain's core moved under the corpus, and five stages said so in five different
+          numbers
+    0655  the report is a file too, and the stdout is not allowed to notice
+    0656  the version number was decided by the implementation, and so the implementation changed
+    0657  the corpus moved again, and the remedy was printed whole
+
+### THE STDOUT DID NOT MOVE, AND THAT IS THE POINT
+
+The report is a second surface now, so the question is what happened to the FIRST one. Measured by
+comparing the bytes of the build before `--out` with the bytes of this one, over the same tree:
+
+    the old build's stdout        676 bytes
+    this build's stdout           676 bytes        IDENTICAL
+    the report file               676 bytes        == the stdout, byte for byte
+
+Not "the same content": the same BYTES. `--out` takes a path, and the path is announced on
+STDERR (`OUT\t<path>`), because a line on stdout would have changed the bytes a reader's script
+reads. The MMD path is the other way round and stays on stdout, because those bytes are already
+published. And the claim "the file is the stdout" has a SCOPE: it is true of the plain form
+(676 = 676) and it is FALSE when `--mmd` is used at the same time (stdout 692, file 680).
+
+TWO NEGATIVE CONTROLS, because a feature with only a positive control is a feature nobody
+checked:
+
+    `--out` with no value      stdout is exactly one line: `ERROR --out needs a path`
+    `--out` onto a file's path stdout is the full 676 bytes, and the error is on stderr
+    a fresh directory          `_build` is not even created
+
+### THE SCAN RECORD, AND WHY IT NAMES 0.6.1 BEFORE 0.6.1 EXISTS
+
+The READMEs publish a measurement of `riantr/LunaFlow@0.1.40` taken with a PUBLISHED analyzer, and
+two gates hold the pin, the capture and the two READMEs to each other. The analyzer's version in
+that record is PINNED TO `moon.mod`'s, by two independent gates: the version-reference check
+demands that every `moonbit_static_analysis[@_]<v>` in a shipped document names `moon.mod`'s
+version, and the scan-record check demands that both READMEs quote the pin's analyzer. A release
+that bumps `moon.mod` therefore needs a capture OF THAT VERSION BEFORE THE PUBLISH -- and the
+published 0.6.1 does not exist until the publish.
+
+So the 0.6.1 capture was taken with THIS TREE'S OWN BUILD, and it was CALIBRATED against the
+published artifact instead of being trusted:
+
+    the committed capture, published 0.6.0 over 0.1.40   427 report lines
+    the published 0.6.0 artifact, run again now         427 report lines   IDENTICAL
+    THIS TREE'S OWN BUILD over the same corpus          427 report lines   IDENTICAL
+
+Three runs, three identical report bodies: the analyzer's behaviour on this corpus did not move,
+and for this corpus the local capture and the published capture are indistinguishable. The
+increment AFTER the publish re-captures with the PUBLISHED 0.6.1 and compares, which is the same
+ritual 0650 described for the corpus side.
+
+AND THE FULL GATE DOES NOT GO GREEN ON THE RELEASE COMMIT, AND IT IS NOT SUPPOSED TO. Its own
+header writes the order down: (1) the local gate -- the corpus pins and the own-source
+self-scan -- is what has to be green BEFORE the version is bumped; (2) bump `moon.mod`, sync
+the READMEs, commit, tag, push the tag, and CI publishes; (3) THEN the stage that scans the
+version that was just published. MEASURED on this release, the full gate on the release
+commit ABORTED at that stage:
+
+    === published package self-scan ===
+    ABORT: the scan produced no output. That is not a clean scan.
+
+because 0.6.1 had not been published yet, so there was nothing for it to scan -- it reads the
+PUBLISHED package, and the publish is what step 2 ends with. The header names this case
+exactly ("a run that aborts here has NOT found a defect: it has found an ordering fact"), and
+it also says that the corpus comparison after it is gated on the failure, so the aborted run
+leaves the pins UNMEASURED and the remedy is to run them with `-SkipMutations` rather than to
+read the abort as a regression. That is what was done, and the local gate on this tree is
+GREEN.
+
+The live registry probe would have been red as well, for the same reason: the registry serves
+0.6.0 until this release publishes, and that red is the tripwire 0650 built -- it prints the
+candidate remedy, and the next increment turns it green.
+
+AND THE READMEs SAY "published" ONE COMMIT EARLY, which is a trade and not an oversight. The word
+is true of the artifact this release publishes -- the registry freezes the documents with the
+bytes, so the published 0.6.1 carries a statement that is true the moment it exists. The commit
+BEFORE the publish carries it one step ahead, because the two gates that pin the record's
+analyzer to `moon.mod`'s version leave no tree in between: put the documents on 0.6.0 and the
+version-reference check fails, put them on 0.6.1 and the scan-record check fails until the
+registry serves 0.6.1. Both were MEASURED, on a scratch copy, before this release was cut.
+
+### THE MEASUREMENT THIS RELEASE SHIPS
+
+Taken on the published corpus `riantr/LunaFlow@0.1.40` with the analyzer of this release:
+
+    files 78, parsed 75 (96.1%), actionable 3, notices 689, unreliable 39, withheld 0,
+    unchecked 2899, total 731, notparse 3
+    the three actionable findings are in fixtures/eva_demo/lib.mbt
+    the largest raw-finding file is src/app/model.mbt, at 47
+    `moon check --target all` over that tree: 93 warnings, 0 errors
+
+### WHAT IS NOT CLAIMED
+
+`scan` and `scan_to` have NO unit test of their own. What IS covered is measured: the four path
+functions have tests, the CLI's `--out` contract is covered by two gate segments, and the public
+surface was compared byte-for-byte against the `v0.6.0` tag. What is NOT covered is the entry
+point itself, and this entry says so rather than implying otherwise.

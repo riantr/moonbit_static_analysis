@@ -15,7 +15,7 @@ It reads every MoonBit toolchain file kind — `.mbt` / `.mbtx` / `.mbti` / `.mb
 `.mbtp` — and it **never modifies the target**: the analysed repository neither depends on
 this module nor is touched by it.
 
-Measured on the **published** `riantr/moonbit_static_analysis@0.6.0` over the published
+Measured on the **published** `riantr/moonbit_static_analysis@0.6.1` over the published
 `riantr/LunaFlow@0.1.40` (78 files): **75 parsed (96.1%), 3 actionable** — and all three are in
 the package's own `fixtures/eva_demo/lib.mbt`, a demo file whose comments announce the first two
 (`DIVISION BY ZERO, definite`, `OUT OF BOUNDS, negative`); the third is a dead store, the initial
@@ -25,7 +25,7 @@ finish are reported `PARTIAL` with **0** findings withheld from them. `moon chec
 that same tree reports **93 warnings and no error**: the compiler does not diagnose the two
 runtime-fatal shapes above (measured with a positive control beside it — it does diagnose a type
 mismatch in the same probe). Reproduce it with
-`moonx riantr/moonbit_static_analysis@0.6.0 riantr/LunaFlow@0.1.40`.
+`moonx riantr/moonbit_static_analysis@0.6.1 riantr/LunaFlow@0.1.40`.
 
 ## Contents
 
@@ -78,14 +78,14 @@ mismatch in the same probe). Reproduce it with
 ## Installation
 
 ```bash
-moon add riantr/moonbit_static_analysis@0.6.0
+moon add riantr/moonbit_static_analysis@0.6.1
 ```
 
 Then import it in your `moon.mod`:
 
 ```moonbit
 import {
-  "riantr/moonbit_static_analysis@0.6.0",
+  "riantr/moonbit_static_analysis@0.6.1",
 }
 ```
 
@@ -359,7 +359,7 @@ A scan result is a claim about a specific tree, read by a specific toolchain, at
 moment. All three go in the filename — `<package>_<version>_<moonbit>_<stamp>.mmd`:
 
 ```
-moonbit_static_analysis_0.6.0_0.1.20261023_20261024T060000Z.mmd
+moonbit_static_analysis_0.6.1_0.1.20261023_20261024T060000Z.mmd
 moonbitlang-core_0.1.20261105+65efd5b93_0.1.20261104_20261114T060000Z.mmd
 tree_unknown_unknown_0.1.20261104_20261114T055946Z.mmd     # version not determined
 ```
@@ -2341,12 +2341,6 @@ with cvc5.
 The release-by-release history — every version's changes, the measurement behind each
 change, and the correction when one was needed — is in **[CHANGELOG.md](CHANGELOG.md)**
 ([中文](CHANGELOG.zh.md)).
-
-> **NOTE: the released artifact is older than this tree, because the source has moved under
-> version 0.6.0.** The published 0.6.0 was cut before this tree's `src/` moved, and what
-> moved is a FEATURE and not a comment: `--out` — the text report is a file too, in
-> `_build/qa/` by default — landed after 0.6.0 was published, so `moonx
-> riantr/moonbit_static_analysis@latest` does not have it yet. The next release ships it.
 
 ## Contributing
 

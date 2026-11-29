@@ -34,7 +34,7 @@ analyzer → registry → target source.
 Pin a version when reproducibility matters:
 
 ```sh
-moonx riantr/moonbit_static_analysis@0.6.0 riantr/moonbit_doubleML
+moonx riantr/moonbit_static_analysis@0.6.1 riantr/moonbit_doubleML
 ```
 
 > `moonx` is the recommended invocation. It downloads the **prebuilt wasm** that
@@ -932,7 +932,7 @@ on the module and call the API — `@pipeline.run`, `@moonfiles.literate` /
 `@sa.provenance_for(target, root)` collects four facts and
 `@sa.scan_artifact_name(prov, root)` lays them out —
 `<package>_<version>_<moonbit>_<UTC stamp>.mmd`, e.g.
-`moonbit_static_analysis_0.6.0_0.1.20261023_20261024T060000Z.mmd`.
+`moonbit_static_analysis_0.6.1_0.1.20261023_20261024T060000Z.mmd`.
 
 The same stem names the TEXT report with `.md`: `@sa.scan_report_name(prov, root)`. The
 two are built from `@sa.scan_artifact_stem`, so one scan's drawing and one scan's report

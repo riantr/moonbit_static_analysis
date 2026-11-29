@@ -13,7 +13,7 @@
 它能读 MoonBit 工具链的每一种文件后缀 —— `.mbt` / `.mbtx` / `.mbti` / `.mbt.md` /
 `.mbtp` —— 而且 **绝不修改被扫描的目标**：被分析的仓库既不依赖本模块，也不会被本模块改动。
 
-在**已发布的** `riantr/moonbit_static_analysis@0.6.0` 上、对着已发布的 `riantr/LunaFlow@0.1.40`
+在**已发布的** `riantr/moonbit_static_analysis@0.6.1` 上、对着已发布的 `riantr/LunaFlow@0.1.40`
 （78 个文件）实测：**解析 75 个（96.1%），actionable 3 条**——三条**全在**包自带的
 `fixtures/eva_demo/lib.mbt` 里，那是一个连注释都把前两条说破了的 demo 文件
 （`DIVISION BY ZERO, definite`、`OUT OF BOUNDS, negative`）；第三条是死存储：一个可变 Option 的
@@ -21,7 +21,7 @@
 发现；前端读不完的那三个文件按 `PARTIAL` 报，从它们那里**扣下 0 条**发现。同一棵树上
 `moon check --target all` 报 **93 条 warning、零条 error**：编译器不诊断上面那两个运行时致命的
 形状（这旁边有阳性对照：同一个探针里它确实诊断出了类型不匹配）。用
-`moonx riantr/moonbit_static_analysis@0.6.0 riantr/LunaFlow@0.1.40` 可以复现这一整行。
+`moonx riantr/moonbit_static_analysis@0.6.1 riantr/LunaFlow@0.1.40` 可以复现这一整行。
 
 ## 目录
 
@@ -72,14 +72,14 @@
 ## 安装
 
 ```bash
-moon add riantr/moonbit_static_analysis@0.6.0
+moon add riantr/moonbit_static_analysis@0.6.1
 ```
 
 然后在 `moon.mod` 里引入：
 
 ```moonbit
 import {
-  "riantr/moonbit_static_analysis@0.6.0",
+  "riantr/moonbit_static_analysis@0.6.1",
 }
 ```
 
@@ -317,7 +317,7 @@ pyroduct 的测试挂掉，强制一次复审。同一次运行还会列出它**
 主张。这三样都进文件名 —— `<package>_<version>_<moonbit>_<stamp>.mmd`：
 
 ```
-moonbit_static_analysis_0.6.0_0.1.20261023_20261024T060000Z.mmd
+moonbit_static_analysis_0.6.1_0.1.20261023_20261024T060000Z.mmd
 moonbitlang-core_0.1.20261105+65efd5b93_0.1.20261104_20261114T060000Z.mmd
 tree_unknown_unknown_0.1.20261104_20261114T055946Z.mmd     # 版本没定下来
 ```
@@ -1940,11 +1940,6 @@ mermaid 图和 JSON 桥全都走它——所以标签和数字不可能互相打
 
 逐版本的发布史——每一版改了什么、改动的实测依据是什么、以及某个结论被撤回时的更正——
 见 **[CHANGELOG.zh.md](CHANGELOG.zh.md)**（[English](CHANGELOG.md)）。
-
-> **注意：已发布的产物比这棵树旧，因为源码在版本 0.6.0 之后移动过。** 已发布的 0.6.0 是在这棵树的
-> `src/` 移动之前切出来的，动的是一个**特性**而不是注释：`--out`——文本报告同时也是一个文件，默认落在
-> `_build/qa/`——是在 0.6.0 发布之后才落地的，所以 `moonx riantr/moonbit_static_analysis@latest`
-> 现在还没有它。下一次发布会把它发出去。
 
 ## 参与开发
 

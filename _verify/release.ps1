@@ -2358,7 +2358,7 @@ $CORE_REGATED = '1.0.0-rc1+3c0520448'
 # actionable count (0), the largest raw-finding file (`src/app/model.mbt`) and its count
 # (47). And the COMPILER'S ROW did not move either -- see $LUNAFLOW_MOONCHECK below.
 
-$LUNAFLOW_SCAN = 'analyzer=0.6.0|corpus=0.1.40|files=78|parsed=75|pct=96.1|actionable=3|notices=689|unreliable=39|withheld=0|unchecked=2899|total=731|notparse=3|src_actionable=0|defects_in=fixtures/eva_demo/lib.mbt|top_file=src/app/model.mbt|top_findings=47'
+$LUNAFLOW_SCAN = 'analyzer=0.6.1|corpus=0.1.40|files=78|parsed=75|pct=96.1|actionable=3|notices=689|unreliable=39|withheld=0|unchecked=2899|total=731|notparse=3|src_actionable=0|defects_in=fixtures/eva_demo/lib.mbt|top_file=src/app/model.mbt|top_findings=47'
 
 # 0650. AND THE COMPILER'S ROW, which is a DIFFERENT tool's measurement and is
 # pinned separately so that the two are never confused for each other: `moon
