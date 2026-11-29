@@ -160,9 +160,19 @@ function Read-ScanOutput {
 function Get-Pins {
   param([string]$Tree)
   $rel = [System.IO.File]::ReadAllText((Sub-Path $Tree @('_verify', 'release.ps1')), [System.Text.Encoding]::UTF8)
-  $scanM = [regex]::Match($rel, "\`$LUNAFLOW_SCAN\s*=\s*'([^']*)'")
-  $chkM = [regex]::Match($rel, "\`$LUNAFLOW_MOONCHECK\s*=\s*'([^']*)'")
-  $coreM = [regex]::Match($rel, "\`$CORE_REGATED\s*=\s*'([^']*)'")
+  # THE PATTERNS ARE ANCHORED TO THE ASSIGNMENT, because a pin is the line that ASSIGNS it
+  # and not any line that MENTIONS it. MEASURED 0657: the unanchored pattern took the
+  # FIRST match in the file, and a COMMENT in `release.ps1` that quotes the gate's own
+  # output -- `#   $LUNAFLOW_SCAN = 'analyzer=0.6.0|...'` -- came first, so the pin held
+  # three fields and nothing else, and the gate reported a record that is exactly right as
+  # a DISAGREEMENT, with the missing values EMPTY. A comment that mentions a pin SILENCES
+  # the pin, and the silence reads as a mismatch.
+  #
+  # The anchored form is not new here: `_verify/settle_0644_floor_is_a_floor.ps1` already
+  # reads the same file's `$CORE_REGATED` that way.
+  $scanM = [regex]::Match($rel, "(?m)^\`$LUNAFLOW_SCAN\s*=\s*'([^']*)'")
+  $chkM = [regex]::Match($rel, "(?m)^\`$LUNAFLOW_MOONCHECK\s*=\s*'([^']*)'")
+  $coreM = [regex]::Match($rel, "(?m)^\`$CORE_REGATED\s*=\s*'([^']*)'")
   $out = [ordered]@{ ok = $false; scan = [ordered]@{}; check = [ordered]@{}; core = '' }
   if (-not ($scanM.Success -and $chkM.Success)) { return $out }
   foreach ($part in ($scanM.Groups[1].Value -split '\|')) {
@@ -613,10 +623,29 @@ Write-Output '=== the scan-record gate, shown to go red ==='
 # repository is never touched: the copy is made fresh for every fault, so one
 # fault cannot mask another.
 function New-ScanFixture {
-  param([string]$Tree, [switch]$BadCapture, [switch]$BadReadme)
+  param([string]$Tree, [switch]$BadCapture, [switch]$BadReadme, [switch]$BadPinComment)
   $dir = Join-Path ([System.IO.Path]::GetTempPath()) ('lfscan_' + [Guid]::NewGuid().ToString('N').Substring(0, 8))
   New-Item -ItemType Directory -Path (Sub-Path $dir @('_verify', 'fixtures')) -Force | Out-Null
   Copy-Item -LiteralPath (Sub-Path $Tree @('_verify', 'release.ps1')) -Destination (Sub-Path $dir @('_verify', 'release.ps1')) -Force
+  if ($BadPinComment) {
+    # A COMMENT that quotes the pin, placed BEFORE the pin. The gate must still read the
+    # pin -- and with the unanchored pattern it did not: the comment won, and the pin
+    # lost every field the comment did not carry.
+    $relPath = Sub-Path $dir @('_verify', 'release.ps1')
+    $relText = [System.IO.File]::ReadAllText($relPath, [System.Text.Encoding]::UTF8)
+    $enc0 = New-Object System.Text.UTF8Encoding($false)
+    # ONLY the assignment line -- at column 0 -- gets a comment in front of it. The
+    # gate's own sample input and the 0657 note both MENTION the pin, and rewriting
+    # those would change the fixture instead of the thing the fixture is for.
+    $outLines = @()
+    foreach ($l in ($relText -split "`r?`n")) {
+      if ($l -match '^\$LUNAFLOW_SCAN\s*=') {
+        $outLines += "#   `$LUNAFLOW_SCAN = 'analyzer=0.6.0|corpus=0.1.40|files=78|parsed=75|pct=96.1|...'"
+      }
+      $outLines += $l
+    }
+    [System.IO.File]::WriteAllText($relPath, ($outLines -join "`n"), $enc0)
+  }
   $pins = Get-Pins $Tree
   $capName = 'lunaflow_scan_' + $pins['scan']['analyzer'] + '_' + $pins['scan']['corpus'] + '.out'
   $capSrc = Sub-Path $Tree @('_verify', 'fixtures', $capName)
@@ -705,17 +734,34 @@ if ($caught) {
   $bad++
 }
 
+# THE FOURTH CHECK, and it is the one that shows the FIX works: a release.ps1 that carries a
+# COMMENT quoting the pin, BEFORE the pin, must still PASS. With the unanchored pattern
+# that fixture FAILS -- the pin is read from the comment -- so this check catches the
+# regression rather than documenting the intent.
+Write-Output ''
+Write-Output '--- the control again, with a COMMENT that quotes the pin before the pin ---'
+$cmtDir = New-ScanFixture $root -BadPinComment
+$cmt = Invoke-OnFixture $cmtDir
+$checked++
+if ($cmt.Code -eq 0) {
+  Write-Output ('  OK: the gate still reads the pin (exit ' + $cmt.Code + ').')
+} else {
+  Write-Output ('  FAIL: the gate read the COMMENT instead of the pin (exit ' + $cmt.Code + ').')
+  foreach ($ln in ($cmt.Out -split "`r?`n")) { if ($ln -match 'FAIL|LUNAFLOW') { Write-Output ('        ' + $ln.Trim()) } }
+  $bad++
+}
+
 # AND EVERY CHECK RAN. A self-test that silently skipped one of its own checks
 # is the same green light that measured nothing.
-if ($checked -ne 3) {
-  Write-Output ('  FAIL: ' + $checked + ' of 3 checks ran.')
+if ($checked -ne 4) {
+  Write-Output ('  FAIL: ' + $checked + ' of 4 checks ran.')
   $bad++
 }
 
 Write-Output ''
 if ($bad -eq 0) {
-  Write-Output 'SELFTEST OK: the control passed, and a changed capture and a changed document were both caught.'
+  Write-Output 'SELFTEST OK: the control passed, a changed capture and a changed document were both caught, and a comment that quotes the pin was not read as the pin.'
   exit 0
 }
-Write-Output ('SELFTEST FAILED: ' + $bad + ' of 3 checks did not hold.')
+Write-Output ('SELFTEST FAILED: ' + $bad + ' of 4 checks did not hold.')
 exit 1

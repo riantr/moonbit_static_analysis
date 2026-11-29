@@ -27449,3 +27449,138 @@ tree before a single byte was written.
    ⇒ 而**文档**：SKILL.md（`METRICS calls` 那一行与把占比写出来的那句）与两份 README
      （SSA-COST 那一行、它上面那句散文、以及把放弃条数写出来的那句）⇒ 7 个锚点，
      每一个都在写下第一个字节之前对着这棵树验过唯一性。
+
+## 0657: THE CORPUS MOVED AGAIN, AND THE REMEDY WAS PRINTED WHOLE
+
+A published measurement is three things -- the evidence, the pin, and the documents that quote
+it -- and the third one is not the one that rots. The registry published
+`riantr/LunaFlow@0.1.40`, and the record named `0.1.38`, so the record was STALE: a record
+that names versions which have moved on is stale EVEN IF the numbers happen not to have
+moved. The gate said so BY ITSELF:
+
+    the latest of riantr/LunaFlow   0.1.38  FAIL (the registry now serves 0.1.40) -- the record is stale and must be re-measured
+
+AND THE GATE PRINTED THE REMEDY, whole, and the remedy was a MEASUREMENT rather than a guess:
+
+    === the candidate: the same scan against @latest ===
+    $LUNAFLOW_SCAN = 'analyzer=0.6.0|corpus=0.1.40|files=78|parsed=75|pct=96.1|actionable=3|notices=689|unreliable=39|withheld=0|unchecked=2899|total=731|notparse=3|src_actionable=0|defects_in=fixtures/eva_demo/lib.mbt|top_file=src/app/model.mbt|top_findings=47'
+
+THE CAPTURE WAS RE-TAKEN WITH THE PINNED PAIR, because the evidence has to be evidence of
+what a READER gets -- and a reader runs the PUBLISHED analyzer over the PUBLISHED corpus. So
+the capture is `moonx riantr/moonbit_static_analysis@0.6.0 riantr/LunaFlow@0.1.40`, taken at
+the BYTE LEVEL (`cmd`'s redirection copies what the program WROTE), and it is
+`_verify/fixtures/lunaflow_scan_0.6.0_0.1.40.out`: 32,781 bytes, 431 lines, LF, no BOM, sha256
+`96bd6f0476c3003ec042139c23b25ae134c0815b39c75f2965a8a131f9b643b4`. The old capture was
+RENAMED, not kept beside it -- the file name carries both versions, and two captures are two
+records for one pin.
+
+AND THE FIRST ATTEMPT AT THE CAPTURE WAS NOT A SCAN AT ALL, which is the part worth writing
+down. `moonx` takes the TOOL first and the TARGET second, and the first version of this
+capture had them the other way round: it ran the LUNAFLOW tool over the ANALYZER. MEASURED:
+the result was 2,050 bytes and 34 lines, it exited 0, it had content -- and it was not a scan
+record at all. A command that exits 0 is not evidence that it did the thing; the evidence is
+the capture, and the capture has to be PROVEN to be the measurement it claims to be. What
+proves it here is the SHAPE: a scan record carries a `SUMMARY` line with `files=`, a `TARGET`
+line naming the corpus, and the numbers on those lines are the numbers the pin holds.
+
+AND THE GATE HAD A TRAP IN IT, and the trap was found by the very note this increment wrote.
+`Get-Pins` read `release.ps1` with an UNANCHORED pattern, so it took the FIRST match in the
+file -- and the first match was a COMMENT: the note above quotes the gate's own output, and a
+quote of a pin is a pin as far as an unanchored pattern is concerned. MEASURED: the pin then
+held `files`, `parsed` and `pct` and NOTHING else, and the gate reported a record that is
+EXACTLY RIGHT as a disagreement:
+
+    capture actionable              FAIL (capture says 3)
+    the parsed/actionable row       FAIL  (missing: **75 parsed (96.1%),  actionable**)
+
+-- the "missing" value is EMPTY, because the pin it compared against had no such field. A
+comment that mentions a pin SILENCES the pin, and the silence reads as a mismatch.
+
+THE FIX IS A STRENGTHENING, not a relaxation: the pattern is anchored to the ASSIGNMENT, and
+that is the form this repository already uses for the same file in
+`_verify/settle_0644_floor_is_a_floor.ps1`. AND IT IS SHOWN TO WORK: the gate's self-test
+gained a FOURTH fixture -- a copy of `release.ps1` with a COMMENT quoting the pin, placed
+BEFORE the pin -- and the gate must still PASS on it; with the old pattern that fixture
+FAILS, so the check catches the regression instead of merely documenting the intent. A pin is
+the line that ASSIGNS it, not any line that mentions it.
+
+2899, total 726 -> 731. WHAT DID NOT MOVE: files (78), parsed (75), the percentage (96.1),
+the actionable count (3, all three still in the corpus's own `fixtures/eva_demo/lib.mbt`),
+the unreliable count (39), the withheld count (0), the notparse count (3), the product
+source's own actionable count (0), the largest raw-finding file (`src/app/model.mbt`) and its
+count (47). And the COMPILER'S ROW did not move either: `moon check --target all` over
+`riantr/LunaFlow@0.1.40` reports the same 93 warnings and 0 errors under moonc
+1.0.0-rc1+3c0520448. So the row the READMEs publish about somebody ELSE'S code grew by five
+notices, and the row about this repository's own source did not move at all.
+
+THE PINS, the documents and the record:
+
+    $LUNAFLOW_SCAN                     corpus 0.1.38 -> 0.1.40, notices 684 -> 689,
+                                      unchecked 2883 -> 2899, total 726 -> 731
+                                      (files, parsed, pct, actionable, unreliable, withheld,
+                                      notparse, src_actionable, defects_in, top_file and
+                                      top_findings did NOT move)
+    $LUNAFLOW_MOONCHECK                93 warnings and 0 errors -- re-measured over 0.1.40,
+                                      and it did not move
+    $NARRATIVE_CHAPTERS / $LOOP_RULES  198 / 58 -> 199 / 59
+
+and the documents: both READMEs (the paragraph that names the corpus, and the command that
+reproduces it -- four anchors in all), and `_verify/release.ps1` (the pin, the note that says
+why the record moved, the note that says why the compiler's row did not, and the gate's own
+self-test input, which is a SAMPLE of the block's shape and would otherwise keep naming a
+version the record no longer names).
+
+=> 判决: **一条对外发布的测量，重捕获时必须用「读者拿到的那一对已发布版本」去取，而且取到的必须先被证明是那一次扫描——因为命令退出 0 不等于它量了那棵树，而一个形状完整、内容却是另一次运行的捕获，比没有捕获更坏。**
+
+   ⇒ 而**记录过期不是记录的错，是世界的错**：注册表发布了 `riantr/LunaFlow@0.1.40`，而记录里写的是
+     `0.1.38` ⇒ ⇒ 门禁**自己说的**：
+       the latest of riantr/LunaFlow   0.1.38  FAIL (the registry now serves 0.1.40) -- the record is stale and must be re-measured
+     ⇒ ⇒ 而**门禁把补救措施整块打了出来**，而那个补救措施是一次**测量**、不是一个猜测：
+       === the candidate: the same scan against @latest ===
+       $LUNAFLOW_SCAN = 'analyzer=0.6.0|corpus=0.1.40|files=78|parsed=75|pct=96.1|actionable=3|notices=689|unreliable=39|withheld=0|unchecked=2899|total=731|notparse=3|src_actionable=0|defects_in=fixtures/eva_demo/lib.mbt|top_file=src/app/model.mbt|top_findings=47'
+   ⇒ 而**捕获是按「读者拿到的那一对」取的**：证据必须是**读者会得到的东西**的证据，而读者用的是
+     **已发布的分析器**对着**已发布的语料** ⇒ ⇒ 所以捕获是
+     `moonx riantr/moonbit_static_analysis@0.6.0 riantr/LunaFlow@0.1.40`，按**字节**取的
+     （`cmd` 的重定向复制的是程序**写出来**的东西），文件是
+     `_verify/fixtures/lunaflow_scan_0.6.0_0.1.40.out`：32,781 字节、431 行、LF、无 BOM，
+     sha256 `96bd6f0476c3003ec042139c23b25ae134c0815b39c75f2965a8a131f9b643b4`
+     ⇒ ⇒ 而**旧的捕获是改名，不是并存**：文件名带着两个版本号，而两份捕获是**一个 pin 的两条记录**。
+   ⇒ 而**第一次的捕获根本不是一次扫描**，而这一条最值得写下来：`moonx` 的参数是**工具在前、目标在后**，
+     而这版捕获把它们写反了——它拿 **LUNAFLOW 的工具去扫了分析器自己**
+     ⇒ ⇒ 实测：那份「捕获」**2,050 字节、34 行**，**退出码 0**，**有内容**——而它**根本不是扫描记录**
+     ⇒ ⇒ **退出码 0 不是「它做了那件事」的证据**：证据是那份捕获，而捕获必须**被证明**就是它声称的那次测量
+       ⇒ ⇒ 在这里证明它的是**形状**：扫描记录带一行带 `files=` 的 `SUMMARY`、一行点着语料的 `TARGET`，
+         而那两行上的数**就是 pin 里的数**
+       ⇒ ⇒ **一个形状完整、内容却是另一次运行的捕获，比没有捕获更坏**：它会让「活着的复测」
+         去对账一个根本不是同一件事的数字。
+   ⇒ 而**门禁里也有一个陷阱**，而这个陷阱是**本轮写下的那条笔记自己踩出来的**：`Get-Pins` 读
+     `release.ps1` 用的是**未锚定**的模式，所以它取的是文件里的**第一个**匹配——而那个匹配是
+     **一行注释**：上面那段笔记引用了门禁自己的输出，而对未锚定的模式来说，**pin 的一次引用就是 pin**
+     ⇒ ⇒ 实测：于是那个 pin 只剩下 `files`、`parsed`、`pct` 三个字段，**其余全无**，
+       而门禁把一份**完全正确**的记录报成了**不一致**：
+         capture actionable              FAIL (capture says 3)
+         the parsed/actionable row       FAIL  (missing: **75 parsed (96.1%),  actionable**)
+       ——那个「missing」的值是**空的**，因为它对账的那个 pin 里**没有那个字段**
+     ⇒ ⇒ **一句提到 pin 的注释会让那个 pin 哑掉，而这种沉默读起来像不一致。**
+   ⇒ 而**修法是收紧、不是放松**：模式被**锚定到赋值那一行**，而这正是本仓库读同一个文件的
+     `$CORE_REGATED` 时**已经在用**的形式（`_verify/settle_0644_floor_is_a_floor.ps1`）
+     ⇒ ⇒ 而**修法被证明有效**：门禁的自检多了**第四个夹具**——一份 `release.ps1` 的副本，
+       里面有一行**引用 pin 的注释**，位置在 pin **之前**——而门禁在它上面**必须仍然通过**；
+       用旧模式那个夹具**会失败** ⇒ ⇒ 所以这一项**抓得住回归**，而不只是记录一个意图
+     ⇒ ⇒ **一个 pin 是赋值它的那一行，不是任何提到它的那一行。**
+     **没动**的是：files（78）、parsed（75）、百分比（96.1）、actionable（3，仍然全在语料自己的
+     `fixtures/eva_demo/lib.mbt` 里）、unreliable（39）、withheld（0）、notparse（3）、
+     产品源码自己的 actionable（0）、原始发现最多的文件（`src/app/model.mbt`）与它的条数（47）
+     ⇒ ⇒ 而**编译器那一行也没动**：`moon check --target all` 跑在 `riantr/LunaFlow@0.1.40` 上，
+       在 moonc 1.0.0-rc1+3c0520448 下仍然是 **93 条 warning、0 条 error**
+     ⇒ ⇒ 所以两份 README 发布的**关于别人代码**的那一行长了五条 notice，
+       而**关于本仓库自己源码**的那一行**一个数都没动**。
+   ⇒ 而**动过的 pin**：
+       `$LUNAFLOW_SCAN`：语料 0.1.38 → 0.1.40、notices 684 → 689、unchecked 2883 → 2899、total 726 → 731
+         （files、parsed、pct、actionable、unreliable、withheld、notparse、src_actionable、
+         defects_in、top_file、top_findings **都没动**）；
+       `$LUNAFLOW_MOONCHECK`：93 条 warning、0 条 error——**在 0.1.40 上重测过，没动**；
+       `$NARRATIVE_CHAPTERS`/`$LOOP_RULES` 198/58 → 199/59。
+   ⇒ 而**文档**：两份 README（点着语料的那段与复现它的那条命令——一共 4 个锚点）与
+     `_verify/release.ps1`（那个 pin、说明记录为什么动的那段、说明编译器那一行为什么没动的那段，
+     以及门禁自己的自检输入——**那是块形状的样本**，不然它会一直点着一个记录早已不点的版本）。

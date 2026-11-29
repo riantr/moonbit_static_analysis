@@ -2140,7 +2140,7 @@ $SSA_COST = 'files=270|unreadable=0|functions=1464|converted=5|partial=1459|decl
 # the working tree), the two published artifacts disagreeing over one input, and
 # the gate that named a culprit it had not measured. It moved no analyzer
 # behaviour and no public interface, and it moved no other pin.
-$NARRATIVE_CHAPTERS = '198'
+$NARRATIVE_CHAPTERS = '199'
 
 # 0628. THE PIN THAT HOLDS THE LOOP'S OWN RULE LIST. The goal this repository
 # is written against is "compile the LOOP, and complete every task in
@@ -2251,7 +2251,7 @@ $NARRATIVE_CHAPTERS = '198'
 # block is passed through whole, and "whole" is asserted by its SHAPE -- and
 # the assertion is shown to go red by the release gate's own self-test, on the
 # same input, with the old filter as the control.
-$LOOP_RULES = '58'
+$LOOP_RULES = '59'
 
 # 0631. THE PIN THAT SAYS WHICH CORE THIS TREE WAS RE-GATED AGAINST. The CI
 # workflows install the toolchain with NO version, so the runner gets the
@@ -2335,8 +2335,30 @@ $CORE_REGATED = '1.0.0-rc1+3c0520448'
 # count (3), the product source's own actionable count (0), the largest
 # raw-finding file (`src/app/model.mbt`) and its count (47). So the row the
 # READMEs publish about somebody ELSE'S code grew, and the row about THIS
-# repository's own source did not.
-$LUNAFLOW_SCAN = 'analyzer=0.6.0|corpus=0.1.38|files=78|parsed=75|pct=96.1|actionable=3|notices=684|unreliable=39|withheld=0|unchecked=2883|total=726|notparse=3|src_actionable=0|defects_in=fixtures/eva_demo/lib.mbt|top_file=src/app/model.mbt|top_findings=47'
+# repository's own source did not.# 0657. THE CORPUS MOVED AGAIN, so the record was RE-MEASURED and RE-PINNED again. The
+# registry published `riantr/LunaFlow@0.1.40`, and the record named `0.1.38` -- so the
+# record was STALE, and a record that names versions which have moved on is stale EVEN IF
+# the numbers did not move. The gate said so BY ITSELF and printed the remedy:
+#   the latest of riantr/LunaFlow   0.1.38  FAIL (the registry now serves 0.1.40)
+#   === the candidate: the same scan against @latest ===
+#   $LUNAFLOW_SCAN = 'analyzer=0.6.0|corpus=0.1.40|files=78|parsed=75|pct=96.1|...'
+#
+# THE CAPTURE WAS RE-TAKEN WITH THE PINNED PAIR, because the evidence has to be evidence
+# of what a READER gets: the published analyzer over the published corpus. It was taken
+# at the BYTE LEVEL -- `cmd`'s redirection copies what the program WROTE -- and it is
+# `_verify/fixtures/lunaflow_scan_0.6.0_0.1.40.out` (32,781 bytes, 431 lines, LF, no
+# BOM, sha256 96bd6f0476c3003ec042139c23b25ae134c0815b39c75f2965a8a131f9b643b4). The old
+# capture was RENAMED, not kept beside it: the file name carries both versions, and two
+# captures are two records for one pin.
+#
+# WHAT MOVED: notices 684 -> 689, unchecked 2883 -> 2899, total 726 -> 731. WHAT DID NOT
+# MOVE: files (78), parsed (75), the percentage (96.1), the actionable count (3, all
+# three still in the corpus's own `fixtures/eva_demo/lib.mbt`), the unreliable count
+# (39), the withheld count (0), the notparse count (3), the product source's own
+# actionable count (0), the largest raw-finding file (`src/app/model.mbt`) and its count
+# (47). And the COMPILER'S ROW did not move either -- see $LUNAFLOW_MOONCHECK below.
+
+$LUNAFLOW_SCAN = 'analyzer=0.6.0|corpus=0.1.40|files=78|parsed=75|pct=96.1|actionable=3|notices=689|unreliable=39|withheld=0|unchecked=2899|total=731|notparse=3|src_actionable=0|defects_in=fixtures/eva_demo/lib.mbt|top_file=src/app/model.mbt|top_findings=47'
 
 # 0650. AND THE COMPILER'S ROW, which is a DIFFERENT tool's measurement and is
 # pinned separately so that the two are never confused for each other: `moon
@@ -2353,7 +2375,12 @@ $LUNAFLOW_SCAN = 'analyzer=0.6.0|corpus=0.1.38|files=78|parsed=75|pct=96.1|actio
 # row was taken again over the tree the pin now names. It happens to be the
 # same number, which is worth knowing and worth not assuming: the two trees
 # differ (76 files against 78, 665 notices against 684), so the compiler
-# agreeing on both is a fact about the compiler, not a coincidence of the row.
+# agreeing on both is a fact about the compiler, not a coincidence of the row.#
+# 0657. RE-MEASURED OVER 0.1.40, AND THE NUMBER DID NOT MOVE: `moon check --target all`
+# over `riantr/LunaFlow@0.1.40` reports the same 93 warnings and 0 errors under moonc
+# 1.0.0-rc1+3c0520448. The compiler's row is about a TREE, and the tree moved AGAIN, so
+# the row was taken again over the tree the pin now names.
+
 $LUNAFLOW_MOONCHECK = 'warnings=93|errors=0'
 
 #   $SOUNDINESS_SOUND    the deck's three-way verdict, DERIVED per family by
@@ -2674,9 +2701,9 @@ if ($SelfTest) {
   $candSample = @(
     '  the live scan exited 0',
     '  live files                                           78  OK',
-    '  the latest of riantr/LunaFlow                    0.1.38  FAIL (the registry now serves 0.1.39) -- the record is stale and must be re-measured',
+    '  the latest of riantr/LunaFlow                    0.1.40  FAIL (the registry now serves 0.1.41) -- the record is stale and must be re-measured',
     '  === the candidate: the same scan against @latest ===',
-    "  `$LUNAFLOW_SCAN = 'analyzer=0.6.0|corpus=0.1.38|files=78|parsed=75|pct=96.1'",
+    "  `$LUNAFLOW_SCAN = 'analyzer=0.6.0|corpus=0.1.40|files=78|parsed=75|pct=96.1'",
     '  Re-measure with it, re-commit the capture under the new name, and re-pin the READMEs.',
     "  the repository's .repos/ is untouched          12329 files  OK"
   ) -join "`n"

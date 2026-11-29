@@ -16,7 +16,7 @@ It reads every MoonBit toolchain file kind — `.mbt` / `.mbtx` / `.mbti` / `.mb
 this module nor is touched by it.
 
 Measured on the **published** `riantr/moonbit_static_analysis@0.6.0` over the published
-`riantr/LunaFlow@0.1.38` (78 files): **75 parsed (96.1%), 3 actionable** — and all three are in
+`riantr/LunaFlow@0.1.40` (78 files): **75 parsed (96.1%), 3 actionable** — and all three are in
 the package's own `fixtures/eva_demo/lib.mbt`, a demo file whose comments announce the first two
 (`DIVISION BY ZERO, definite`, `OUT OF BOUNDS, negative`); the third is a dead store, the initial
 `None` of a mutable Option that both branches overwrite before anything reads it. On the product
@@ -25,7 +25,7 @@ finish are reported `PARTIAL` with **0** findings withheld from them. `moon chec
 that same tree reports **93 warnings and no error**: the compiler does not diagnose the two
 runtime-fatal shapes above (measured with a positive control beside it — it does diagnose a type
 mismatch in the same probe). Reproduce it with
-`moonx riantr/moonbit_static_analysis@0.6.0 riantr/LunaFlow@0.1.38`.
+`moonx riantr/moonbit_static_analysis@0.6.0 riantr/LunaFlow@0.1.40`.
 
 ## Contents
 
