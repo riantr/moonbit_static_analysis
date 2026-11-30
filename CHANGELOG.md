@@ -5633,6 +5633,14 @@ analyzer to `moon.mod`'s version leave no tree in between: put the documents on 
 version-reference check fails, put them on 0.6.1 and the scan-record check fails until the
 registry serves 0.6.1. Both were MEASURED, on a scratch copy, before this release was cut.
 
+AND THE PUBLISH HAPPENED, AND THE COMPARISON WAS RUN. The registry now serves 0.6.1, and the
+PUBLISHED artifact over the published corpus gives a report body that is byte-for-byte the 427
+lines this tree's own build gave before the publish -- so the local capture is RATIFIED by the
+published one, and the fixture in the tree now carries the PUBLISHED capture, because the
+evidence has to be evidence of what a READER gets. The pin's fields did not move: same
+analyzer, same corpus, same numbers. And the word "published" in the READMEs is no longer one
+commit early: the registry froze the documents with the bytes, and the bytes exist.
+
 ### THE MEASUREMENT THIS RELEASE SHIPS
 
 Taken on the published corpus `riantr/LunaFlow@0.1.40` with the analyzer of this release:

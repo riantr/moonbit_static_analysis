@@ -27584,3 +27584,122 @@ version the record no longer names).
    ⇒ 而**文档**：两份 README（点着语料的那段与复现它的那条命令——一共 4 个锚点）与
      `_verify/release.ps1`（那个 pin、说明记录为什么动的那段、说明编译器那一行为什么没动的那段，
      以及门禁自己的自检输入——**那是块形状的样本**，不然它会一直点着一个记录早已不点的版本）。
+
+## 0659: THE RELEASE ORDER HAS A STAGE THAT CANNOT RUN BEFORE THE PUBLISH, AND ITS ABORT READS LIKE A DEFECT
+
+THE RELEASE OF 0.6.1 IS DONE, and the registry serves it. But what the release exposed is not
+the release -- it is the ORDER, and the order only shows up when you try to run the whole gate
+before a tag.
+
+THE FULL GATE ABORTED ON THE RELEASE COMMIT, and it aborted with a sentence that reads like a
+defect:
+
+    === published package self-scan ===
+    ABORT: the scan produced no output. That is not a clean scan.
+
+`selfscan_published.ps1` scans the PUBLISHED package -- the one on the registry -- and 0.6.1
+was not published yet, so there was nothing for it to scan. The stage is not broken; it is EARLY.
+And the gate's own header writes the order down, in three steps:
+
+    1. the local gate -- and `-SkipMutations` runs the corpus pins and the own-source
+       self-scan, which is what has to be green BEFORE the version is bumped;
+    2. bump `moon.mod`, sync the READMEs, commit, tag, push the tag -- CI publishes;
+    3. THIS STAGE, against the version that was just published.
+
+and then, about the abort itself: "a run that aborts here before step 2 has NOT found a defect:
+it has found an ordering fact." AND the corpus comparison after it is gated on that failure, so
+an aborted run leaves the pins UNMEASURED -- the header names the remedy: run them with
+`-SkipMutations` rather than reading the abort as a regression.
+
+=> MEASURED, on the release commit: the full gate, 149 stages, 148 True and ONE red --
+`published package self-scan` -- and the stage that reads the registry (`the published scan
+record, re-measured against the registry`) was SKIPPED, not green. The remedy the header names
+was run: `-SkipMutations` on the same commit, 63 stages, 63 True, `RELEASE GATE PASSED`, and the
+corpus comparison that the abort had left unmeasured ran and agreed with the pins.
+=> => **a stage that scans the published version cannot be green before the publish, and the
+sentence it aborts with is a statement about WHEN, not about WHAT.**
+
+AND THE ORDER WAS NOT FREE. A release that carries a scan record needs a capture OF THE VERSION
+BEING RELEASED, before the publish -- and the published version does not exist until the
+publish. Two gates hold the record's analyzer to `moon.mod`'s version, and they hold it from
+opposite ends:
+
+    the version-reference check   every `moonbit_static_analysis[@_]<v>` in a shipped document
+                                  names `moon.mod`'s version
+    the scan-record check         both READMEs quote the pin's analyzer, and the fixture is
+                                  named after it
+
+=> MEASURED, on a scratch copy of the tree, both ways round:
+
+    documents 0.6.0, pin 0.6.0   the version-reference check FAILS
+                                 ("must name 0.6.1 wherever it names THIS package; also found: 0.6.0")
+    documents 0.6.1, pin 0.6.0   the scan-record check FAILS, four times
+                                 ("missing: riantr/moonbit_static_analysis@0.6.0")
+    documents 0.6.1, pin 0.6.1   everything offline is green, and the live registry probe is the
+                                 only red -- because the registry still serves 0.6.0
+
+=> => **there is no tree in between**, and that is not a fact about this repository: it is what
+two gates that each hold one end of the same string do to a version bump.
+
+=> => SO THE 0.6.1 CAPTURE WAS TAKEN WITH THIS TREE'S OWN BUILD, and it was CALIBRATED against
+the published artifact rather than trusted:
+
+    the committed capture, published 0.6.0 over 0.1.40   427 report lines
+    the published 0.6.0 artifact, run again now         427 report lines   IDENTICAL
+    THIS TREE'S OWN BUILD over the same corpus          427 report lines   IDENTICAL
+
+=> => **and after the publish, the local capture was RATIFIED by the published one**: the registry
+now serves 0.6.1, and running the PUBLISHED 0.6.1 over the published corpus gives a report body
+that is byte-for-byte the 427 lines the local build gave before the publish. The fixture in the
+tree is now that published capture, because the evidence has to be evidence of what a READER
+gets (0657's rule), and the pin's FIELDS did not move at all: same analyzer, same corpus, same
+numbers.
+
+=> => AND THE WORD "published" IN THE READMEs IS NO LONGER ONE COMMIT EARLY: the registry froze
+the documents with the bytes, and the bytes exist. The trade the release commit recorded is now
+paid off rather than restated.
+
+AND THE PUBLISHED BYTES ARE A NUMBER NOW, not a claim. MEASURED after the publish, the same way
+0649 measured the 0.6.0 bytes -- TWICE, once from the local registry cache and once from a fresh
+download of the file the registry serves:
+
+    the publish run              46455974705, conclusion success
+    the registry's checksum      c1ac8ececfce0289007397a909cfa7641ef17ab9c6e26068590e0ac688f99f77
+    the registry's created_at    2026-11-30T15:56:30.019215+00:00
+
+THE WASM HASH WAS MEASURED TWICE AND THE TWO PATHS AGREE:
+
+    published 0.6.1  wasm 07010D0EEAFCDB7945D0C0D1FD7D955101FBFE44A813451C9C9658251E1262EC  750412 bytes  checksum c1ac8ececfce0289007397a909cfa7641ef17ab9c6e26068590e0ac688f99f77  2026-11-30T15:56:30
+
+AND THE ROW IS WRITTEN AFTER THE PUBLISH, because the hash does not exist before then -- which is
+the order the gate itself writes down ("cut the version -> run the gate -> tag -> CI publishes ->
+add the row"). A tagged release with no row is a release whose reader cannot check the bytes they
+were given, and the gate says so BY NAME: "v0.6.1 is TAGGED but the record has no published-bytes
+row for it." It went red on exactly that, one commit after the tag -- which is the gate working,
+not the gate failing.
+
+=> => AND THE ORDER IS THE REPOSITORY'S, and it was written down before this release, in
+`_verify/release.ps1` and in `.github/workflows/publish.yml`:
+
+    cut the version -> run the gate -> tag -> CI publishes -> add the row
+
+=> => **WHAT THE RELEASE TAUGHT THE GATE** is one line: the gate's own stages are ORDERED, and a
+stage that reads the world (the registry) sits AFTER the step that changes the world (the
+publish). Running the whole gate before the publish does not make the release safer -- it makes
+the gate report a fact about WHEN.
+
+=> 判决: **一个门禁段如果读的是「已发布」的那个版本，那么它就不可能在打 tag 之前跑；而它中止时说的那句话（「没有输出」）读起来像缺陷不像顺序事实——发布前该绿的那一档，是门禁自己在抬头里写下的那一档。**
+
+   ⇒ 而**发布前该绿的那一档是实测过的**：`-SkipMutations` 在同一个提交上 **63 段全绿**，
+     `RELEASE GATE PASSED`，而**语料段真的跑了**（完整门禁那次中止把它门控掉了，pin 处于未测量状态）
+   ⇒ ⇒ **门禁自己的段是有顺序的**：读世界的那一段（注册表）排在**改变世界的那一步**（发布）之后
+     ⇒ ⇒ 所以在发布前跑完整门禁，不会让发布更安全，只会让门禁报出一条关于**什么时候**的事实
+   ⇒ ⇒ 而这一条是**跨项目通用**的：任何流程里如果有「读已发布产物」的检查，就要把
+     「发布前那一档」与「发布后那一档」**分开跑**，而**中止的措辞要读成顺序，不是缺陷**
+   ⇒ ⇒ 而**版本一抬，捕获就必须先有那个版本的**——而**已发布的那个版本要等发布之后才存在**
+     ⇒ ⇒ 所以发布前的捕获只能用**这棵树自己的构建**取，而它必须**被校准**：对着已发布产物量同一棵语料，
+       报告正文**逐字节相同**（实测 427 行 × 3 次运行）
+     ⇒ ⇒ 而**发布之后**，本地捕获再被**已发布产物追认**一次——实测同样是 427 行逐字节相同
+       ⇒ ⇒ 于是证据链是闭合的：**本地构建 → 校准 → 发布 → 已发布产物追认**
+   ⇒ ⇒ 而**两份 README 里的「已发布」那个词**，在发布之后**不再是提前一步**：注册表把文档和字节
+     一起冻结，而字节现在存在了 ⇒ ⇒ 发布提交记下的那笔交易，是**被兑现**了，不是被重述

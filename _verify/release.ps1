@@ -2140,7 +2140,7 @@ $SSA_COST = 'files=270|unreadable=0|functions=1464|converted=5|partial=1459|decl
 # the working tree), the two published artifacts disagreeing over one input, and
 # the gate that named a culprit it had not measured. It moved no analyzer
 # behaviour and no public interface, and it moved no other pin.
-$NARRATIVE_CHAPTERS = '199'
+$NARRATIVE_CHAPTERS = '200'
 
 # 0628. THE PIN THAT HOLDS THE LOOP'S OWN RULE LIST. The goal this repository
 # is written against is "compile the LOOP, and complete every task in
@@ -2251,7 +2251,7 @@ $NARRATIVE_CHAPTERS = '199'
 # block is passed through whole, and "whole" is asserted by its SHAPE -- and
 # the assertion is shown to go red by the release gate's own self-test, on the
 # same input, with the old filter as the control.
-$LOOP_RULES = '59'
+$LOOP_RULES = '60'
 
 # 0631. THE PIN THAT SAYS WHICH CORE THIS TREE WAS RE-GATED AGAINST. The CI
 # workflows install the toolchain with NO version, so the runner gets the
@@ -2335,7 +2335,9 @@ $CORE_REGATED = '1.0.0-rc1+3c0520448'
 # count (3), the product source's own actionable count (0), the largest
 # raw-finding file (`src/app/model.mbt`) and its count (47). So the row the
 # READMEs publish about somebody ELSE'S code grew, and the row about THIS
-# repository's own source did not.# 0657. THE CORPUS MOVED AGAIN, so the record was RE-MEASURED and RE-PINNED again. The
+# repository's own source did not.
+#
+# 0657. THE CORPUS MOVED AGAIN, so the record was RE-MEASURED and RE-PINNED again. The
 # registry published `riantr/LunaFlow@0.1.40`, and the record named `0.1.38` -- so the
 # record was STALE, and a record that names versions which have moved on is stale EVEN IF
 # the numbers did not move. The gate said so BY ITSELF and printed the remedy:
@@ -2357,6 +2359,24 @@ $CORE_REGATED = '1.0.0-rc1+3c0520448'
 # (39), the withheld count (0), the notparse count (3), the product source's own
 # actionable count (0), the largest raw-finding file (`src/app/model.mbt`) and its count
 # (47). And the COMPILER'S ROW did not move either -- see $LUNAFLOW_MOONCHECK below.
+#
+# 0659. THE PUBLISH HAPPENED, so the capture was RE-TAKEN WITH THE PUBLISHED 0.6.1 and the two
+# were COMPARED. The registry now serves 0.6.1, and the published artifact's report body over
+# the published corpus is byte-for-byte the 427 lines this tree's own build gave before the
+# publish -- so the local capture is RATIFIED by the published one, and the fixture now carries
+# the PUBLISHED capture, because the evidence has to be evidence of what a READER gets (0657's
+# rule). The pin's FIELDS did not move: same analyzer, same corpus, same numbers.
+#
+# THE CAPTURE IS `_verify/fixtures/lunaflow_scan_0.6.1_0.1.40.out` (32721 bytes, 429 lines, LF, no BOM, sha256 0ae46f4fa705a9c525085ba1ee613cf703e12e163a19be1c36b6b310d88dacb9).
+#
+# AND THE ORDER WAS THE REPOSITORY'S, written down in this file's own header long before this
+# release: the local gate before the version is bumped, then bump/commit/tag/push, and THEN the
+# stage that scans the version that was just published. Running the whole gate BEFORE the
+# publish does not make a release safer -- it makes the gate report a fact about WHEN. Measured:
+# the full gate on the release commit ABORTED at `published package self-scan` with "the scan
+# produced no output. That is not a clean scan.", and the stage that reads the registry was
+# SKIPPED rather than green; the remedy the header names (`-SkipMutations`) then ran the corpus
+# comparison that the abort had left UNMEASURED, and it agreed with the pins.
 
 $LUNAFLOW_SCAN = 'analyzer=0.6.1|corpus=0.1.40|files=78|parsed=75|pct=96.1|actionable=3|notices=689|unreliable=39|withheld=0|unchecked=2899|total=731|notparse=3|src_actionable=0|defects_in=fixtures/eva_demo/lib.mbt|top_file=src/app/model.mbt|top_findings=47'
 
