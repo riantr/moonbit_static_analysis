@@ -97,17 +97,20 @@ supply every one of them when the module is instantiated. `moonx` supplies them 
 async runtime that ships with **your** MoonBit toolchain.
 
 **The set is measured, not stated, and it is a FLOOR rather than a mirror.** The published
-0.6.0 artifact imports **92** symbols; this tree's own release build of the *same source* —
+0.6.1 artifact imports **93** symbols; this tree's own release build of the *same source* —
 rebuilt against the toolchain this host now has, and carrying `--out` — imports **93** as well — and
 the contract is **94**, one wider than either, because a floor has to cover the artifact an older build
 produced as well as the one this build produces. `moon publish` uploads the **source** and
 mooncakes compiles it **server-side**, so the artifact's exact import set belongs to the
-registry's builder toolchain rather than to this repository, and the two builders do not
-always agree: against core 0.10.20 this tree's build asked for
+registry's builder toolchain rather than to this repository, and the two builders have not
+always agreed: against core 0.10.20 this tree's build asked for
 `thread_pool/make_open_stat_job` where the published one asked for
-`thread_pool/make_openat_job`. The gate checks that the artifact's imports are a **subset**
-of the contract — a symbol *outside* it is a failure (that is the direction that drops users),
-and a symbol *inside* it that one build does not ask for is a note.
+`thread_pool/make_openat_job`. **They agree now** — the published artifact and this tree's own
+build ask for the same **93** symbols — and the symbol the floor still carries beyond both is
+`thread_pool/make_fsync_job`, which an older artifact needed and the toolchain still provides.
+The gate checks that the artifact's imports are a **subset** of the contract — a symbol *outside*
+it is a failure (that is the direction that drops users), and a symbol *inside* it that one build
+does not ask for is a note.
 
 So the artifact has a **floor**, and the floor is a property of the **toolchain** — and the
 published *bytes* have to fit inside it:

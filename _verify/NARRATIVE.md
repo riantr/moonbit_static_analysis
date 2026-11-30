@@ -27703,3 +27703,107 @@ the gate report a fact about WHEN.
        ⇒ ⇒ 于是证据链是闭合的：**本地构建 → 校准 → 发布 → 已发布产物追认**
    ⇒ ⇒ 而**两份 README 里的「已发布」那个词**，在发布之后**不再是提前一步**：注册表把文档和字节
      一起冻结，而字节现在存在了 ⇒ ⇒ 发布提交记下的那笔交易，是**被兑现**了，不是被重述
+
+## 0660: THE PUBLISH MOVED A SENTENCE IN THE DOCUMENTS, AND THE MOVE IS NOT OPTIONAL
+
+THE PUBLISH OF 0.6.1 DID NOT ONLY ADD A VERSION TO THE REGISTRY. It made a sentence in the two
+READMEs false, and that sentence was true when it was written:
+
+    The published 0.6.0 artifact imports **92** symbols; this tree's own release build of the
+    *same source* — rebuilt against the toolchain this host now has, and carrying `--out` —
+    imports **93** as well — and the contract is **94**, one wider than either
+
+The registry froze that sentence together with the 0.6.1 bytes, because the registry freezes a
+version's DOCUMENTS with its artifacts -- and this sentence names the PUBLISHED artifact, which
+is a fact about the REGISTRY, not a snapshot of this repository. The publish moved the fact out
+from under the sentence. MEASURED, after the publish, by the gate's own reader over the published
+bytes -- and by an independent reader, which agrees:
+
+    the PUBLISHED 0.6.1 artifact   107 imports, 93 from `moonbitlang/async`
+    THIS TREE'S OWN RELEASE BUILD  107 imports, 93 from `moonbitlang/async`
+    the two SETS ARE IDENTICAL      both ask for `thread_pool/make_openat_job`
+    the CONTRACT                   94 symbols -- those 93, plus `thread_pool/make_fsync_job`
+
+The one symbol the floor still carries beyond both is `thread_pool/make_fsync_job`: an OLDER
+artifact needed it and the toolchain still provides it, which is exactly what a floor is for.
+And the two builders AGREE now, where they did not before -- so the divergence the paragraph
+still described (this tree's build asking for `make_open_stat_job` against core 0.10.20) is
+HISTORY, and the paragraph has to say so.
+
+=> MEASURED, on the tree as it stood after the publish: the host-contract stage ABORTED on four
+checks, its own self-test's control went red, and the published self-scan's three cases went red
+-- and every one of them printed the SAME four lines, about the SAME sentence in the SAME two
+documents:
+
+    FAIL: README.md -- it names the published 0.6.0 artifact, and this release published 0.6.1.
+    FAIL: README.md -- it says the published artifact imports 92 symbols, and that artifact
+    imports 93.
+
+AND THE VERDICT LINE NAMED FOUR STAGES, and the fourth is `mutation gates` -- which was SKIPPED
+because an earlier stage failed. A gated stage is not a fourth symptom of the same defect, and
+the gate says so in its own words: "mutation gates SKIPPED (an earlier stage failed)". The three
+that went red are the three that read the sentence.
+
+=> => **THE PUBLISH DID NOT BREAK THE CODE. It moved a fact, and three gates read that fact.**
+
+AND THE SELF-TEST SAID IT IN A WAY WORTH READING, because a mutation that cannot land is
+reported honestly instead of being counted as a pass:
+
+    FAIL: README.md -- the mutation changed nothing, so the case proved nothing
+
+The mutation is DERIVED from the measurement (the version, the count), so it applies to a
+document that AGREES with the measurement. A document that does not agree cannot be mutated into
+the fault -- so the case proves nothing, and the case says so. That is the same doctrine 0655
+wrote down for the contract ("a fault that names a literal stops applying the moment the tree
+moves"), with the literal replaced by a MEASUREMENT: a fault derived from a measurement stops
+applying the moment the measurement moves -- and that is a fact about the DOCUMENT.
+
+AND THIS IS THE SECOND TIME, which is what makes it a rule and not an anecdote. 0649 MEASURED the
+same thing after the 0.6.0 publish, and the release commit had left the sentence on the previous
+release ON PURPOSE -- 0649's own words: "the registry freezes a version's README at the moment it
+publishes, and the import count belongs to the registry's builder toolchain rather than to this
+repository, so the number cannot be known before the bytes exist". The bytes exist now, so the
+sentence has to name them.
+
+=> => **A RELEASE COMMIT STOPS AT THE PREVIOUS RELEASE ON PURPOSE, AND THE INCREMENT AFTER THE
+PUBLISH IS THE ONE THAT MOVES THE SENTENCE.** That is not an oversight in the release commit --
+it is the ORDER. The sentence cannot be written before the bytes exist, so it is written one
+release behind, and then it is measured and rewritten.
+
+AND THE REPAIR IS A MEASUREMENT, NOT A RELAXATION. The version and the counts are read off the
+published bytes and off this tree's own release build, and the sentence is rewritten from those
+numbers; the four checks that were red are green because the DOCUMENTS now agree with the
+ARTIFACT, not because the check was loosened. The two builders' agreement is now stated as a
+measured fact, and the one symbol the floor still carries beyond both is named.
+
+=> 判决: **文档里关于「已发布产物」的那句话不是快照，是对注册表的活声明——发布那一刻它就可能过期，而门禁会在三个地方同时抓住它；自测会以「变异改不动东西」的形式如实报出来。修法是重新测量并改写，不是放松判据。**
+
+   ⇒ 而**发布 0.6.1 不只是往注册表上加了一个版本**：它让两份 README 里的**一句话**变成了假的，
+     而那句话写下来的时候是真的
+   ⇒ ⇒ 实测（发布之后，门禁自己的读者读同一份字节，另一个独立读者读出同样的数）：
+       **已发布的 0.6.1 产物**　107 个 import，其中 **93** 个来自 `moonbitlang/async`
+       **这棵树自己的 release 构建**　107 个 import，其中 **93** 个来自 `moonbitlang/async`
+       **两个集合完全相同**　都要 `thread_pool/make_openat_job`
+       **契约**　94 个符号 = 那 93 个，**外加** `thread_pool/make_fsync_job`
+   ⇒ ⇒ 而下限比两者多出来的那一个符号，正是**更老的产物**需要、而工具链现在仍然提供的那个
+     ——**下限就是为这件事存在的**
+   ⇒ ⇒ 而**两个构建器现在一致了**，以前并不一致 ⇒ ⇒ 所以段落里写的那个分歧
+     （对着 core 0.10.20 要 `make_open_stat_job`）已经是**历史**，而段落必须说成历史
+   ⇒ ⇒ **门禁在三个地方同时抓到了它**，而三个地方印的是**同样那四行**：
+     宿主契约段、它自己的自测（control 红）、以及**已发布自扫描**的三个用例
+   ⇒ ⇒ 而**自测是用一种值得读的方式说的**：
+     `FAIL: README.md -- the mutation changed nothing, so the case proved nothing`
+     ⇒ ⇒ 那条变异是**从实测值派生**的（版本号、个数），所以它只对**和实测一致的文档**成立
+     ⇒ ⇒ 而一份和实测不一致的文档**没法被变异成那个缺陷** ⇒ ⇒ 于是这一条**什么也没证明**，
+       而它**如实这么说**
+     ⇒ ⇒ 这和 0655 给契约写下的那条是同一条道理（「一条钉住字面量的缺陷，会在树一动的那一刻就失效」），
+       只不过这里钉住的是**一次测量** ⇒ ⇒ 而**钉住一次测量的缺陷，会在测量一动的那一刻失效**
+       ——而那是关于**文档**的事实
+   ⇒ ⇒ 而这是**第二次**，也正因为是第二次，它才是一条**规则**而不是一段轶事：0649 在 0.6.0 发布之后
+     **实测过同一件事**，而发布提交是**故意**把那句话停在上一版的（0649 自己的话：「注册表在发布那一刻
+     冻结一个版本的 README，而导入数属于 registry 的构建器工具链而不属于这个仓库，
+     所以那个数在字节存在之前不可能知道」）
+   ⇒ ⇒ **发布提交故意停在上一版，而发布之后的那个增量才去把它挪过来** ⇒ ⇒ 那不是疏漏，那是**顺序**
+   ⇒ ⇒ 而**修法是一次测量，不是放松判据**：版本与个数都是从**已发布的字节**和**这棵树自己的 release 构建**上
+     读出来的，那句话是拿这些数**重写**的 ⇒ ⇒ 四条红变绿，是因为**文档现在和产物一致了**，
+     而不是因为判据被放松了

@@ -2140,7 +2140,12 @@ $SSA_COST = 'files=270|unreadable=0|functions=1464|converted=5|partial=1459|decl
 # the working tree), the two published artifacts disagreeing over one input, and
 # the gate that named a culprit it had not measured. It moved no analyzer
 # behaviour and no public interface, and it moved no other pin.
-$NARRATIVE_CHAPTERS = '200'
+# 0660. AND AGAIN: 200 -> 201, with chapter 0660, which is the NARRATIVE's account of the
+# sentence the publish moved: the published-artifact sentence in the two READMEs, the
+# measurement that re-wrote it, the three stages that read it at once, and the fact that a
+# release commit stops at the previous release ON PURPOSE. It moved no analyzer behaviour and
+# no public interface, and it moved no other pin.
+$NARRATIVE_CHAPTERS = '201'
 
 # 0628. THE PIN THAT HOLDS THE LOOP'S OWN RULE LIST. The goal this repository
 # is written against is "compile the LOOP, and complete every task in
@@ -2251,7 +2256,12 @@ $NARRATIVE_CHAPTERS = '200'
 # block is passed through whole, and "whole" is asserted by its SHAPE -- and
 # the assertion is shown to go red by the release gate's own self-test, on the
 # same input, with the old filter as the control.
-$LOOP_RULES = '60'
+# 0660. AND AGAIN: 60 -> 61, with the rule this increment adds: a document sentence that
+# names the PUBLISHED artifact is a live claim about the registry, and the publish invalidates
+# it the moment it happens -- so the repair is a MEASUREMENT (read the published bytes and
+# this tree's own build, and rewrite the sentence from those numbers), and never a relaxation
+# of the check.
+$LOOP_RULES = '61'
 
 # 0631. THE PIN THAT SAYS WHICH CORE THIS TREE WAS RE-GATED AGAINST. The CI
 # workflows install the toolchain with NO version, so the runner gets the

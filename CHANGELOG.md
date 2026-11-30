@@ -5641,6 +5641,18 @@ evidence has to be evidence of what a READER gets. The pin's fields did not move
 analyzer, same corpus, same numbers. And the word "published" in the READMEs is no longer one
 commit early: the registry froze the documents with the bytes, and the bytes exist.
 
+AND THE PUBLISH MOVED A SENTENCE IN THE DOCUMENTS, and the increment after the publish is the one
+that moves it. The two READMEs said "The published 0.6.0 artifact imports **92** symbols", and that
+was true when the release commit froze them -- the registry freezes a version's documents with its
+bytes, and the import count belongs to the registry's builder toolchain rather than to this
+repository, so the number cannot be known before the bytes exist. The bytes exist now, and they
+say something else: MEASURED, the published 0.6.1 artifact imports **93** symbols from
+`moonbitlang/async`, this tree's own release build imports **93** as well -- the two sets are
+IDENTICAL -- and the contract is still **94**, the one wider symbol being
+`thread_pool/make_fsync_job`, which an older artifact needed and the toolchain still provides. The
+sentence now says 0.6.1 and 93, measured off the bytes, and the gate that read the old sentence
+red in three places at once is green on the new one.
+
 ### THE MEASUREMENT THIS RELEASE SHIPS
 
 Taken on the published corpus `riantr/LunaFlow@0.1.40` with the analyzer of this release:
