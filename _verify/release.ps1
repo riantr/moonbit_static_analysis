@@ -2151,7 +2151,13 @@ $SSA_COST = 'files=270|unreadable=0|functions=1464|converted=5|partial=1459|decl
 # scanner has and the symbol table it moves underneath the findings, and the cost measurement
 # that says a resident worker is the wrong next step. It moved no analyzer behaviour and no
 # public interface, and it moved no other pin.
-$NARRATIVE_CHAPTERS = '202'
+# 0662. AND AGAIN: 202 -> 203, with chapter 0662, which is the NARRATIVE's account of the
+# DOCUMENTS audit: the corpus sum the READMEs published BY HAND, the claim this repository
+# had already refuted and the READMEs still asserted, the CI list that described a gate
+# this tree does not use, the historical measurement published without a scope, and the
+# three habits of the two reference pages that were taken. It moved no analyzer behaviour
+# and no public interface, and it moved no other pin.
+$NARRATIVE_CHAPTERS = '203'
 
 # 0628. THE PIN THAT HOLDS THE LOOP'S OWN RULE LIST. The goal this repository
 # is written against is "compile the LOOP, and complete every task in
@@ -2274,7 +2280,14 @@ $NARRATIVE_CHAPTERS = '202'
 # eight undefined names on a file the tree scan reports as clean; and the one scope knob this
 # scanner has moves the private-name table while leaving the interface table alone. So the scope
 # that may be turned is the report's, and this tree has no report scope yet.
-$LOOP_RULES = '62'
+# 0662. AND AGAIN: 62 -> 63, with the rule this increment adds: a number that is the SUM
+# of other numbers is a DERIVED quantity and must be derived where it is derived, and a
+# statement this repository has already refuted may only appear as a REFUTED RECORD.
+# MEASURED: the seven corpus pins summed to exactly the 30,340 the READMEs published at
+# 0615 and to 30,288 today, with nothing watching the documents; and the claim that an
+# interface file never carries a parameter list is still asserted in one section of a
+# README that calls it WRONG in another section.
+$LOOP_RULES = '63'
 
 # 0631. THE PIN THAT SAYS WHICH CORE THIS TREE WAS RE-GATED AGAINST. The CI
 # workflows install the toolchain with NO version, so the runner gets the

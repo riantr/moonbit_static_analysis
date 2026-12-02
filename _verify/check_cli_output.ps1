@@ -61,6 +61,44 @@ $ErrorActionPreference = 'Continue'
 $root = if ($Root) { $Root } else { Split-Path -Parent $PSScriptRoot }
 $docPath = if ($Doc) { $Doc } else { Join-Path $root 'src\cli\SKILL.md' }
 
+# THE DOCUMENTS THAT SHOW THE CLI'S OUTPUT, AND HOW THE OUTPUT IS FOUND IN EACH.
+#
+# MEASURED 0662: A README IS A SECOND DOCUMENT THAT SHOWS THE SAME OUTPUT, AND IT
+# HAD BEEN WRONG IN THE SAME WAY. `src/cli/SKILL.md` was corrected in 0620 and this
+# gate was built to hold it there -- but the gate read ONE document, and the two
+# READMEs pasted the same sample's output and were never checked. They had been
+# saying `2:10 - error: ... [structural+type+behavior]` since 2026-10-15, while the
+# tool prints `2:10 - notice: ... [structural+type+behavior, MSA-002, low]`.
+#
+# LOOP RULE 18 ALREADY SAID IT: "a section of a shipped document that shows the
+# tool's output IS a second implementation of the tool's output". 0620 applied that
+# to the file that happened to be noticed; the rule was never applied to the two
+# READMEs, and the second implementation went on disagreeing with the first.
+#
+# SO THE GATE NOW READS ALL THREE. And the SELECTION differs per document, because
+# the rule "a bare fence is the tool's output" is true of the SKILL file and FALSE
+# of a README: a README carries bare fences that are not output at all (a package
+# layout, a taint example, a set of SSA equations), and comparing those against the
+# CLI would report mismatches on lines that never claimed to be anything the CLI
+# printed. MEASURED 0662: each README has SEVENTEEN bare blocks and exactly ONE of
+# them is the demo's output -- the one the CLI marks with its sample header.
+$OUTPUT_DOCS = @(
+  @{ Rel = 'src\cli\SKILL.md'; Mode = 'all';  Label = 'src/cli/SKILL.md' },
+  @{ Rel = 'README.md';        Mode = 'demo'; Label = 'README.md' },
+  @{ Rel = 'README.zh.md';     Mode = 'demo'; Label = 'README.zh.md' }
+)
+# `-Doc` narrows the run to ONE document, and the mode follows that document's
+# known role -- so `-Doc README.md` still selects the demo blocks, not all of them.
+if ($Doc) {
+  $mode = 'all'
+  foreach ($d in $OUTPUT_DOCS) {
+    if (($d.Rel -eq $Doc) -or ($d.Label -eq $Doc)) { $mode = $d.Mode }
+  }
+  $targets = @(@{ Rel = $Doc; Mode = $mode; Label = $Doc })
+} else {
+  $targets = @($OUTPUT_DOCS)
+}
+
 # --- the tool's own output ------------------------------------------------------
 # RUN THE DEMO CLI. The wasm the release gate builds, run by `moonrun`, which is
 # the same runner the release gate uses for every other artifact it reads.
@@ -172,7 +210,42 @@ function Get-BareBlocks {
       }
     }
   }
-  return $blocks
+  # THE COMMA. `return $blocks` UNROLLS a one-element array: a document with ONE
+  # bare block would come back as that block's LINES, and the caller would read
+  # each line as a block of its own. MEASURED 0662: with `return $blocks` the two
+  # READMEs each reported FIVE output blocks for a block that has FIVE lines --
+  # the block indices in the failure messages were line numbers, and the count of
+  # blocks was a count of lines. `return ,$blocks` hands the array over intact,
+  # whether it holds one block or seventeen.
+  return ,$blocks
+}
+
+# THE OUTPUT BLOCKS OF A DOCUMENT -- WHICH ARE NOT THE SAME SET IN EVERY DOCUMENT.
+#
+# THE SKILL FILE IS ALL OUTPUT: its bare fences are the tool's output, and the rule
+# above says so.
+#
+# A README IS NOT. A README carries bare fences that are NOT the tool's output --
+# a package layout, a taint example, a set of SSA equations -- and comparing those
+# against the CLI's output would report mismatches on lines that never claimed to
+# be anything the CLI printed. MEASURED 0662: each README has SEVENTEEN bare
+# blocks and exactly ONE of them is the demo's output.
+#
+# SO THE READMEs ARE SELECTED BY THE MARKER THE CLI ITSELF PRINTS: a demo output
+# block starts with the sample header `=== <file> ===`, which the CLI prints once
+# per sample. A block that starts that way IS the tool's output, and every line of
+# it has to be a line the tool prints.
+function Get-OutputBlocks {
+  param([string]$Text, [string]$Mode)
+  $blocks = Get-BareBlocks $Text
+  if ($Mode -eq 'all') { return $blocks }
+  $sel = @()
+  foreach ($b in $blocks) {
+    if ($b.Count -gt 0 -and $b[0] -match '^=== .+ ===$') { $sel += ,$b }
+  }
+  # THE SAME COMMA, for the same reason: a README has ONE demo block, and
+  # `return $sel` would unroll it into its five lines.
+  return ,$sel
 }
 
 # THE COMPARISON. `-cnotcontains` and not `-notcontains`: PowerShell's string
@@ -180,8 +253,8 @@ function Get-BareBlocks {
 # against the document's bytes. A case-insensitive match would pass a document
 # that says `msa-002` where the tool says `MSA-002`.
 function Get-MismatchedLines {
-  param([string]$DocText, [string[]]$ToolLines)
-  $blocks = Get-BareBlocks $DocText
+  param([string]$DocText, [string[]]$ToolLines, [string]$Mode = 'all')
+  $blocks = Get-OutputBlocks $DocText $Mode
   $bad = @()
   $bi = 0
   $checked = 0
@@ -209,6 +282,7 @@ if ($SelfTest) {
   Write-Output 'check the shipped CLI example -- SELF TEST'
   $bad = 0
   $checked = 0
+  $expected = 0
 
   $toolOut = Get-CliOutput $root
   if ($null -eq $toolOut) {
@@ -218,99 +292,109 @@ if ($SelfTest) {
   }
   $toolLines = @(($toolOut -split "`r?`n") | ForEach-Object { $_.TrimEnd() })
 
-  if (-not (Test-Path -LiteralPath $docPath)) {
-    Write-Output ('  FAIL: the shipped document ' + $docPath + ' does not exist.')
-    Write-Output 'SELFTEST FAILED: 1 of 2 checks did not hold.'
-    exit 1
-  }
-  $orig = [System.IO.File]::ReadAllText($docPath, [Text.Encoding]::UTF8)
+  # EVERY DOCUMENT IS CHECKED TWICE: once as it stands, and once with an injected
+  # defect. MEASURED 0662: the defect was in the READMEs, and the reason it lived
+  # there is that ONE document was checked -- so a self-test that could only ever
+  # prove the one document can catch it would have been able to hide exactly this.
+  foreach ($d in $targets) {
+    $expected += 2
+    $docPath2 = Join-Path $root $d.Rel
 
-  $dir = Join-Path $env:TEMP ('cliout_' + [Guid]::NewGuid().ToString('N').Substring(0, 8))
-  New-Item -ItemType Directory -Force -Path $dir | Out-Null
-  $copy = Join-Path $dir 'SKILL.md'
-  $enc = New-Object System.Text.UTF8Encoding($false)
-
-  Write-Output ''
-  Write-Output '--- the control: the shipped document as it stands ---'
-  $ctl = Get-MismatchedLines $orig $toolLines
-  $checked++
-  if (($ctl.Bad.Count -eq 0) -and ($ctl.Checked -gt 0)) {
-    Write-Output ('  OK: the control passes (' + $ctl.Checked + ' line(s) of output checked against the tool).')
-  } else {
-    Write-Output ('  FAIL: the control does NOT pass: ' + $ctl.Bad.Count + ' line(s) do not match, ' + $ctl.Checked + ' checked.')
-    foreach ($m in $ctl.Bad) { Write-Output ('        block ' + $m.Block + ': ' + (Get-SafeText $m.Line)) }
-    $bad++
-  }
-
-  Write-Output ''
-  Write-Output '--- the defect: the document drifts from the tool ---'
-  # THE MUTATION. Take a line the document shows AND the tool prints, and change
-  # its severity word -- which is the shape of the real defect -- so the copy
-  # says something the tool does not print.
-  $mutated = $orig
-  $target = ''
-  foreach ($blk in (Get-BareBlocks $orig)) {
-    foreach ($ln in $blk) {
-      $t = $ln.TrimEnd()
-      if ($t.Trim() -eq '') { continue }
-      if ($toolLines -ccontains $t) { $target = $t; break }
-    }
-    if ($target -ne '') { break }
-  }
-  if ($target -eq '') {
-    Write-Output '  FAIL: no line of the document is also a line of the tool, so the defect could not be injected.'
-    $bad++
-  } else {
-    $variant = $target
-    if ($variant.Contains('notice:')) { $variant = $variant.Replace('notice:', 'error:') }
-    elseif ($variant.Contains('error:')) { $variant = $variant.Replace('error:', 'warning:') }
-    elseif ($variant.Contains('warning:')) { $variant = $variant.Replace('warning:', 'notice:') }
-    else { $variant = $variant + ' (mutated)' }
-    $mutated = $orig.Replace($target, $variant)
-    [System.IO.File]::WriteAllText($copy, $mutated, $enc)
-    $def = Get-MismatchedLines $mutated $toolLines
-    $checked++
-    # THE MESSAGE IS COMPARED AS A LITERAL. `-like` reads `[` and `]` as a
-    # character class, and a comparison that throws skips the check and prints
-    # SELFTEST OK having checked nothing.
-    $caught = $false
-    try {
-      $caught = ($def.Bad.Count -gt 0) -and ($def.Bad[0].Line -ceq $variant)
-    } catch {
-      Write-Output ('  FAIL: the check itself threw: ' + $_.Exception.Message)
-      $caught = $false
-    }
-    if ($caught) {
-      Write-Output ('  OK: the gate caught it and named the line: ' + (Get-SafeText $variant))
-    } else {
-      Write-Output ('  FAIL: the gate did NOT catch it (' + $def.Bad.Count + ' line(s) mismatched).')
-      foreach ($m in $def.Bad) { Write-Output ('        block ' + $m.Block + ': ' + (Get-SafeText $m.Line)) }
+    Write-Output ''
+    Write-Output ('--- the control: ' + $d.Label + ' as it stands ---')
+    if (-not (Test-Path -LiteralPath $docPath2)) {
+      Write-Output ('  FAIL: the document ' + $d.Rel + ' does not exist.')
       $bad++
+      $checked++
+      continue
+    }
+    $orig = [System.IO.File]::ReadAllText($docPath2, [Text.Encoding]::UTF8)
+
+    $ctl = Get-MismatchedLines $orig $toolLines $d.Mode
+    $checked++
+    if (($ctl.Bad.Count -eq 0) -and ($ctl.Checked -gt 0)) {
+      Write-Output ('  OK: the control passes (' + $ctl.Checked + ' line(s) of output checked against the tool).')
+    } else {
+      Write-Output ('  FAIL: the control does NOT pass: ' + $ctl.Bad.Count + ' line(s) do not match, ' + $ctl.Checked + ' checked.')
+      foreach ($m in $ctl.Bad) { Write-Output ('        block ' + $m.Block + ': ' + (Get-SafeText $m.Line)) }
+      $bad++
+    }
+
+    Write-Output ''
+    Write-Output ('--- the defect: ' + $d.Label + ' drifts from the tool ---')
+    # THE MUTATION. Take a line the document shows AND the tool prints, and change
+    # its severity word -- which is the shape of the real defect -- so the copy
+    # says something the tool does not print. A line that CARRIES a severity word is
+    # preferred, because the defect that was found in the READMEs was exactly that.
+    $common = @()
+    foreach ($blk in (Get-OutputBlocks $orig $d.Mode)) {
+      foreach ($ln in $blk) {
+        $t = $ln.TrimEnd()
+        if ($t.Trim() -eq '') { continue }
+        if ($toolLines -ccontains $t) { $common += $t }
+      }
+    }
+    $target = ''
+    foreach ($t in $common) {
+      if ($t -match '(error|notice|warning):') { $target = $t; break }
+    }
+    if ($target -eq '' -and $common.Count -gt 0) { $target = $common[0] }
+    if ($target -eq '') {
+      Write-Output '  FAIL: no line of the document is also a line of the tool, so the defect could not be injected.'
+      $bad++
+      $checked++
+    } else {
+      $variant = $target
+      if ($variant.Contains('notice:')) { $variant = $variant.Replace('notice:', 'error:') }
+      elseif ($variant.Contains('error:')) { $variant = $variant.Replace('error:', 'warning:') }
+      elseif ($variant.Contains('warning:')) { $variant = $variant.Replace('warning:', 'notice:') }
+      else { $variant = $variant + ' (mutated)' }
+      $mutated = $orig.Replace($target, $variant)
+      $dir = Join-Path $env:TEMP ('cliout_' + [Guid]::NewGuid().ToString('N').Substring(0, 8))
+      New-Item -ItemType Directory -Force -Path $dir | Out-Null
+      $copy = Join-Path $dir ([System.IO.Path]::GetFileName($d.Rel))
+      $enc = New-Object System.Text.UTF8Encoding($false)
+      [System.IO.File]::WriteAllText($copy, $mutated, $enc)
+      $def = Get-MismatchedLines $mutated $toolLines $d.Mode
+      $checked++
+      # THE MESSAGE IS COMPARED AS A LITERAL. `-like` reads `[` and `]` as a
+      # character class, and a comparison that throws skips the check and prints
+      # SELFTEST OK having checked nothing.
+      $caught = $false
+      try {
+        $caught = ($def.Bad.Count -gt 0) -and ($def.Bad[0].Line -ceq $variant)
+      } catch {
+        Write-Output ('  FAIL: the check itself threw: ' + $_.Exception.Message)
+        $caught = $false
+      }
+      if ($caught) {
+        Write-Output ('  OK: the gate caught it and named the line: ' + (Get-SafeText $variant))
+      } else {
+        Write-Output ('  FAIL: the gate did NOT catch it (' + $def.Bad.Count + ' line(s) mismatched).')
+        foreach ($m in $def.Bad) { Write-Output ('        block ' + $m.Block + ': ' + (Get-SafeText $m.Line)) }
+        $bad++
+      }
     }
   }
 
   # AND EVERY CHECK RAN. A self-test that silently skipped one of its own checks
   # is the same green light that measured nothing.
-  if ($checked -ne 2) {
-    Write-Output ('  FAIL: ' + $checked + ' of 2 checks ran.')
+  if ($checked -ne $expected) {
+    Write-Output ('  FAIL: ' + $checked + ' of ' + $expected + ' checks ran.')
     $bad++
   }
 
   Write-Output ''
   if ($bad -eq 0) {
-    Write-Output 'SELFTEST OK: the control passed, and a shipped document whose example is not what the tool prints was caught.'
+    Write-Output ('SELFTEST OK: the control passed, and a shipped document whose example is not what the tool prints was caught, in ' + $targets.Count + ' document(s).')
     exit 0
   }
-  Write-Output ('SELFTEST FAILED: ' + $bad + ' of 2 checks did not hold.')
+  Write-Output ('SELFTEST FAILED: ' + $bad + ' of ' + $expected + ' checks did not hold.')
   exit 1
 }
 
 # --- the live check --------------------------------------------------------------
 Write-Output '=== the shipped CLI example: every line of it is a line the CLI prints ==='
-if (-not (Test-Path -LiteralPath $docPath)) {
-  Write-Output ('  FAIL: the shipped document ' + $docPath + ' does not exist.')
-  exit 1
-}
 $toolOut = Get-CliOutput $root
 if ($null -eq $toolOut) {
   Write-Output '  FAIL: the demo CLI could not be run, so the shipped example cannot be checked.'
@@ -318,20 +402,37 @@ if ($null -eq $toolOut) {
   exit 1
 }
 $toolLines = @(($toolOut -split "`r?`n") | ForEach-Object { $_.TrimEnd() })
-$docText = [System.IO.File]::ReadAllText($docPath, [Text.Encoding]::UTF8)
-$res = Get-MismatchedLines $docText $toolLines
-Write-Output ('  the CLI printed ' + $toolLines.Count + ' line(s); the document has ' + $res.Blocks + ' output block(s).')
-if ($res.Checked -eq 0) {
-  Write-Output '  FAIL: the document has no output block, so this gate checked nothing.'
-  exit 1
-}
 $bad = 0
-foreach ($m in $res.Bad) {
-  Write-Output ('  FAIL: block ' + $m.Block + ' shows a line the CLI does not print: ' + (Get-SafeText $m.Line))
-  $bad++
+foreach ($d in $targets) {
+  $docPath2 = Join-Path $root $d.Rel
+  if (-not (Test-Path -LiteralPath $docPath2)) {
+    Write-Output ('  FAIL: the shipped document ' + $d.Rel + ' does not exist.')
+    $bad++
+    continue
+  }
+  $docText = [System.IO.File]::ReadAllText($docPath2, [Text.Encoding]::UTF8)
+  $res = Get-MismatchedLines $docText $toolLines $d.Mode
+  Write-Output ('  ' + $d.Label + ': the CLI printed ' + $toolLines.Count + ' line(s); the document has ' + $res.Blocks + ' output block(s).')
+  if ($res.Checked -eq 0) {
+    # A DOCUMENT THAT SHOWS NO OUTPUT IS A DOCUMENT THIS GATE CHECKED NOTHING IN,
+    # and a check that measured nothing is not a green light. For a README this is
+    # also the way the gate would go BLIND: delete the `=== <file> ===` marker and
+    # the block stops being selected -- so the marker going missing has to be a
+    # failure, not a silence.
+    Write-Output ('  FAIL: ' + $d.Label + ' has no output block, so this gate checked nothing in it.')
+    $bad++
+    continue
+  }
+  foreach ($m in $res.Bad) {
+    Write-Output ('  FAIL: ' + $d.Label + ' block ' + $m.Block + ' shows a line the CLI does not print: ' + (Get-SafeText $m.Line))
+    $bad++
+  }
+  if ($res.Bad.Count -eq 0) {
+    Write-Output ('  OK: every one of the ' + $res.Checked + ' line(s) ' + $d.Label + ' shows as output is a line the CLI prints.')
+  }
 }
 if ($bad -eq 0) {
-  Write-Output ('  OK: every one of the ' + $res.Checked + ' line(s) the document shows as output is a line the CLI prints.')
+  Write-Output ('  OK: every shipped document that shows the CLI output shows it the way the CLI prints it.')
   exit 0
 }
 Write-Output ('  ' + $bad + ' line(s) of the shipped example are not what the CLI prints.')

@@ -30,6 +30,7 @@ mismatch in the same probe). Reproduce it with
 ## Contents
 
 - [Features](#features)
+- [Capability and boundaries](#capability-and-boundaries)
 - [Installation](#installation)
 - [Quick start](#quick-start)
 - [Use 1: program-code revision](#use-1-program-code-revision)
@@ -74,6 +75,30 @@ mismatch in the same probe). Reproduce it with
   announced on **stderr**, so every capture of the report stays byte-for-byte what it was.
 - ⚠️ **`--per-function`** — a second entry point for the behavioral lens. Read
   [Coverage and limits](#coverage-and-limits) before using its numbers.
+
+## Capability and boundaries
+
+The short version. The long version — what the frontend reads past, what a finding is
+worth, and where each boundary comes from — is in
+[Coverage and limits](#coverage-and-limits); this table is the one a reader can scan
+before installing anything.
+
+| capability | in scope today | out of scope today |
+|---|---|---|
+| Structural inspection | binding tables over `.mbt` — assignment-as-binding, unused / undefined / param-reassigned, constant-folding | a `test` body, an `if` in expression position, a lambda, and the declaration forms `struct` / `enum` / `type` / `const` are **read past, not analysed** — each one is reported as a `notice:`, never as a defect |
+| Type inspection | annotations as contracts, inference, argument / assignment / condition checks | a call whose callee's signature was **never read** is not checked — it is counted as `unchecked`, and that count is not a finding count |
+| Behaviour inspection | abstract interpretation over a lattice, signature-dispatched, virtual stacks | an approximation of the program's control flow — and the `--per-function` view is **not yet sound**, which is why it is opt-in |
+| Cross-file symbols | `--extern-iface-dir` indexes `.mbti` declarations, **including their parameter lists** | a `#doc(hidden)` API appears in no `.mbti`, so it cannot be indexed from the dependency's **source** |
+| File kinds | `.mbt` / `.mbtx` / `.mbti` / `.mbt.md` / `.mbtp` | `moon.mod` / `moon.pkg` are **recorded only** — configuration is not code |
+| State-machine audit | `src/statecheck` over plain-data machine tables | one direction only: the audited subject calls this module. The analyzer never calls the audited subject |
+| Taint analysis | `--taint-source` / `--taint-sink`; the deck's four rules plus one seed | a value **derived** from a tainted datum does not carry the taint — the deck's own rule table has no rule for it, and the rule that would close it is **named and not made** |
+| Formal verification | `src/core` is a `moon prove` subject: 19 lemmas | **`moon prove src/core` does not run green today** — the toolchain emits two type declarations *after* their first use, and that is its bug to fix |
+| Output | the text report on stdout, `--mmd` for the diagram, `--out` for the file | the CLI **cannot exit non-zero** — a caller must read the output, not the exit code |
+
+Every row names **what** is out of scope, and where the cause is known it is named too:
+the proof failure is the toolchain's emission order, the `test`-body blind spot is this
+tool's parser skipping a body it has no AST for, and the `unchecked` calls are calls whose
+callee's signature was never read. A boundary without a named cause is an excuse.
 
 ## Installation
 
@@ -247,15 +272,18 @@ tables:
 
 ```
 === undefined.mbt ===
-2:10 - error: undefined variable 'missing' (UndefinedName) [structural+type+behavior]
+2:10 - notice: undefined variable 'missing' (UndefinedName) [structural+type+behavior, MSA-002, low]
   in main() at undefined.mbt:4
   in g at undefined.mbt:1
 Summary: 1 finding(s) (before merge: structural 1, type 2, behavior 1)
 ```
 
-One defect seen by all three inspections → **one** report whose tag is the union. Dead
-branches are pruned twice (structural `const_eval` + the behavioral `ABool` lattice value),
-and a call to a nonexistent `typo_fn` produces zero findings.
+One finding seen by all three inspections → **one** report whose tag is the union — and the
+severity word in that line is the analyzer's own judgement, not a claim about the code: a
+`low` finding is rendered `notice:`, not `error:` (see [Confidence, ids, profiles and
+`nosec`](#confidence-ids-profiles-and-nosec)). Dead branches are pruned twice (structural
+`const_eval` + the behavioral `ABool` lattice value), and a call to a nonexistent `typo_fn`
+produces zero findings.
 
 ## Use 2: static state revision
 
@@ -429,6 +457,7 @@ moonx riantr/moonbit_static_analysis@latest <target> [flags]
 | `--taint-source <fn>` | a **SOURCE**: a function whose **result** is tainted data. Repeatable. The security analysis has to know which functions produce untrusted data, and that is a fact about the analysed project — nothing a toolchain can know — so you name them. |
 | `--taint-sink <fn>:<idx>` | a **SINK**: a function and the index of its **sensitive** argument, counted from zero. Repeatable. `--taint-sink log:0` is the deck's own `<log(String), 0>`. A sink that does not parse is an `ERROR` and the scan does not run: a sink whose index was silently dropped would scan the program and report nothing, which looks exactly like a clean program. |
 | `--ssa-cost` | Measure what **static single assignment** would cost on the target tree and print one `SSA-COST` line: the variables the programs define, the versions SSA would give them, the phi-functions, and the copies their removal would need. It is a **query** and not a scan — it prints the line and stops, and no finding is reported. The claim it measures is the lecture's own — the *Intermediate Representation* lecture (`2_IR.pdf`, Nanjing University, Fall 2026), p.37: *"SSA may introduce too many variables and phi-functions"* — a claim with no number in it. The line carries its **coverage** beside the numbers, because a number without its coverage is half a number. |
+
 `--mmd` requires its path and `--mmd-auto` is a separate flag, on purpose: an optional
 value is ambiguous, because in `<target> --mmd <path>` the bare word after `--mmd` could
 equally be a second, unexpected target, and there is no way to tell the two apart. `--out`
@@ -481,7 +510,7 @@ SUMMARY	files=107	parsed=32	actionable=56	notices=212	unreliable=15759	withheld=
   in one `NOTICES` table at the end of the scan:
 
 ```
-NOTICES	TOTAL	notices=14081	printed=1774	aggregated=12307	1774 of them are printed per line: the ones that can hide a finding, and the low-confidence ones, which name a place. The other 12403 are counted by shape below
+NOTICES	TOTAL	notices=14081	printed=1774	aggregated=12307	1774 of them are printed per line: the ones that can hide a finding, and the low-confidence ones, which name a place. The other 12307 are counted by shape below
 NOTICES	count=8390	test declaration is outside the analyzed subset; its body was not analyzed
 ```
 
@@ -654,15 +683,27 @@ down to silence — so the two halves are not symmetric today, and the asymmetry
 rather than left for a reader to discover.
 
 **AND THE CALLS THE ANALYZER COULD NOT CHECK ARE DISCLOSED.** The type lens checks a
-call's arity and argument types only when it has read the callee's signature; a `.mbti`
-gives a name and never a parameter list, a method's signature is not in the source at all,
-and a `..` chain link is a method call wearing different syntax. Until 0.4.37 the tool
+call's arity and argument types only when it has read the callee's signature; a method's
+signature is not in the source at all, a `..` chain link is a method call wearing
+different syntax, and a cross-file value whose signature was never read stays unchecked.
+Until 0.4.37 the tool
 said nothing about any of them, so *I could not check this* and *there is nothing to
 report* were the same output — and a file with no findings and four hundred unchecked
 calls printed exactly like a clean file. Now the count is on the file's own verdict line
 (`unchecked=N`) and on the `SUMMARY`, where it is deliberately **not** part of the sum.
-Measured on the seven pinned corpora: **30,340** unchecked calls, against **31** actionable
-findings.
+Measured on the seven pinned corpora: **30,288** unchecked calls, against **31** actionable
+findings — and that first number is the seven corpora pins' own sum, which is why the
+release gate derives it from those pins rather than reading it from here.
+
+**AND THE THIRD REASON THIS PARAGRAPH USED TO GIVE WAS WRONG, and the correction is
+here rather than left for a reader to find.** It said that an interface file carries a
+name and never a parameter list — and that sentence was a fact in the source once. It is
+**false**: the interface file **does** carry the parameter list, `src/core/iface_sig.mbt`
+reads it, and the cross-file calls it makes checkable are counted — **2,930** of them over
+the eight trees, **2,269** of them with a declared arity that agrees with the call (see
+[the cross-file signatures](#and-the-cross-file-signatures-it-used-to-throw-away-are-read-now)).
+A sentence that has been refuted is not left standing next to the measurement that
+refutes it.
 
 **AND THE REMAINDER IS SPLIT BY REASON, BECAUSE THE TWO REASONS THE LINE NAMED ARE NOT THE
 ONES THAT DOMINATE.** `METRICS calls` reports `sites`, `checked` and `not-verified`, and for
@@ -737,8 +778,8 @@ rendered **`notice:`**, a label of its own rather than a borrowed `error:`. Meas
 project's own source (288 files), with the per-file printing cap lifted so the count is the
 whole finding set:
 
-| notice | n | | notice | n | | 
-|---|---:|---|---|---:|---|
+| notice | n | | notice | n |
+|---|---:|---|---|---:|
 | `test` declaration | 1854 | | `const` declaration | 7 |
 | `if` expression | 102 | | `short lambda` | 8 |
 | `struct` declaration | 121 | | `type` declaration | 7 |
@@ -1405,10 +1446,18 @@ report nothing are pinned by tests.
 none of them is a rule for a derived value. The taint analysis is the pointer analysis plus a seed,
 so it answers exactly what those four rules answer.
 
-**THE SHAPE IS NOT RARE.** MEASURED over the seven pinned corpora: **827** sites carry a call's result
-into a string — **314** concatenations and **513** interpolations. That is a **syntactic** count and
+**THE SHAPE IS NOT RARE.** MEASURED at 0588 over the seven pinned corpora **as they stood
+then**: **827** sites carry a call's result into a string — **314** concatenations and **513**
+interpolations. That is a **syntactic** count and
 not a flow count: most of those sites are benign (a log line is not an injection), and what the count
 says is that the boundary is not theoretical.
+
+**AND THAT FIGURE IS A RECORD, not a number about today's trees, and it says so.** Six of
+the seven corpora are still the same trees; `moonbitlang/core` has been re-pinned twice since,
+and the rule 0588 counted with was not written down — so the figure cannot be re-derived from
+the tree it was measured on, and a reader should not read it as today's. What **is** current is
+the shape, and the shape is pinned: the three rows above are pinned by
+`src/pipeline/taintdeck_test.mbt`.
 
 **AND THE ONE RULE THAT WOULD CLOSE IT IS NAMED, because a boundary with a named cause is a decision
 and a boundary without one is an excuse.** It is *"a value derived from a tainted datum carries the
@@ -2103,13 +2152,53 @@ moon run src/cli                     # program demo + file-kind demo + sample ma
 
 `--deny-warn` is deliberate: without it nothing enforces the "0 warnings" claim — a warning
 regression passes CI silently. CI (`.github/workflows/gate.yml`) runs `moon update`,
-`moon check --deny-warn`, `moon fmt --check`, `moon test --target js --deny-warn` and
-`moon build --target wasm`.
+`moon check --deny-warn`, `moon fmt --check`, `moon test --target js --deny-warn`,
+`moon test --target wasm --deny-warn`, `moon build --target wasm`, and the **scan
+record** gate (`_verify/check_lunaflow_scan.ps1 -Live`), which re-measures the row this
+README opens with against the registry on every push. The wasm test run is the half that
+covers the renderer and the scanner, so a list that names only the js run describes a
+gate this repository does not use.
 
 The per-target test counts differ on purpose: `src/sa` and `src/jsoncli` declare
 `supported_targets = "+wasm+native"`, so the js and wasm-gc runs SKIP those two packages
 rather than failing them. A test count that claims one number for every target is therefore
 wrong, and the wasm number is the only one that covers the renderer and the scanner.
+
+### What these commands do not prove
+
+A green result here is a fact about **this tree**, on **this toolchain**, and about nothing
+else. It does not prove that:
+
+- **the analyzer is sound or complete** — it is neither, and
+  [Coverage and limits](#coverage-and-limits) says which side of that line it is on and
+  what it promises instead (a finding the analyzer does not stand behind is rendered a
+  notice);
+- **the tool finds the defects in your code** — the frontend reads a **subset** of
+  MoonBit, and what it could not read is reported `PARTIAL` rather than silently;
+- **the tool is fast enough** for your repository — no performance claim is made here, and
+  none has been measured on a production-sized tree;
+- **the published artifact behaves exactly like this tree's build** — the published bytes
+  are held to the same host contract (`_verify/check_host_requirements.ps1`), but the
+  artifact is compiled **server-side** by the registry, so it is the *contract*, not this
+  build, that holds the line;
+- **a scan reproduces exactly** later — it is *comparable*, not identical, and the
+  toolchain version is in the filename precisely because a different toolchain can read
+  the same tree differently.
+
+What the commands **do** prove is on the list above: the suite is green, the counts in
+this file are the counts the suite produced, and the release gate holds this document to
+those measurements rather than to a copy of them.
+
+### The demo's expected output
+
+`moon run src/cli` runs six embedded samples through the three inspections, then the
+file-kind demos, then the sample machine audit. The **complete** run is not pasted here:
+the shipped document that carries it is [`src/cli/SKILL.md`](src/cli/SKILL.md), and
+`_verify/check_cli_output.ps1` checks every line of it against what the CLI actually
+prints — so it cannot drift without turning the gate red. This file shows one sample's
+excerpt above, under *Use 1*, and that gate now checks the excerpt as well: a copy
+pasted into this README is a second place for the same fact, and it was the place
+nothing checked — which is how it came to say `error:` where the tool says `notice:`.
 
 ### The one release entry point
 
@@ -2125,8 +2214,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File _verify\release.ps1
 contract of the artifact — the symbols a user's toolchain has to supply, checked against the
 published bytes as well as the local build**; the grammar probe's own verdicts; the own-source
 self-scan; **this README's own links, anchors,
-versions and counts**; **and every line the shipped CLI skill file shows as the
-CLI's output is a line the CLI actually prints**; **and the shipped documents agree with the toolchain about the command they tell the reader to use**; **the mutation-gate roster and a self-test that shows it can go
+versions and counts**; **and every line that the shipped CLI skill file and the
+two READMEs show as the CLI's output is a line the CLI actually prints**; **and the shipped documents agree with the toolchain about the command they tell the reader to use**; **the mutation-gate roster and a self-test that shows it can go
 red**; **what the registry will actually receive, and a check that the junk stays out of
 it**; **the notice labels, and a check that a scope limit is not an error**; **the frame
 audit, and a check that a region silences only the bindings it could have read**; the
@@ -2307,7 +2396,9 @@ guard**, and this is where that is shown.
 which enables MoonBit 2026's experimental formal verification, and
 `src/core/core_proof.mbtp` is the logic side — predicates + **19 lemmas**. The 19
 lemmas were measured **21/21 goals VALID** (unsat) on 2026-10-03, each machine-checked
-with cvc5.
+with cvc5 — **on the toolchain of that date**, which is a measurement and not a property
+of the lemmas: on the toolchain of 2026-11-20 the same 21 goals come back **20 `unsat`
+and one `unknown (incomplete)`**, and the experiment below is what says why.
 
 > **The command does not run green today, and the reason is measured.**
 > `moon prove src/core` fails with `unbound type symbol 'array'` — **not** `'map'`. The
@@ -2365,7 +2456,7 @@ something was. All three numbers are **computed** by the README gate from the ga
 sources themselves — a published count that no gate checks is a count that goes missing
 quietly.
 
-Four of those 88 gates had been **red since 0570 and 0571** — not failing, but *not running*.
+Four of those 89 gates had been **red since 0570 and 0571** — not failing, but *not running*.
 Each mutation gate anchors on the exact text of a source site; 0570 taught the walker to
 walk a `catch`/`noraise` arm's guard and 0571 added two families to the id map, and both
 moved those sites without moving the anchors, so their pre-flight aborted with

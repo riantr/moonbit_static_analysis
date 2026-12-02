@@ -28060,3 +28060,330 @@ cannot see the tree, and the evidence is that the same file in tree mode reports
        因为那要动两份 README，而**发布会把一个版本的文档和字节一起冻结**
      ⇒ ⇒ 而那 8 条 `UndefinedName` 是**一棵树里一个文件**的：结论是「**桥看不见树**」，
        而证据是「**同一个文件在树模式下这 8 条一条都没有**」
+
+## 0662: THE DOCUMENTS PUBLISHED A NUMBER THAT HAD MOVED, A CLAIM THAT HAD BEEN REFUTED, AND A CI LIST THAT DESCRIBED A GATE THIS TREE DOES NOT USE
+
+THE READMEs WERE AUDITED, LINE BY LINE, AGAINST THE TWO MOONCAKES PAGES THIS REPOSITORY IS
+MEASURED NEXT TO -- `capnp@0.1.0` and `discord@0.10.0` -- AND WHAT THAT AUDIT FOUND WAS TWELVE
+DEFECTS, ALL OF THE SAME SHAPE: A STATEMENT IN A SHIPPED DOCUMENT THAT HAD STOPPED BEING TRUE,
+AND NOTHING IN THE GATE LOOKED AT IT. NO ANALYZER BEHAVIOUR CHANGED IN THIS INCREMENT. What it
+did was READ the documents, MEASURE every number they publish against the thing that produced
+it, and REWRITE the ones that had moved.
+
+THE TWO REFERENCE PAGES ARE SHORT, SCANNABLE, AND HONEST ABOUT THEIR LIMITS, and three habits
+of theirs were adopted here rather than admired from a distance: a CAPABILITY TABLE with the
+out-of-scope rows written down, a VERIFICATION SECTION that says what the commands do NOT
+prove, and an EXPECTED OUTPUT for the runnable example. The two pages also share a discipline
+this repository already had: EVERY NUMBER IN THEM IS EITHER MEASURED OR SAYS WHEN IT WAS
+MEASURED. That is the discipline the twelve defects broke.
+
+### 1. THE SUM THE DOCUMENTS PUBLISHED HAD MOVED, AND NOTHING WAS WATCHING IT
+
+THE NUMBER: the READMEs published "**30,340** unchecked calls, against **31** actionable
+findings" over the seven pinned corpora. BOTH numbers are SUMS of the corpus pins. Measured,
+the sum of the pins' own `unchecked=` at commit `0e42cb5` (0615) is EXACTLY 30,340 -- so the
+published number was TRUE when it was written -- and the sum at HEAD is
+
+    30,288
+
+because `moonbit_core` moved: 1766 files -> 1758 files, 1705 parsed -> 1696 parsed, and
+`unchecked` 14,773 -> 14,723. The other six corpora did not move.
+
+⇒ ⇒ 而**没有任何门禁红**：语料那一步把 pin 和一次**活扫描**对比，它**不看** README
+⇒ ⇒ 所以那个数**红不了**——它不是被 pin 出来的，它是被**抄**出来的
+⇒ ⇒ 而**手抄的和式是最糟的一种数**：它不会错在一个数上，它错在**几个数一起动**的时候
+⇒ ⇒ ⇒ ⇒ 实测（同一个仓库，同一份 `$PINNED`）：
+  0615 的七个 `unchecked=` 相加 = **30,340**；HEAD 的七个相加 = **30,288**；
+  而两份 README 一直写的是 **30,340**
+
+THE REPAIR IS NOT "CHANGE 30,340 TO 30,288". That would make this release right and leave the
+next one wrong. The repair is that the SUM IS NOW DERIVED, the way the census total and the
+positive control's file count already were: `_verify/check_readme_links.ps1` reads `$PINNED`
+out of `release.ps1`, adds up the seven `unchecked=` and the seven `actionable=`, and asks the
+two READMEs whether they say what the pins say. The judgement is the one this repository
+already wrote down at 0502 --
+
+    => 判据: A NUMBER WRITTEN DOWN TWICE IS A NUMBER THAT WILL DISAGREE WITH ITSELF.
+
+and it is now applied to the two numbers that were left as the only hand-written sums in the
+documents.
+
+### 2. A CLAIM THAT THIS REPOSITORY ITSELF HAD REFUTED WAS STILL ASSERTED AS TRUE
+
+THE CLAIM: the READMEs said, as a present-tense fact about the tool, that an interface file
+"gives a name and never a parameter list". That sentence was REFUTED and FIXED: the interface
+file DOES carry the parameter list, `src/core/iface_sig.mbt` reads it, and the cross-file calls
+it makes checkable are counted -- 2,930 over the eight trees, 2,269 with a declared arity that
+agrees with the call.
+
+⇒ ⇒ 而**这份 README 的另一节就写着那句话是错的**："THE SENTENCE THAT DROPPED IT WAS WRONG"
+⇒ ⇒ 也就是说：**同一份文件里，一处说它对，一处说它错**
+⇒ ⇒ 而**没有门禁红**，因为 `CHANGELOG.md` 的 0.4.37 那一节**必须**留着那句话
+  （那是当时的记录，而**改写历史不是纠正，是伪造**）
+⇒ ⇒ ⇒ ⇒ 所以**判据**是：**断言形式**在两份 README 里被**禁掉**，而**纠正**成为**必须出现**的东西
+⇒ ⇒ 于是被禁的是那句**现在的口吻**，而不是那句**被引用出来挨骂的话** --—
+  `a `.mbti` gives a name and never a parameter list` 与它的中文孪生体
+⇒ ⇒ 而**必须出现**的是纠正本身：`interface file **does** carry the parameter list`
+  与 `接口文件**确实**带着参数表`
+
+### 3. THE CI LIST DESCRIBED A GATE THIS TREE DOES NOT USE
+
+THE CLAIM: the READMEs said CI (`.github/workflows/gate.yml`) runs "`moon update`,
+`moon check --deny-warn`, `moon fmt --check`, `moon test --target js --deny-warn` and
+`moon build --target wasm`". The workflow runs MORE, and the extra one is the one that
+matters: `moon test --target wasm --deny-warn` -- the OTHER HALF of the suite.
+
+⇒ ⇒ 而**workflow 文件自己就写着这件事**，在它自己的注释里：
+  "THE WASM RUN IS NOT A SECOND COPY OF THE JS ONE, IT IS THE OTHER HALF OF THE SUITE"
+  以及修好之前的那句 —— "the renderer, the scanner, the mermaid drawing and the provenance
+  were NOT RUN BY THIS GATE AT ALL"
+⇒ ⇒ ⇒ ⇒ 而**清单和被清单的东西不一致**，就是**一个过期的清单**
+⇒ ⇒ 而**过期的清单不会自己出声**：它读起来完全像一份真的清单
+
+### 4. A HISTORICAL MEASUREMENT WAS PUBLISHED AS A PRESENT-TENSE FACT
+
+THE CLAIM: the READMEs said "The 19 lemmas were measured **21/21 goals VALID** (unsat) on
+2026-10-03" -- and the very next paragraph said that on the toolchain of 2026-11-20 the same
+21 goals come back **20 `unsat` and one `unknown (incomplete)`**. Two paragraphs of one
+section, one number each, and they contradict each other.
+
+⇒ ⇒ 而**两个都不是假话**：2026-10-03 的那一次是真的，那一天的工具链上 21 个目标全是 VALID
+⇒ ⇒ 而**缺的是日期的适用范围**：那句话只说「在 2026-10-03 实测」，没说「在**别的**工具链上」
+⇒ ⇒ ⇒ ⇒ 于是修法是**加一个限定**，不是**删掉一个数**：
+  测量是关于**那一天的**测量，而**引理没有变**
+⇒ ⇒ 而这正是这一章开头引用的那两页做的事：**测试没有证明什么，也要写出来**
+
+### 5. TWO COUNTS IN ONE PARAGRAPH, AND ONLY ONE OF THEM WAS RIGHT
+
+THE CLAIM: the Contributing section said "it runs **89** mutation gates" and then, two
+paragraphs later, "Four of those **88** gates". The roster on disk is 89 `mutate_0*.ps1` files,
+and the gate's own count is computed from the disk -- so the paragraph contradicted itself and
+the 88 was the wrong one.
+
+### 6. A FIGURE THAT WAS MEASURED ON A CORPUS SET THAT NO LONGER EXISTS
+
+THE CLAIM: the READMEs said "MEASURED over the seven pinned corpora: **827** sites carry a
+call's result into a string -- **314** concatenations and **513** interpolations". That
+measurement was taken at 0588, and the rule it counted with was never written down.
+
+⇒ ⇒ 实测：0588 当时钉的七个语料里，**六个到今天还是同一批树**，
+  只有 `moonbitlang/core` 被重新钉过两次
+⇒ ⇒ ⇒ ⇒ 而**剩下的六个还是同一批树**，这说明这个数**大部分**还成立，而**它作为整体已经不成立**
+⇒ ⇒ 而**重测**是**另一件事**：这一轮真的用一条**写下来的**规则重数了一遍
+  （把七个语料的 `.mbt` 读进来，剥掉注释，把字符串字面量的**内容**遮掉，
+  然后数「一个 `+` 所在的**语句**里，一侧是字符串字面量、另一侧含调用」）
+  ⇒ ⇒ 得到的是 concat=**745**、interp=**609**、合计 **1,354**
+  ⇒ ⇒ ⇒ ⇒ 而**这一条规则是一个「语句窗口」的启发式，不是讲义那个形状**：它数的是
+    「这条语句里有字符串字面量、也有调用」，而不是「调用**就是**那个被拼进去的表达式」
+    ⇒ ⇒ ⇒ ⇒ ⇒ 所以 **1,354 是一个偏大的数**，而它与 314/513/827 **不是一个口径**
+⇒ ⇒ ⇒ ⇒ 而**两个数不同先比口径**：一个数**换了规则**就是**另一个断言**，
+  所以**不能**把 1,354 写成「827 那个数」
+⇒ ⇒ ⇒ ⇒ 于是这一轮的做法是**把那个数说清楚它是什么**：它是 0588 的一次测量，
+  是**一份记录**，而**不是**关于今天这些树的数字
+⇒ ⇒ 而**今天**算数的是**形状**本身，而形状**被钉住**：那三行由
+  `src/pipeline/taintdeck_test.mbt` 钉住
+
+### 7. WHAT THE TWO REFERENCE PAGES TAUGHT, AND WAS TAKEN
+
+THE TWO PAGES' HABITS, and what each one became HERE:
+
+    the capnp page's "功能与边界" table      a front-loaded CAPABILITY AND BOUNDARIES
+                                            table, with the out-of-scope rows written
+                                            down -- one row per capability, and every
+                                            row naming WHAT is out of scope and, where
+                                            the cause is known, WHY
+
+    the capnp page's verification note       a "WHAT THESE COMMANDS DO NOT PROVE" section:
+    ("尚未进行生产负载验证")                 a green result here is a fact about THIS TREE on
+                                            THIS TOOLCHAIN, and it does not prove
+                                            soundness, completeness, speed, that the
+                                            published artifact behaves like this build,
+                                            or that a scan reproduces exactly
+
+    the capnp page's expected output         the demo's expected output is not pasted
+    ("引用的预期输出")                       WHOLE into the README: the shipped document
+                                            that carries it is `src/cli/SKILL.md`, and
+                                            `_verify/check_cli_output.ps1` checks every
+                                            line of it against what the CLI actually
+                                            prints. One sample's excerpt IS pasted -- and
+                                            the SAME gate checks that excerpt too, which
+                                            is how section 7c found it
+
+    the discord page's compiled code blocks  NOT CLAIMED HERE, and that is stated: this
+    ("every MoonBit code block in this       repository has no test that compiles the
+    README has a compiled twin")             README's MoonBit blocks, and this increment
+                                            did not add one. The claim is not made
+                                            because it is not true.
+
+
+### 7b. THE SECOND PASS: THE TWO FILES COMPARED WITH EACH OTHER, AND WHAT THAT FOUND
+
+THE FIRST PASS WAS ONE FILE AT A TIME. THE SECOND PASS COMPARED THE TWO FILES WITH EACH OTHER,
+and a file that is only ever read alone cannot be checked against its own twin -- so this pass
+asked what the Chinese README says where the English one says something else. It found FIVE
+things, and THREE of them are numbers.
+
+⇒ ⇒ 实测（两份 README 的逐段对比）：**四处**漂移，其中**三处是数字**
+  ⇒ ⇒ ⇒ ⇒ **中文版写 4,546，而它自己上面那张表写 4,538** —— 而 89.5 % 与 85.2 % 这两个
+    百分比是按 **4,538** 算出来的（4,061 / 4,538 = 89.5 %，3,868 / 4,538 = 85.2 %；
+    按 4,546 算则是 89.3 % 与 85.1 %）⇒ ⇒ 所以**中文版自己和自己也不一致**
+    ⇒ ⇒ 而 **NARRATIVE 里就有这个数移动的记录**：`not-verified 4546 -> 4538`
+      （语料 pin 的 C2 候选）⇒ ⇒ ⇒ ⇒ 修法：中文版改成 **4,538**
+  ⇒ ⇒ ⇒ ⇒ **中文版写 `count=8330`，英文版写 `count=8390`** —— 实测（对当前固定的
+    `moonbitlang/core` 语料，跑与发布门禁语料那一步**同一条命令**）：
+    `NOTICES count=8390 test declaration ...`，而同一遍的 `SUMMARY` 与 pin **逐字一致**
+    （files=1758 parsed=1696 actionable=30 notices=14081 unreliable=953 withheld=100
+    unchecked=14723 total=15064）⇒ ⇒ 所以 **8,390** 是对的，**8,330** 是旧的
+  ⇒ ⇒ ⇒ ⇒ 而同一遍还量出了**第三个数**：那张 `NOTICES` 表的 TOTAL 行最后一句，工具自己
+    印的是「The other **12307** are counted by shape below」，而**两份** README 都写着
+    **12403**（14081 − 1774 = 12307）
+    ⇒ ⇒ ⇒ ⇒ ⇒ 而**这三处都没有门禁**：门禁校的是 `notices` / `printed` / `aggregated`
+      三个数，**没有校那句散文里的第四个数，也没有校那张表的第五个数**
+  ⇒ ⇒ 而**第四处不是数字，是一段话**：英文版在宿主契约那一节说**工具链有两层**
+    （core 声明 **213** 个宿主 extern，工具链的 C 运行时实现 **288** 个 `moonbit_rt_*` 名字，
+    其中 `moonbit_rt_make_openat_job` 是 registry 构建器发出来的那个文件 IO job、
+    **没有任何 core 声明它**，两层合起来覆盖全部 **94** 个），而中文版**把两层压成了一层**，
+    于是那两件事**在中文版里根本不存在**
+    ⇒ ⇒ 而**第五处**也是一段话：英文版在「出处」那一节说**文本报告在同一个主干名下带着
+    同样那四个字段**（`scan_report_name` 与 `scan_artifact_name` 是同一个字符串换个后缀，
+    两者都由 `scan_artifact_stem` 构造），中文版**没有这一段**
+⇒ ⇒ 而**顺手修掉的三个排版缺陷**（前两个两份文件各有一处，所以它们也是**共享的**）：
+  notice 那张表的**表头多了一个空格子**（表头 6 格、分隔行 5 格）、英文版 CLI 表之后
+  **少一个空行**，以及中文版里混进通篇「」的两处 ASCII 引号
+  ⇒ ⇒ 而**表头多一格**是那种**渲染出来没事、但数格子的人会数错**的缺陷
+⇒ ⇒ ⇒ ⇒ ⇒ 而**这一轮的纪律就在这里**：**一份文档要和它的孪生体对拍**，因为
+  **一份文档自己和自己对不上，读者是看不出来的**
+
+### 7c. THE THIRD PASS: EVERY OUTPUT BLOCK IN THE TWO FILES, COMPARED WITH WHAT THE CLI ACTUALLY PRINTS
+
+THE FIRST PASS READ THE FILES. THE SECOND PASS COMPARED THEM WITH EACH OTHER. THE THIRD PASS DID THE
+ONE THING NEITHER OF THOSE CAN DO: IT COMPARED EVERY BLOCK THEY SHOW AS THE TOOL'S OUTPUT WITH WHAT
+THE TOOL ACTUALLY PRINTS. It found ONE more thing, and it is the sharpest of the twelve, because it is
+not a number that moved -- it is a LINE THAT SAYS THE WRONG THING.
+
+THE DEFECT. Both READMEs paste the demo's output for one sample:
+
+    === undefined.mbt ===
+    2:10 - error: undefined variable 'missing' (UndefinedName) [structural+type+behavior]
+      in main() at undefined.mbt:4
+      in g at undefined.mbt:1
+    Summary: 1 finding(s) (before merge: structural 1, type 2, behavior 1)
+
+and the tool prints:
+
+    === undefined.mbt ===
+    2:10 - notice: undefined variable 'missing' (UndefinedName) [structural+type+behavior, MSA-002, low]
+      in main() at undefined.mbt:4
+      in g at undefined.mbt:1
+    Summary: 1 finding(s) (before merge: structural 1, type 2, behavior 1)
+
+TWO THINGS ARE WRONG IN THAT ONE LINE, and the first one is not cosmetic:
+
+  1. THE SEVERITY. The READMEs say `error`; the tool says `notice`. And the tool is right to say
+     `notice`: an unresolved name may be a CROSS-FILE VALUE -- the class 0616 measured at 88.9 % of
+     this tree's unverified remainder -- so a reader who believed the READMEs would believe the
+     analyzer reports a cross-file value as a hard defect, and it deliberately does not. The READMEs'
+     OWN TABLE SAYS SO, three hundred lines above the paste: "a genuine defect in the file |
+     `error:` | actionable", and "a low-confidence finding (since 0.4.38) | `notice:` | a notice --
+     excluded from `actionable`". The block contradicted the table it sits under.
+  2. THE TAG. The READMEs' tag is `[structural+type+behavior]`; the tool's is
+     `[structural+type+behavior, MSA-002, low]` -- the family id and the confidence live in the tag,
+     and the READMEs' tag was a line format that no longer exists.
+
+⇒ ⇒ 实测（跑 demo CLI，把它的 **106** 行输出和两份 README 的**每一个**裸代码块逐行对，
+  **大小写敏感**，和门禁用的是同一条判据）：
+  ⇒ ⇒ ⇒ ⇒ 两份 README 各有 **17** 个裸代码块，其中**只有 1 个**是 demo 的输出
+    （CLI 自己用 `=== <file> ===` 标出来的那一个），其余 16 个是包结构、污点例子、
+    SSA 伪码这类**从不声称是工具输出**的东西
+  ⇒ ⇒ ⇒ ⇒ 而那 1 个块里的**一行**对不上：**两份 README 都写着 `error:`，工具印的是 `notice:`**
+  ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ 而**这不是新错**：这份拷贝从 **2026-10-15**（`9163955`）起就在两份 README 里
+  ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ 而 0620 修的是**同一个错误的另一份拷贝** —— `src/cli/SKILL.md` 当时也写着
+    `error:`，被改正了，并且**为它建了一道门禁** `_verify/check_cli_output.ps1`
+  ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ **而那道门禁只读一份文档** ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+    所以 README 这一份拷贝**一直没人看**，而它说的正好是那句**被工具自己改成 `notice:` 的**
+  ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ 而 LOOP 规则 18 早就写着「**随包文档里写着工具输出的
+    那一段，就是工具输出的第二份实现**」—— 0620 把这条规则用在了**恰好被注意到的那一份文件**上，
+    而**另外两份从来没被用过这条规则**
+  ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ **而这一轮把它用上了**
+
+THE REPAIR. The gate now reads all three documents, and the SELECTION differs per document, because
+"a bare fence is the tool's output" is TRUE of the SKILL file and FALSE of a README: MEASURED, each
+README has SEVENTEEN bare blocks and exactly ONE of them is the demo's output. So a README's output
+block is selected by the marker the CLI ITSELF PRINTS -- the sample header `=== <file> ===` -- and
+every line of it has to be a line the CLI prints. And a README with NO such block is a FAILURE, not a
+silence: delete the marker and the block stops being selected, and a gate that has quietly stopped
+looking is the same green light that measured nothing.
+
+⇒ ⇒ 而**门禁自己也有一个形状的缺陷**，是这一轮才发现的：
+  `return $blocks` 在 PowerShell 里会**摊平一个单元素数组** —— 一份只有一个裸块的文档会变成
+  「那个块的**那些行**」，而调用方会把**每一行当成一个块**
+  ⇒ ⇒ ⇒ ⇒ 实测：修之前门禁说两份 README 各有 **5** 个输出块，而那个块**有 5 行**
+  ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ 也就是说**块数是行数**，失败消息里的**块号是行号**
+  ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ 而**判词没有变**（每一行仍然必须是一行工具输出）—— 变的是**它报出来的形状**
+  ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ 修法：`return ,$blocks`（实测过四种返回写法：单元素 `return $x` 摊平、
+    `return ,$x` 保留、两个元素时恰好不摊平 —— **所以「恰好不摊平」不是「不会摊平」**）
+
+⇒ ⇒ 而**两份 README 改的不只是那一行**：紧挨着它的那句「One **defect** seen by all three
+  inspections」在工具的词汇里**也不成立** —— `notice` 明确**不是**缺陷，所以那句改成
+  「One **finding** seen by all three inspections」，并且补上了那句严重度词是谁的判断
+⇒ ⇒ ⇒ ⇒ 而**新写的「demo 的预期输出」那一节自己也被推翻了**：它写着「它的输出**没有**贴在这里」
+  ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ 而 **200 行前就贴着一块** ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ 所以那一节现在说的是
+    「**完整**的一次运行**没有**贴在这里」，并点名上面那一块**也在**被门禁核对着
+
+### 8. THE THREE NEW ASSERTIONS WERE SHOWN TO GO RED, because a guard that has never been shown to go red is not a guard
+
+THE INCREMENT ADDED TWO ASSERTIONS to the README gate and a THIRD COVERAGE to the CLI-output gate,
+and this repository writes the rule down for itself: **a guard that has never been shown to go red
+is not a guard**. So all three were injected into a COPY of the tree and the REAL stage was run
+against it.
+
+⇒ ⇒ 实测（跑的是**真的那一段** `_verify/check_readme_links.ps1`，不是它的复刻）：
+  注入一：语料合计 **30,288** → **30,289**
+  注入二：被推翻的那句断言放回去
+
+      README.md      the corpus unchecked sum    MISSING: **30,288** unchecked calls
+      README.md      the refuted claim          FAIL: it still asserts: a `.mbti` gives a name and never a parameter list
+      README.zh.md   the corpus unchecked sum (zh)   MISSING: **30,288** 次没检查的调用
+      README.zh.md   the refuted claim               FAIL: it still asserts: `.mbti` 给的是名字，从来不给参数表
+
+⇒ ⇒ 而那一段的退出码是 **1**，它自己说的是 **VERIFY FAILED: 2 problem(s)**
+
+⇒ ⇒ 实测第三道（跑的是**真的那一段** `_verify/check_cli_output.ps1`，注入进**真的两份 README**，
+  再用**字节备份**还原 —— 因为这两份文件的修正**当时还没提交**，`git checkout` 会把修正一起抹掉）：
+  注入三：英文 README 的那一行改回 `error:`
+  注入四：中文 README 的同一行改回 `error:`
+  注入五：把 `=== undefined.mbt ===` 那个标记**删掉**
+
+      README.md      FAIL: README.md block 1 shows a line the CLI does not print:
+                     2:10 - error: undefined variable 'missing' (UndefinedName) [structural+type+behavior]
+      README.zh.md   FAIL: README.zh.md block 1 shows a line the CLI does not print:
+                     2:10 - error: undefined variable 'missing' (UndefinedName) [structural+type+behavior]
+      README.md      FAIL: README.md has no output block, so this gate checked nothing in it.
+
+⇒ ⇒ ⇒ ⇒ 而**注入五是最重要的那一个**：它是**门禁变瞎**的样子 —— 标记没了，块不再被选中，
+  而**如果那种情况只算「通过」，这道门禁就会在某一天静悄悄地什么都不再检查**
+⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ 而**三道注入全部退出码都是 1**，还原是**逐字节**的（实测：还原后与备份**完全相同**），
+  而**对照那一次是 0**：三份文档各 2 个块 / 6、5、5 行，全部命中
+⇒ ⇒ ⇒ ⇒ 而**复刻这个门禁是证明不了什么的**：一份复刻只证明检查器读得懂自己的输入，
+  而**注入缺陷再跑真的那段**才是那句话的意思
+⇒ ⇒ ⇒ ⇒ ⇒ 而**恢复是逐字节的**：注入是**字节级**写回（UTF-8 无 BOM），恢复是
+  `git checkout --`，而门禁跑完之后工作区**干净**
+⇒ ⇒ ⇒ ⇒ ⇒ ⇒ 而**第一次注入 ZH 侧时它没中**：那个脚本是**无 BOM 的 UTF-8**，
+  而 PowerShell 5.1 按 cp936 读它，于是那个中文锚点**静悄悄地没匹配上**——
+  而在一份注入脚本里，「没匹配上」读起来和「通过了」**一模一样**
+  ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ 所以中文侧的注入是**用 Python 做的字节级写入**，
+    而这一条本身说明：**注入脚本自己也要被审**——它是一个探针，而探针会骗人
+### 9. WHAT THIS INCREMENT DID NOT DO
+
+⇒ ⇒ 它**没有**改分析器行为，**没有**改公开接口，**没有**动别的 pin
+⇒ ⇒ 它**没有**把 827 换成 1354，因为那是**另一个口径**，而**两个数不同先比口径**
+⇒ ⇒ 它**没有**改 `CHANGELOG.md` 的 0.4.37 那一节，因为**改写历史不是纠正**
+⇒ ⇒ 而**这一章本身的数**：30,288、31、89 是**这一轮量出来、而且被门禁钉住**的，
+  而 745/609/1,354 是**那条语句窗口启发式**给出的——它**偏大**，也**不替换** 827
+⇒ ⇒ 而 30,288 和 31 现在**由门禁从 pin 推导**，不再手抄
+⇒ ⇒ 而**这一轮没有改那道门禁的 stage 名字**：它现在多读两份文档，而名字写着「the shipped CLI
+  example」—— **随包文档里展示 CLI 输出的那份例子**，本来就包括这两份 README；
+  而**改名字**会让**历史章节**里记下的那个名字变成一份**过期清单**，
+  那正是这一轮修掉的**第三个**缺陷的形状 —— 一份清单描述着一道**这个仓库并没有在用**的门禁
+⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ 而**多读的两份文档各自的判据也写在门禁里了**：README 的输出块**由 CLI 自己
+  印的标记**挑出来，而**一个没有输出块的 README 是失败，不是沉默**

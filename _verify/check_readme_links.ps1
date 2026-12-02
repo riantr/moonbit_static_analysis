@@ -318,6 +318,38 @@ $jsStr = ($jsT.Passed.ToString() + '/' + $jsT.Total.ToString())
 # AND THE GATE FAILS LOUDLY if the pins are gone, rather than quietly
 # checking against a default.
 $relTxt = [System.IO.File]::ReadAllText((Join-Path $root '_verify\release.ps1'), [System.Text.Encoding]::UTF8)
+# 0662. THE TWO CORPUS SUMS THE READMES PUBLISH ARE DERIVED FROM THE PIN TABLE,
+# not written down here and not written down in the READMEs.
+#
+# WHY. The READMEs published "30,340 unchecked calls, against 31 actionable findings"
+# over the seven pinned corpora, and BOTH numbers are SUMS of the corpus pins. They
+# were true on 2026-11-30 and they were not re-derived when a pin moved: the seven
+# pins now sum to 30,288, and the READMEs kept publishing 30,340 -- a number that had
+# been true for a release and a half. A hand-written sum is a sum that goes stale,
+# and nothing noticed, because the corpus stage compares the pins with a live scan
+# and never looks at the READMEs.
+#
+# So the sums live in ONE place -- the pin table -- and this gate DERIVES them, the
+# same way it derives the census total and the control's file count. The gate asks
+# "does the README say what the pins say", which is the question it can answer.
+$pinnedM = [regex]::Match($relTxt, '(?ms)^\$PINNED\s*=\s*\[ordered\]@\{(.*?)^\}')
+$corpusUnchecked = '?'; $corpusActionable = '?'
+if (-not $pinnedM.Success) {
+  Write-Output '  FAIL: release.ps1 no longer carries the $PINNED table the corpus sums are derived from.'
+  $fail++
+} else {
+  $uSum = 0; $aSum = 0
+  foreach ($row in ($pinnedM.Groups[1].Value -split "`r?`n")) {
+    $um = [regex]::Match($row, 'unchecked=(\d+)')
+    if ($um.Success) { $uSum += [int]$um.Groups[1].Value }
+    $am = [regex]::Match($row, 'actionable=(\d+)')
+    if ($am.Success) { $aSum += [int]$am.Groups[1].Value }
+  }
+  $corpusUnchecked = $uSum.ToString('N0')
+  $corpusActionable = $aSum.ToString('N0')
+  Write-Output ('  (the corpus pins sum to ' + $corpusUnchecked + ' unchecked calls and ' +
+                $corpusActionable + ' actionable findings)')
+}
 $coreM = [regex]::Match($relTxt, "'moonbit_core'\s*=\s*'files=(\d+)\s+parsed=(\d+)\s+actionable=(\d+)")
 $censusM = [regex]::Match($relTxt, '\$PERFN_TOTAL\s*=\s*''(\d+)''')
 $ctrlM = [regex]::Match($relTxt, '\$CONTROL_N\s*=\s*''(\d+)''')
@@ -365,6 +397,14 @@ $expect = @(
   @{ F = 'README.md';    S = ('**' + $mutMustRed + '** of them also name the test'); N = 'mutations that name the test' }
   @{ F = 'README.md';    S = 'The roster is **checked, not asserted**'; N = 'the roster is checked, not asserted' }
   @{ F = 'README.md';    S = '_verify/check_gate_roster.ps1'; N = 'the gate that checks the roster is named' }
+  # 0662. THE TWO CORPUS SUMS, DERIVED FROM THE PINS ABOVE. The READMEs publish
+  # the seven corpora's unchecked total and their actionable total, and those are
+  # sums -- so they are DERIVED here, the way the census total is, and the numbers
+  # are never written down twice.
+  @{ F = 'README.md';    S = ('**' + $corpusUnchecked + '** unchecked calls'); N = 'the corpus unchecked sum' }
+  @{ F = 'README.md';    S = ('**' + $corpusActionable + '** actionable'); N = 'the corpus actionable sum' }
+  @{ F = 'README.zh.md'; S = ('**' + $corpusUnchecked + '** 次没检查的调用'); N = 'the corpus unchecked sum (zh)' }
+  @{ F = 'README.zh.md'; S = ('**' + $corpusActionable + '** 条 actionable'); N = 'the corpus actionable sum (zh)' }
   @{ F = 'README.zh.md'; S = $wasmStr; N = 'wasm test count (zh)' }
   @{ F = 'README.zh.md'; S = $jsStr; N = 'js/wasm-gc test count (zh)' }
   @{ F = 'README.zh.md'; S = ('**' + $censusTotal + '** 条'); N = 'per-function census total (zh)' }
@@ -383,6 +423,49 @@ foreach ($e in $expect) {
   $ok = $txt.Contains($e.S)
   Write-Output ("  {0,-14} {1,-34} {2}" -f $e.F, $e.N, $(if ($ok) { 'OK' } else { 'MISSING: ' + $e.S }))
   if (-not $ok) { $fail++ }
+}
+
+# --- 5a-bis  THE REFUTED CLAIM MAY NOT COME BACK ------------------------------
+#
+# 0662. The READMEs asserted, as a present-tense fact about the tool, that an
+# interface file "gives a name and never a parameter list". That sentence was
+# REFUTED and FIXED: the interface file DOES carry the parameter list,
+# `src/core/iface_sig.mbt` reads it, and the cross-file calls it makes checkable are
+# counted -- 2,930 of them over the eight trees, 2,269 with a declared arity that
+# agrees with the call. Nothing held the READMEs to it, because the CHANGELOG's
+# 0.4.37 section carries the same sentence -- and it MUST, because that is what the
+# tool said at the time, and a correction that rewrites a historical release section
+# is not a correction, it is a falsification.
+#
+# So the ASSERTION FORM is banned in the two READMEs, and the CORRECTION is
+# required. The CHANGELOG is deliberately NOT in this list.
+$refuted = @(
+  @{ F = 'README.md';    S = 'a `.mbti` gives a name and never a parameter list' }
+  @{ F = 'README.zh.md'; S = '`.mbti` 给的是名字，从来不给参数表' }
+)
+foreach ($r in $refuted) {
+  $p = Join-Path $root $r.F
+  $txt = [System.IO.File]::ReadAllText($p, [System.Text.Encoding]::UTF8)
+  if ($txt.Contains($r.S)) {
+    Write-Output ("  {0,-14} {1,-34} {2}" -f $r.F, 'the refuted claim', ('FAIL: it still asserts: ' + $r.S))
+    $fail++
+  } else {
+    Write-Output ("  {0,-14} {1,-34} {2}" -f $r.F, 'the refuted claim', 'OK (not asserted)')
+  }
+}
+$corrected = @(
+  @{ F = 'README.md';    S = 'interface file **does** carry the parameter list' }
+  @{ F = 'README.zh.md'; S = '接口文件**确实**带着参数表' }
+)
+foreach ($c in $corrected) {
+  $p = Join-Path $root $c.F
+  $txt = [System.IO.File]::ReadAllText($p, [System.Text.Encoding]::UTF8)
+  if ($txt.Contains($c.S)) {
+    Write-Output ("  {0,-14} {1,-34} {2}" -f $c.F, 'the correction', 'OK')
+  } else {
+    Write-Output ("  {0,-14} {1,-34} {2}" -f $c.F, 'the correction', ('MISSING: ' + $c.S))
+    $fail++
+  }
 }
 
 # --- 5b  the WORKSPACE SKILL: the one document nobody read ----------------------

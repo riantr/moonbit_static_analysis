@@ -5671,6 +5671,55 @@ cost 32.5 ms more than 40, which is below this host's own run-to-run spread, so 
 cost is the whole cost and batching N files into ONE request amortizes it. No analyzer behaviour
 and no public interface changed in this increment.
 
+AND THE DOCUMENTS WERE AUDITED, LINE BY LINE, against the two mooncakes pages this
+repository is measured next to -- `capnp@0.1.0` and `discord@0.10.0` -- and the audit
+found twelve defects, all of the same shape: a statement in a shipped document that had
+stopped being true, and nothing in the gate looking at it. Six came from reading the two
+files line by line, five from comparing the two files with each other, and one from
+comparing every output block in them with what the CLI actually prints. The sum the two
+READMEs published over the seven pinned corpora, "30,340 unchecked calls against 31
+actionable findings", was EXACTLY the sum of the pins at 0615 and is now 30,288, because
+`moonbit_core` moved -- and the corpus stage compares the pins with a live scan and never
+looks at the READMEs, so that number could not go red. It is now DERIVED: the README gate
+adds up the seven `unchecked=` and the seven `actionable=` out of the pin table and asks the
+documents whether they say what the pins say, the way the census total already is. The
+READMEs also asserted, as a present-tense fact, that an interface file "gives a name and
+never a parameter list" -- a sentence this README itself calls WRONG in another section, and
+which the CHANGELOG's 0.4.37 section must keep because that is what the tool said then; the
+assertion form is now banned in both READMEs and the correction is required. Their CI list
+named `moon test --target js --deny-warn` and omitted the wasm run that the workflow
+file's own comment says is "the OTHER HALF of the SUITE", so it described a gate this
+repository does not use. The proof paragraph published a historical measurement -- 21/21
+goals VALID on 2026-10-03 -- with no scope on the date, next to a paragraph saying that on
+the toolchain of 2026-11-20 the same goals come back 20 `unsat` and one `unknown`; it is
+now dated. "Those 88 gates" sat two paragraphs after "89 mutation gates" and was wrong. And
+the 827/314/513 taint-shape figure was a 0588 measurement whose counting rule was never
+written down and whose corpus set no longer exists in full, so it now says what it is -- a
+record of that measurement -- instead of reading as today's. Three habits of the reference
+pages were adopted: a front-loaded capability-and-boundaries table with the out-of-scope
+rows written down, a "what these commands do not prove" section, and the demo's expected
+output pointed at `src/cli/SKILL.md`, whose every line the CLI-output gate checks against
+what the CLI actually prints. A second pass compared the two files with EACH OTHER and found
+five of them: the Chinese README said 4,546 where its own table and its own percentages said
+4,538; it said `count=8330` where the measured run says `count=8390`; both files said "The
+other 12403" where the tool prints "The other 12307"; the Chinese host section had
+collapsed the toolchain's TWO layers and so never mentioned the 288 `moonbit_rt_*` names or
+the one no core declares; and the Chinese provenance section had lost the paragraph about
+the text report carrying the same four fields under the same stem. A third pass compared every
+output block in the two files with what the CLI actually prints, and it found the sharpest of
+the twelve: both READMEs paste the demo's output for one sample, and that paste had been saying
+`2:10 - error: undefined variable 'missing' (UndefinedName) [structural+type+behavior]` since
+2026-10-15, while the tool prints `2:10 - notice: ... [structural+type+behavior, MSA-002, low]`.
+The severity is not cosmetic: an unresolved name may be a cross-file value, which the analyzer
+deliberately does not call a defect -- and the READMEs' own table says so three hundred lines
+above the paste. The gate built in 0620 to hold `src/cli/SKILL.md` to the tool read ONE
+document; it now reads all three, selecting a README's output block by the marker the CLI itself
+prints, and it was shown to go red three ways: the English README wrong, the Chinese README
+wrong, and the marker deleted, which would have made the gate quietly blind. The three numbers
+above were measured, not guessed: the same command the corpus stage runs, over the pinned
+`moonbitlang/core`, reproduces the pin's SUMMARY byte for byte. No analyzer behaviour and no
+public interface changed in this increment.
+
 ### THE MEASUREMENT THIS RELEASE SHIPS
 
 Taken on the published corpus `riantr/LunaFlow@0.1.40` with the analyzer of this release:
