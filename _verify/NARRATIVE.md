@@ -27807,3 +27807,256 @@ measured fact, and the one symbol the floor still carries beyond both is named.
    ⇒ ⇒ 而**修法是一次测量，不是放松判据**：版本与个数都是从**已发布的字节**和**这棵树自己的 release 构建**上
      读出来的，那句话是拿这些数**重写**的 ⇒ ⇒ 四条红变绿，是因为**文档现在和产物一致了**，
      而不是因为判据被放松了
+
+## 0661: THE SCOPE OF THE ANALYSIS AND THE SCOPE OF THE REPORT ARE ONE SWITCH, AND ONLY ONE OF THEM MAY BE TURNED
+
+THREE QUESTIONS WERE ASKED OF THIS TREE, and all three were about the same object: how an AGENT
+that keeps changing the code should call this analyzer over and over, what a resident worker in
+the plugin would have to change here, and how a re-scan should decide what it looks at. NO CODE
+CHANGED IN THIS INCREMENT. What it did was MEASURE the three answers, and two of them turned out
+to be properties of the CODE rather than of the caller.
+
+THE FIRST MEASUREMENT DECIDES THE OTHER TWO. The plugin's only way into this analyzer is the
+bridge, and the bridge is a SINGLE-FILE surface: `src/jsoncli/main.mbt` hands the pipeline an EMPTY
+cross-file symbol table -- MEASURED, 2 sites -- and the whole request vocabulary is
+three kinds, `file`, `machine`, `program`. MEASURED on this tree's own `src/sa/main.mbt` (102,261 bytes), the bridge answers
+
+    29 findings:  18 notice/ParseError   8 notice/UndefinedName
+                   1 warning/UnusedLocal  2 warning/UnusedParam
+
+and the SAME file, scanned in TREE mode -- this tree's own 286 files -- answers
+
+    FOUND  .mbt  defects=0  notices=18  unchecked=157   src/sa/main.mbt
+
+So those 8 `UndefinedName` findings are not findings, and the tree says so twice: the scan
+of the whole `src` tree reports 0 "no visible binding" lines, the scan of the `sa`
+package alone reports 0, and all 7 distinct names are declared by this
+package's own files --
+
+    apply_nosec          src/sa/profile.mbt:380
+    apply_profile        src/sa/profile.mbt:167
+    mermaid_states       src/sa/mermaid.mbt:43
+    newest_version       src/sa/version.mbt:30
+    parse_nosec          src/sa/profile.mbt:285
+    provenance_for       src/sa/provenance.mbt:391
+    scan_report_name     src/sa/provenance.mbt:266
+
+-- and all 7 are in `src/sa/pkg.generated.mbti`.
+
+AND THE TOOL ALREADY SAYS WHAT THAT MEANS. Of the `UndefinedName` family, `src/core/advice.mbt`
+says:
+
+   why: "No visible binding for the name: not declared in this file, not a builtin, and
+   not present in the cross-file symbol table. The wording says which lens saw it — `no
+   visible binding` (structural), `undefined name` (type), `undefined variable` /
+   `undefined function` (behavior). All three consult the same table, so one finding
+   means all three looked.",
+
+"not present in the cross-file symbol table" is a statement about THE TABLE THE CALLER GAVE. The
+bridge gave it an empty one, so the 8 findings are neither defects nor absences: they are
+UNDECIDABLE, and this tree already has a word for that -- the `.mbti` lens is told to use it:
+
+   the .mbti lens has no cross-file awareness and the type may well be declared in a
+   sibling package; treat that finding as unverified rather than acting on it.
+
+=> MEASURED, and the numbers have to be read with the tree's own arithmetic: `UndefinedName` is a
+LOW-confidence family, so it renders `notice:` and is never counted as `actionable`. The bridge's
+`count` does not make that distinction -- it is the number of REPORTS, and the reply envelope
+carries no `actionable` / `notices` / `unreliable` / `withheld` split at all, while the tree's
+`SUMMARY` carries all four.
+
+=> => **A FINDING THAT SAYS "NO VISIBLE BINDING" IS A STATEMENT ABOUT THE SYMBOL TABLE, NOT ABOUT
+THE CODE.** An empty table turns every cross-file name into a notice, and a notice that is not
+marked unverified reads like a defect to the agent that is trying to fix the code.
+
+THE SECOND MEASUREMENT IS THE SAME FAULT IN ANOTHER PLACE, and it is about the only scope knob
+this scanner has. `--exclude` is described in 9 lines across 6 files in this tree
+(`main.mbt`, `README.md`, `README.zh.md`, `SKILL.md`, `EXTENSIONS.md`, `src/sa/main.mbt`), and the descriptions do not agree:
+
+      //   moonx riantr/moonbit_static_analysis@latest <target> [--exclude <dir>]...
+      //   --exclude               a directory name to skip, repeatable
+    | `--exclude <dir>` | a directory name to skip. Repeatable. It exists because a dot-directory rule cannot catch everything: a project may keep vendored registry snapshots under an ordinary name. |
+    | `--exclude <dir>` | 要跳过的目录名。可重复。它存在是因为点目录规则抓不全：项目可能把 vendored 的注册表快照放在一个普通名字下。 |
+    moonx riantr/moonbit_static_analysis@latest <target> --exclude <dir> [--exclude <dir>...]
+    `--exclude` matches any path segment, and is repeatable. Use it when the tree
+    - 新增 `--exclude <dir>`（可重复）：实测某棵树上 vendored 快照占 1020 文件 /
+    /// `excludes` names directory entries to skip. It exists because a dot-directory
+            println("ERROR\t--exclude needs a directory name")
+
+and the CODE is one predicate, applied to every ENTRY before the directory/file test:
+
+    if e == "_build" || e.has_prefix(".") || excludes.contains(e) {
+
+so it matches a FILE name as well as a directory name, at any depth. MEASURED, the four scans of
+this tree's own `src`:
+
+    (run)                      files   IFACE types/values   PRIVTAB packages/names   actionable   notices
+    baseline                   286     141 / 713            16 / 2163                0            2187
+    --exclude sa               264     141 / 713            15 / 1997                0            1975
+    --exclude provenance.mbt   285     141 / 713            16 / 2139                0            2181
+    --exclude main.mbt         283     141 / 713            14 / 2088                0            2156
+
+TWO THINGS FALL OUT OF THAT TABLE, and they point in opposite directions.
+
+The INTERFACE table does not move: 141 / 713 in all four runs. `collect_iface_symtabs` walks
+`root` and the caller's extern directories, and `excludes` is not one of them -- so the PUBLIC
+names of an excluded directory still count as defined.
+
+The PRIVATE table does move: 2163 names down to 1997 when the `sa` package is excluded,
+and to 2139 when ONE FILE of it is. `collect_private_symtabs` is handed the file list
+`collect` produced, and `collect` is the walk `excludes` prunes -- so an excluded file's
+PACKAGE-PRIVATE names stop existing, and a sibling file that uses one can no longer resolve it.
+
+So `--exclude` is not a filter on the REPORT. It is a filter on the ANALYSIS, and it moves the
+symbol table UNDERNEATH the findings. It is the right tool for the job its own documentation
+names -- a vendored copy of somebody else's code, which on one tree was 1020 files and 126,687
+findings, 88% of everything the scan reported -- and it is the wrong tool for "look at less of my
+own code this time".
+
+AND ON THIS TREE IT PRODUCED NO ACTIONABLE FALSE POSITIVE -- the `actionable` column is 0 in
+all four runs -- and the reason is worth stating exactly rather than as "it is safe":
+`UndefinedName` is LOW confidence, so it is a notice; and every package here has a
+`pkg.generated.mbti`, so cross-package references resolve through the interface table that
+`excludes` does not touch. A tree without generated interfaces, or an exclusion that removes PART
+of a package rather than the whole of it, has neither shelter. MEASURED HERE: NONE. That is the
+honest edge of this measurement, and an edge is not a proof.
+
+=> => **THE SCOPE OF THE ANALYSIS AND THE SCOPE OF THE REPORT ARE ONE SWITCH IN THIS TREE, AND THE
+ANALYSIS SIDE IS THE ONE THAT MAY NOT BE TURNED.** Shrink the report and nothing becomes
+undecidable; shrink the analysis and every cross-file name does. What an agent doing continuous
+QA needs is a SECOND knob -- analyze the whole tree, report on the files that changed -- and this
+tree has no such knob: `scan` and `scan_to` are both `pub`, both take the whole tree, and the
+only way to ask for less today is to ask for less ANALYSIS.
+
+THE THIRD MEASUREMENT IS ABOUT THE WORKER, and it is about the COST rather than the design. The
+bridge's per-call cost is a process and a wasm instantiation. MEASURED, 13 runs of the
+tree scan and 11 round-robin runs per size of the bridge:
+
+    (the tree scan of these 286 files)   1.63 s min   1.74 s median   7.83 s max
+    (the bridge, 0 functions)                265.4 ms min   382.8 ms median   1369.3 ms spread
+    (the bridge, 40 functions)               382.7 ms median
+    (the bridge, 1600 functions)             415.2 ms median
+
+THE 1600-FUNCTION SOURCE COSTS 32.5 ms MORE THAN THE 40-FUNCTION ONE, which is 0.0209 ms per
+function -- and that difference is BELOW the spread of the empty-source runs on this host
+(1369.3 ms). So the per-function cost is not measurable here, and the fixed cost is
+everything. AND THE NUMBER IN THIS CHAPTER IS A DISTRIBUTION, NOT A POINT ESTIMATE: the same
+command, in the same batch of 13 runs, gave 1.63 s and 7.83 s, and the bridge's
+own empty-source runs spread over 1369.3 ms -- so nothing here is claimed about a single
+run of anything.
+
+=> => **THE FIXED COST IS THE WHOLE COST, SO THE FIX IS TO SPEND IT ONCE.** Batching N files into
+ONE request amortizes the process and the instantiation and gets most of what a resident worker
+would get, without a resident process, a lifecycle, an invalidation rule, or a framing protocol.
+AND BATCHING IS NOT A CONFIGURATION: `handle` accepts three kinds -- `file`, `machine`, `program` -- and no more, so a
+request that carries N files needs a FOURTH kind, and that is a change to the BRIDGE'S PROTOCOL,
+not to the analyzer.
+A worker is the right answer to a DIFFERENT question -- "re-analyse only what changed, against a
+tree index that is still warm" -- and that question cannot be answered before the CROSS-FILE
+INVALIDATION GRAPH exists: file -> package, file -> names it declares, file -> names it uses.
+MEASURED: there is no such code in this tree, and the symbols that would carry it
+(`make_statx_job`, `make_readdir_job`, `io/read/unix`, `io/write/unix`) are in the host contract
+(94 symbols), while the ones a stdin worker would need are NOT -- `stdin`, `stdout` and
+`sleep` are none of them in the contract of the PUBLISHED artifact. And the table that would have
+to travel in such a request cannot be built by the plugin either: MEASURED, the two constructors
+of the cross-file symbol table (`collect_iface_symtabs`, `collect_private_symtabs`) are NOT on
+`sa`'s public surface, and the public `IfaceSymTab` API has 13 functions and NO
+`add_type` -- so a request could carry VALUE names and signatures and not TYPE names at all.
+
+=> => AND THE TREE ALREADY HAS THE SHAPE OF THE REPAIR, in the place where it is hardest to see:
+`scan` and `scan_to` are both `pub`, so a parameter added to either of them breaks every caller
+-- which is exactly why 0655 put `--out` on `scan_to` and not on `scan`, and why the NEXT such
+step is a third `pub fn` that the two older ones call. The same rule applies to the scope: a
+report scope that is a parameter of `scan` or `scan_to` is a change to the public surface, and a
+report scope that is a NEW `pub fn` is not.
+
+WHAT IS NOT CLAIMED HERE. This increment changed no analyzer behaviour, no public interface, and
+no pin but the two it carries. It did not add a daemon, and it did not add an incremental layer;
+it measured what a daemon would have to be built on, and that thing is not here yet. The
+descriptions of `--exclude` are quoted as they STAND; correcting them is a separate increment,
+because it touches the two READMEs, and the publish freezes a version's documents with its bytes.
+And the 8 `UndefinedName` findings are ONE file of ONE tree: the claim is that the bridge
+cannot see the tree, and the evidence is that the same file in tree mode reports none of them.
+
+=> 判决: **「跨文件找不到」这句话说的是那张符号表，不是那段代码；而这张表由「分析域」决定，
+所以缩分析域就是在缩那张表 —— 于是「找不到」从缺陷变成不可判定，而不可判定既不是缺陷，
+也不是「没有缺陷」。持续 QA 要缩的是报告域，而报告域这个旋钮今天不存在。**
+
+   ⇒ 而这三条问题问的是同一件东西：**一个持续改代码的 Agent 到底该看哪一片** ⇒ ⇒ 而答案不是
+     「看哪一片」，而是「**用哪一张表看**」——而那张表由**分析域**决定，不由**报告域**决定
+   ⇒ ⇒ 实测（桥 vs 树，同一个文件 `src/sa/main.mbt`）：
+     **桥**（单文件面，跨文件符号表是**空的**）　29 条发现 = 18 notice/ParseError
+       + **8 notice/UndefinedName** + 1 warning/UnusedLocal + 2 warning/UnusedParam
+     **树**（这棵树自己的 286 个文件）　`defects=0 notices=18`，
+       而整棵树里「no visible binding」出现 **0** 次
+     ⇒ ⇒ 那 8 条**不是缺陷**：7 个名字全部由这个包自己的文件声明：
+       apply_nosec          src/sa/profile.mbt:380
+       apply_profile        src/sa/profile.mbt:167
+       mermaid_states       src/sa/mermaid.mbt:43
+       newest_version       src/sa/version.mbt:30
+       parse_nosec          src/sa/profile.mbt:285
+       provenance_for       src/sa/provenance.mbt:391
+       scan_report_name     src/sa/provenance.mbt:266
+       而且全部在 `src/sa/pkg.generated.mbti` 里
+   ⇒ ⇒ 而**工具自己早就写下了这句话**：`src/core/advice.mbt` 说
+     「No visible binding for the name: not declared in this file, not a builtin, and not present
+     in the cross-file symbol table」——「not present in the cross-file symbol table」说的是
+     **调用者给的那张表**
+     ⇒ ⇒ 而桥给的是**空表** ⇒ ⇒ 所以那 8 条是**不可判定**：既不是缺陷，也不是「没有缺陷」
+       ——而这个词这个树**已经有了**（`.mbti` 那一面被告知：treat that finding as **unverified**）
+   ⇒ ⇒ 而**读数要分栏**：树的 `SUMMARY` 有 `actionable / notices / unreliable / withheld` 四个数，
+     桥的回复信封**一个都没有**，`count` 只是**报告条数**，而 notice 也算在里面
+   ⇒ ⇒ 而**第二个测量是同一个毛病换了个地方**：`--exclude` 在这棵树里被描述了 **9** 行、
+     **6** 个文件（`main.mbt`, `README.md`, `README.zh.md`, `SKILL.md`, `EXTENSIONS.md`, `src/sa/main.mbt`），而它们**互不一致**——`--exclude <dir>`、
+     `a directory name to skip`、`matches any path segment`，而**代码是一个谓词**：
+     `if e == "_build" || e.has_prefix(".") || excludes.contains(e) {`
+     ⇒ ⇒ 它**先于**目录/文件判断就匹配了**每一个条目** ⇒ ⇒ 所以它匹配的是**条目名**
+       （文件和目录都匹配），而且是**任意深度**
+     ⇒ ⇒ 实测（同一棵 `src` 上四次扫描）：
+       **接口名表不动**（四次都是 141 types / 713 values）——因为
+       `collect_iface_symtabs` 走的是 `root` 与 extern 目录，`excludes` 不在其中
+       ⇒ ⇒ **私有名表会动**（2163 → 1997 个名字，排除整个 `sa` 包；
+         → 2139，只排除**一个文件**）——因为 `collect_private_symtabs` 拿的是
+         `collect` 剪过的文件清单
+     ⇒ ⇒ 所以 `--exclude` **不是报告域的滤网，是分析域的滤网**，而且它**在发现底下挪走了符号表**
+   ⇒ ⇒ 而在这棵树上它**没有**造出 actionable 假阳性（四次的 `actionable` 都是 0），
+     而原因要说准，不要说成「它是安全的」：`UndefinedName` 是**低置信**家族 ⇒ 是 notice；
+     而且每个包都有 `pkg.generated.mbti` ⇒ 跨包引用走的是**接口表**，而接口表不受 `exclude` 影响
+     ⇒ ⇒ **一棵没有生成接口的树，或者一次只排掉一个包的一部分的排除，两样庇护都没有**
+     ⇒ ⇒ 实测到这里为止：**没有**反例 —— 那是这次测量的**边界**，而边界不是证明
+   ⇒ ⇒ 而**第三个测量是关于成本的**：桥的每次调用是一次进程 + 一次 wasm 实例化
+     ⇒ ⇒ 实测（树扫描 13 次；桥 11 次轮转，每个尺寸 11 次）：
+       **整树 286 个文件**　1.63 s min / 1.74 s median / 7.83 s max
+       **桥，0 函数**　265.4 ms min / 382.8 ms median（1369.3 ms 的离散度）
+       **桥，40 函数**　382.7 ms median　　**桥，1600 函数**　415.2 ms median
+     ⇒ ⇒ 1600 个函数只比 40 个函数多 **32.5 ms**（0.0209 ms/函数），而这个差**小于**
+       空源码那批运行自己的离散度 ⇒ ⇒ 所以**每函数的成本在这台机器上测不出来，
+       而固定成本就是全部**
+     ⇒ ⇒ 而**这一章里的数是分布，不是一个点估计**：同一条命令在同一批 13 次里给出过
+       1.63 s 和 7.83 s，而桥的空源码那批运行自己就散开了 1369.3 ms
+       ⇒ ⇒ 所以这里**没有**任何一条结论建立在「某一次运行」上
+     ⇒ ⇒ 于是**修法是把固定成本花一次**：把 N 个文件**并成一次请求**，就摊掉了进程与实例化，
+       拿到了常驻 worker 大部分的好处，却不用常驻进程、不用生命周期、不用失效规则、不用分帧协议
+     ⇒ ⇒ 而**批处理不是一个配置项**：`handle` 只认三种 kind（`file`, `machine`, `program`），所以「一次请求带 N 个文件」
+       需要**第四种 kind** ⇒ ⇒ 而那是**桥的协议**的变化，不是分析器的
+     ⇒ ⇒ 而 **worker 回答的是另一个问题**（「只重算改动过的，对着还热着的树索引」），
+       而那个问题**在跨文件失效图存在之前无法回答**：文件→包、文件→它声明的名字、文件→它用的名字
+     ⇒ ⇒ 实测：这棵树里**没有**这样的代码；而能承载它的符号（`make_statx_job`、
+       `make_readdir_job`、`io/read/unix`、`io/write/unix`）**在**宿主契约里（94 个符号），
+       而一个读 stdin 的 worker 需要的那几个**不在**（`stdin`、`stdout`、`sleep` 都不是
+       **已发布产物**的契约成员）
+     ⇒ ⇒ 而那张要随请求走的表**插件自己也造不出来**：实测，两个跨文件符号表的构造器
+       （`collect_iface_symtabs`、`collect_private_symtabs`）**不在** `sa` 的公开面上，
+       而 `IfaceSymTab` 的公开 API 有 13 个函数、**没有 `add_type`**
+       ⇒ ⇒ 所以请求能带**值名**和签名，**带不了类型名**
+   ⇒ ⇒ 而**修法的形状这棵树已经写好了**，写在最难看见的地方：`scan` 和 `scan_to` **都是 `pub`**，
+     所以加在它们**任何**一个上的参数都会破坏每一个调用者 —— 这正是 0655 把 `--out` 放在
+     `scan_to` 而不是 `scan` 上的原因，而**下一个**这样的步骤是**第三个 `pub fn`**，
+     由两个旧函数转调它 ⇒ ⇒ 报告域也一样：它是 `scan`/`scan_to` 的参数，就是公开表面的变化；
+     它是**一个新的 `pub fn`**，就不是
+   ⇒ ⇒ 而**这里不声称的东西**：这一轮**没有**改分析器行为、**没有**改公开接口、**没有**动别的 pin；
+     **没有**加 daemon，**没有**加增量层 —— 它只量了 daemon 要建在什么上，而那个东西还不在这儿
+     ⇒ ⇒ `--exclude` 的那 9 行描述是**照现状引用**的；改它们是**另一个增量**的事，
+       因为那要动两份 README，而**发布会把一个版本的文档和字节一起冻结**
+     ⇒ ⇒ 而那 8 条 `UndefinedName` 是**一棵树里一个文件**的：结论是「**桥看不见树**」，
+       而证据是「**同一个文件在树模式下这 8 条一条都没有**」

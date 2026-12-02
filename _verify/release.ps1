@@ -2145,7 +2145,13 @@ $SSA_COST = 'files=270|unreadable=0|functions=1464|converted=5|partial=1459|decl
 # measurement that re-wrote it, the three stages that read it at once, and the fact that a
 # release commit stops at the previous release ON PURPOSE. It moved no analyzer behaviour and
 # no public interface, and it moved no other pin.
-$NARRATIVE_CHAPTERS = '201'
+# 0661. AND AGAIN: 201 -> 202, with chapter 0661, which is the NARRATIVE's account of the
+# scope of the ANALYSIS against the scope of the REPORT: the bridge that cannot see the tree and
+# the eight undefined names it reports on a file the tree scan calls clean, the one scope knob this
+# scanner has and the symbol table it moves underneath the findings, and the cost measurement
+# that says a resident worker is the wrong next step. It moved no analyzer behaviour and no
+# public interface, and it moved no other pin.
+$NARRATIVE_CHAPTERS = '202'
 
 # 0628. THE PIN THAT HOLDS THE LOOP'S OWN RULE LIST. The goal this repository
 # is written against is "compile the LOOP, and complete every task in
@@ -2261,7 +2267,14 @@ $NARRATIVE_CHAPTERS = '201'
 # it the moment it happens -- so the repair is a MEASUREMENT (read the published bytes and
 # this tree's own build, and rewrite the sentence from those numbers), and never a relaxation
 # of the check.
-$LOOP_RULES = '61'
+# 0661. AND AGAIN: 61 -> 62, with the rule this increment adds: "no visible binding" is a
+# statement about the SYMBOL TABLE the caller gave, so shrinking the ANALYSIS shrinks that table
+# and turns a defect into an UNDECIDABLE -- which is neither a defect nor an absence -- while
+# shrinking the REPORT only costs noise. MEASURED: the bridge, given an empty table, reports
+# eight undefined names on a file the tree scan reports as clean; and the one scope knob this
+# scanner has moves the private-name table while leaving the interface table alone. So the scope
+# that may be turned is the report's, and this tree has no report scope yet.
+$LOOP_RULES = '62'
 
 # 0631. THE PIN THAT SAYS WHICH CORE THIS TREE WAS RE-GATED AGAINST. The CI
 # workflows install the toolchain with NO version, so the runner gets the

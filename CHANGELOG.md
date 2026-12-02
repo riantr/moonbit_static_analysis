@@ -5653,6 +5653,24 @@ IDENTICAL -- and the contract is still **94**, the one wider symbol being
 sentence now says 0.6.1 and 93, measured off the bytes, and the gate that read the old sentence
 red in three places at once is green on the new one.
 
+AND THE SCOPE OF THE ANALYSIS AND THE SCOPE OF THE REPORT ARE ONE SWITCH IN THIS TREE, and only
+one of them may be turned. MEASURED on this tree's own source: the plugin's bridge is a
+single-file surface with an EMPTY cross-file symbol table, and on `src/sa/main.mbt` it answers
+29 findings -- 18 notice/ParseError, 8 notice/UndefinedName, 1
+warning/UnusedLocal, 2 warning/UnusedParam -- while the TREE scan of the same file answers
+`defects=0 notices=18`, and all 7 distinct names the bridge calls unbound are
+declared by that package's own files. A "no visible binding" finding is a statement about the
+symbol table the caller gave, so an empty table turns every cross-file name into a notice that is
+neither a defect nor an absence. The one scope knob this scanner has, `--exclude`, is described in
+9 lines across 6 files in this tree and the descriptions do not agree; measured over four scans, it moves
+the PRIVATE-name table (2163 -> 1997 names) while leaving the INTERFACE table alone
+(141 types / 713 values), because it prunes the file list the private table is built from
+and not the walk the interface table is built by -- so it is a filter on the ANALYSIS, not on the
+report. And the cost measurement says a resident worker is the wrong next step: 1600 functions
+cost 32.5 ms more than 40, which is below this host's own run-to-run spread, so the fixed
+cost is the whole cost and batching N files into ONE request amortizes it. No analyzer behaviour
+and no public interface changed in this increment.
+
 ### THE MEASUREMENT THIS RELEASE SHIPS
 
 Taken on the published corpus `riantr/LunaFlow@0.1.40` with the analyzer of this release:
