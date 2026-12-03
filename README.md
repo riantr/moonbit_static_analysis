@@ -479,13 +479,19 @@ scan just produce" has one answer.
 ## Understanding the output
 
 ```
-SCANNED	107 files under ...\ML\CI
-CLEAN	.mbti	unchecked=0	...\CI/pof/pkg.generated.mbti
-PARTIAL	.mbt	defects=1	notices=2	unchecked=17	read up to line 36, 57 after it not shown	...\CI/pof/aggregator.mbt
-12:3 - notice: ... (UndefinedName) [behavior, MSA-002, low]
-PARSED	32/107 files understood (29.9%); 75 more read only up to their first parse error
-SUMMARY	files=107	parsed=32	actionable=56	notices=212	unreliable=15759	withheld=6769	unchecked=2841	total=16027	(actionable+notices+unreliable = total; withheld ⊆ unreliable; unchecked calls are not findings)
+SCANNED	1758 files under .repos\moonbitlang\core\0.1.20261126+3c0520448
+CLEAN	.mbti	unchecked=0	.repos\moonbitlang\core\0.1.20261126+3c0520448/v128/pkg.generated.mbti
+FOUND	.mbt	defects=0	notices=25	unchecked=25	.repos\moonbitlang\core\0.1.20261126+3c0520448/bigint/bigint_js.mbt
+19:13 - notice: undefined variable 'N' (UndefinedName) [structural+type+behavior, MSA-002, low]
+PARTIAL	.mbt	defects=0	notices=5	unchecked=12	read up to line 106, 7 after it not shown	.repos\moonbitlang\core\0.1.20261126+3c0520448/string/internal/regex_parser/parser.mbt
+PARSED	1696/1758 files understood (96.4%); 62 more read only up to their first parse error
+SUMMARY	files=1758	parsed=1696	actionable=30	notices=14081	unreliable=953	withheld=100	unchecked=14723	total=15064	(actionable+notices+unreliable = total; withheld ⊆ unreliable; unchecked calls are not findings)
 ```
+
+The excerpt above is one scan of the pinned `moonbitlang/core` corpus, with the paths
+relative to this repository, and the `NOTICES` table further down is the SAME scan.
+Every line of both is a line the scanner prints: `_verify/check_output_examples.ps1`
+re-scans that corpus and fails if a line shown here is not one the tool printed.
 
 - **`PARSED` is the headline.** The frontend covers a SUBSET of MoonBit, so what it cannot
   read measures the tool's blind spot, not your code.
@@ -2215,7 +2221,10 @@ contract of the artifact — the symbols a user's toolchain has to supply, check
 published bytes as well as the local build**; the grammar probe's own verdicts; the own-source
 self-scan; **this README's own links, anchors,
 versions and counts**; **and every line that the shipped CLI skill file and the
-two READMEs show as the CLI's output is a line the CLI actually prints**; **and the shipped documents agree with the toolchain about the command they tell the reader to use**; **the mutation-gate roster and a self-test that shows it can go
+two READMEs show as the CLI's output is a line the CLI actually prints**; **and every line
+that the shipped documents show as a scan's output is a line the scanner actually prints,
+and the two numbers one document shows for one scan are the same scan's numbers**; **and
+the shipped documents agree with the toolchain about the command they tell the reader to use**; **the mutation-gate roster and a self-test that shows it can go
 red**; **what the registry will actually receive, and a check that the junk stays out of
 it**; **the notice labels, and a check that a scope limit is not an error**; **the frame
 audit, and a check that a region silences only the bindings it could have read**; the
@@ -2270,6 +2279,8 @@ and is not named here is a stage a reader cannot find:
     the published pointers, shown to go red (its own self-test)
     the shipped CLI example: every line of it is a line the CLI prints
     the shipped CLI example, shown to go red (its own self-test)
+    the shipped scanner output: every line of it is a line the tool prints
+    the shipped scanner output, shown to go red (its own self-test)
     the toolchain claims: the shipped documents must agree with the toolchain itself
     the toolchain claims, shown to go red (its own self-test)
     published self-scan self-test

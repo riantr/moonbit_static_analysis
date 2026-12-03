@@ -428,13 +428,19 @@ moonx riantr/moonbit_static_analysis@latest <target> [旗标]
 ## 输出怎么读
 
 ```
-SCANNED	107 files under ...\ML\CI
-CLEAN	.mbti	unchecked=0	...\CI/pof/pkg.generated.mbti
-PARTIAL	.mbt	defects=1	notices=2	unchecked=17	read up to line 36, 57 after it not shown	...\CI/pof/aggregator.mbt
-12:3 - notice: ... (UndefinedName) [behavior, MSA-002, low]
-PARSED	32/107 files understood (29.9%); 75 more read only up to their first parse error
-SUMMARY	files=107	parsed=32	actionable=56	notices=212	unreliable=15759	withheld=6769	unchecked=2841	total=16027	(actionable+notices+unreliable = total; withheld ⊆ unreliable; unchecked calls are not findings)
+SCANNED	1758 files under .repos\moonbitlang\core\0.1.20261126+3c0520448
+CLEAN	.mbti	unchecked=0	.repos\moonbitlang\core\0.1.20261126+3c0520448/v128/pkg.generated.mbti
+FOUND	.mbt	defects=0	notices=25	unchecked=25	.repos\moonbitlang\core\0.1.20261126+3c0520448/bigint/bigint_js.mbt
+19:13 - notice: undefined variable 'N' (UndefinedName) [structural+type+behavior, MSA-002, low]
+PARTIAL	.mbt	defects=0	notices=5	unchecked=12	read up to line 106, 7 after it not shown	.repos\moonbitlang\core\0.1.20261126+3c0520448/string/internal/regex_parser/parser.mbt
+PARSED	1696/1758 files understood (96.4%); 62 more read only up to their first parse error
+SUMMARY	files=1758	parsed=1696	actionable=30	notices=14081	unreliable=953	withheld=100	unchecked=14723	total=15064	(actionable+notices+unreliable = total; withheld ⊆ unreliable; unchecked calls are not findings)
 ```
+
+上面这段是对固定语料 `moonbitlang/core` 的一次扫描，路径相对本仓库；下面那张
+`NOTICES` 表是**同一次**扫描。两块里的每一行都是扫描器真正打印出来的行——
+`_verify/check_output_examples.ps1` 会重扫这个语料，只要这里贴的有一行不是工具
+打印出来的，门禁就变红。
 
 - **`PARSED` 才是头条。** 前端覆盖的是 MoonBit 的一个**子集**，所以它读不懂的部分量的是
   这工具的盲区，不是你的代码。
@@ -1831,7 +1837,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File _verify\release.ps1
 三个测试 target；`moon build --target wasm`；**产物的宿主契约——用户的工具链必须提供的那些符号，
 发布出去的字节和本地构建都要查**；语法探针自己的判定；自身源码自扫；**这份
 README 自己的链接、锚点、版本与计数**；**随包发布的 CLI 技能文件与两份 README 里当作 CLI 输出展示的每一行，
-都真的是 CLI 打印的那一行**；**而随包发布的文档在「告诉读者用哪个命令」这件事上与工具链对账**；**变异门名册，以及一个证明它会变红的自测**；**注册表
+都真的是 CLI 打印的那一行**；**而随包发布的文档里当作扫描输出展示的每一行，都真的是扫描器打印的那一行，
+并且同一份文档为同一次扫描给出的两个数，出自同一次扫描**；**而随包发布的文档在「告诉读者用哪个命令」这件事上与工具链对账**；**变异门名册，以及一个证明它会变红的自测**；**注册表
 到底会收到什么，以及一道保证碎屑不会混进去的检查**；**通知的标签，以及一道保证范围限制不会被
 当成错误的检查**；**帧审计，以及一道保证一个区域只让「它可能读到过」的绑定闭嘴的检查**；已发布包
 自扫的自测；与固定基线的语料比对；逐函数普查及其对照；**行为透镜自己的那张表，跟今天分析器
@@ -1883,6 +1890,8 @@ stage，就是读者找不到的 stage：
     the published pointers, shown to go red (its own self-test)
     the shipped CLI example: every line of it is a line the CLI prints
     the shipped CLI example, shown to go red (its own self-test)
+    the shipped scanner output: every line of it is a line the tool prints
+    the shipped scanner output, shown to go red (its own self-test)
     the toolchain claims: the shipped documents must agree with the toolchain itself
     the toolchain claims, shown to go red (its own self-test)
     published self-scan self-test

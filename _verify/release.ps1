@@ -2157,7 +2157,13 @@ $SSA_COST = 'files=270|unreadable=0|functions=1464|converted=5|partial=1459|decl
 # this tree does not use, the historical measurement published without a scope, and the
 # three habits of the two reference pages that were taken. It moved no analyzer behaviour
 # and no public interface, and it moved no other pin.
-$NARRATIVE_CHAPTERS = '203'
+# 0663. AND AGAIN: 203 -> 204, with chapter 0663, which is the NARRATIVE's account of the
+# SHIPPED SCANNER OUTPUT: THREE documents that show what the scanner prints, all three
+# of them drifted, two of them showed TWO SCANS side by side while the prose between
+# them said they were one, and the gate that now re-scans the pinned corpus and holds
+# every one of those lines to the scanner's own output. It moved no analyzer behaviour
+# and no public interface, and it moved no other pin.
+$NARRATIVE_CHAPTERS = '204'
 
 # 0628. THE PIN THAT HOLDS THE LOOP'S OWN RULE LIST. The goal this repository
 # is written against is "compile the LOOP, and complete every task in
@@ -2287,7 +2293,12 @@ $NARRATIVE_CHAPTERS = '203'
 # 0615 and to 30,288 today, with nothing watching the documents; and the claim that an
 # interface file never carries a parameter list is still asserted in one section of a
 # README that calls it WRONG in another section.
-$LOOP_RULES = '63'
+# 0663. AND AGAIN: 63 -> 64, with the rule this increment adds: a document that shows
+# what the tool PRINTS is a second implementation of what the tool prints, and the
+# scope of that rule is EVERY shipped document and not the one that happened to be
+# noticed. MEASURED: three shipped documents showed the scanner's output; all three
+# had drifted; and the gate that held one of them was never pointed at the other two.
+$LOOP_RULES = '64'
 
 # 0631. THE PIN THAT SAYS WHICH CORE THIS TREE WAS RE-GATED AGAINST. The CI
 # workflows install the toolchain with NO version, so the runner gets the
@@ -4315,6 +4326,75 @@ if ($failed.Count -eq 0) {
     Write-Output ''
     Write-Output ('MISSING STAGE: "' + $stageName + '" ran ' + $seen + ' time(s); it must run once.')
     $failed += 'cli-output-selftest'
+  }
+}
+
+# --- 4e  the shipped documents' scanner output, against the TOOL -----------------
+#
+# 0663. TWO of the documents this repository ships show the SCANNER'S OWN OUTPUT
+# -- `README.md`, `README.zh.md` and the root `SKILL.md` each carry a block of
+# lines the scanner prints -- and NOTHING was reading those blocks. The CLI gate
+# above reads the DEMO output; the links gate reads the NUMBERS; and neither
+# asked whether the lines around the numbers were lines the tool prints.
+#
+# MEASURED 2026-12-03, and all three blocks had drifted, in three ways: the
+# SHAPE had moved (no `unchecked=` field; a SUMMARY missing its third clause),
+# the SEVERITY had moved (`error:` where the tool says `notice:`), and the two
+# READMEs showed a scanner block and a `NOTICES` table from TWO DIFFERENT
+# SCANS while the prose between them said they were one.
+#
+# So the three blocks are now ONE scan of the PINNED corpus, with a
+# repository-relative path so the lines are portable AND checkable, and this
+# gate re-scans that corpus and holds every one of those lines to the scanner's
+# own output. It reads the corpus and the pin out of THIS file, so it cannot
+# drift away from the corpus stage's own pin.
+#
+# It is placed HERE, for the same reason the CLI gate is: it reads the shipped
+# documents, and a stage that reads the tree must not run while a mutation is
+# in flight.
+$OE = Join-Path $root '_verify\check_output_examples.ps1'
+if (-not (Test-Path $OE)) {
+  Write-Output ''
+  Write-Output 'MISSING: _verify\check_output_examples.ps1'
+  $failed += 'output-examples'
+} else {
+  Stage 'the shipped scanner output: every line of it is a line the tool prints' {
+    $prev = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+    $o = & powershell -NoProfile -ExecutionPolicy Bypass -File $OE 2>&1 | Out-String
+    $code = $LASTEXITCODE
+    $ErrorActionPreference = $prev
+    foreach ($ln in ($o -split "`r?`n")) {
+      if ($ln -match '(FAIL|OK:|ABORT|scanner output|scanner prints)') { Write-Output ('  ' + $ln.Trim()) }
+    }
+    if ($code -ne 0) { $script:stageOk = $false }
+  }
+  if (-not $script:lastOk) { $failed += 'output-examples' }
+  $stageName = 'the shipped scanner output: every line of it is a line the tool prints'
+  $seen = @($script:results | Where-Object { $_.Stage -eq $stageName }).Count
+  if ($seen -ne 1) {
+    Write-Output ''
+    Write-Output ('MISSING STAGE: "' + $stageName + '" ran ' + $seen + ' time(s); it must run once.')
+    $failed += 'output-examples'
+  }
+}
+if ($failed.Count -eq 0) {
+  Stage 'the shipped scanner output, shown to go red (its own self-test)' {
+    $prev = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+    $o = & powershell -NoProfile -ExecutionPolicy Bypass -File $OE -SelfTest 2>&1 | Out-String
+    $code = $LASTEXITCODE
+    $ErrorActionPreference = $prev
+    foreach ($ln in ($o -split "`r?`n")) {
+      if ($ln -match '(FAIL|OK:|SELFTEST|ABORT)') { Write-Output ('  ' + $ln.Trim()) }
+    }
+    if ($code -ne 0) { $script:stageOk = $false }
+  }
+  if (-not $script:lastOk) { $failed += 'output-examples-selftest' }
+  $stageName = 'the shipped scanner output, shown to go red (its own self-test)'
+  $seen = @($script:results | Where-Object { $_.Stage -eq $stageName }).Count
+  if ($seen -ne 1) {
+    Write-Output ''
+    Write-Output ('MISSING STAGE: "' + $stageName + '" ran ' + $seen + ' time(s); it must run once.')
+    $failed += 'output-examples-selftest'
   }
 }
 

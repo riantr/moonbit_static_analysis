@@ -72,24 +72,26 @@ moonx riantr/moonbit_static_analysis@0.6.1 riantr/moonbit_doubleML
 understood and what it refused to guess at:
 
 ```
-EXCLUDE	_qa_verify
-TARGET	D:\src\...\ML\CI	D:\src\...\ML\CI
-SCANNED	85 files under D:\src\...\ML\CI
-CLEAN	.mbti	D:\src\...\CI/pof/pkg.generated.mbti
-FOUND	.mbt	defects=0	notices=3	D:\src\...\CI/scm/dag.mbt
-PARTIAL	.mbt	defects=2	notices=1	read up to line 36, 57 after it not shown	D:\src\...\CI/pof/aggregator.mbt
-12:3 - error: ... (UndefinedName) [behavior]
-PARSED	32/107 files understood (29.9%); 75 more read only up to their first parse error
-NOTPARSE	75 files, 6769 finding(s) withheld — they measure what this analyzer
-  does not understand, not what your code does
-  34x  unexpected token `,`
-      e.g. D:\src\...\CI/scm/dag.mbt
-  28x  expected `)`
-      e.g. D:\src\...\CI/pof/aggregator.mbt
-  13x  unexpected token `:`
-      e.g. D:\src\...\CI/pof/queue.mbt
-SUMMARY	files=107	parsed=32	actionable=56	notices=212	unreliable=15759	withheld=6769	total=16027	(actionable+notices+unreliable = total; withheld ⊆ unreliable)
+TARGET	.repos\moonbitlang\core\0.1.20261126+3c0520448	.repos\moonbitlang\core\0.1.20261126+3c0520448
+SCANNED	1758 files under .repos\moonbitlang\core\0.1.20261126+3c0520448
+IFACE	types=1623	values=12532	(dirs=2)
+PRIVTAB	packages=133	names=12353	(package-private top-level names, sibling files only)
+CLEAN	.mbti	unchecked=0	.repos\moonbitlang\core\0.1.20261126+3c0520448/v128/pkg.generated.mbti
+FOUND	.mbt	defects=0	notices=25	unchecked=25	.repos\moonbitlang\core\0.1.20261126+3c0520448/bigint/bigint_js.mbt
+19:13 - notice: undefined variable 'N' (UndefinedName) [structural+type+behavior, MSA-002, low]
+PARTIAL	.mbt	defects=0	notices=5	unchecked=12	read up to line 106, 7 after it not shown	.repos\moonbitlang\core\0.1.20261126+3c0520448/string/internal/regex_parser/parser.mbt
+PARSED	1696/1758 files understood (96.4%); 62 more read only up to their first parse error
+NOTPARSE	62 files, 100 finding(s) withheld — they measure what this analyzer does not understand, not what your code does
+  4x  expected loop variable
+      e.g. .repos\moonbitlang\core\0.1.20261126+3c0520448/string/regex_utf16.mbt
+  4x  unexpected token `~`
+      e.g. .repos\moonbitlang\core\0.1.20261126+3c0520448/string/internal/regex_parser/parser.mbt
+SUMMARY	files=1758	parsed=1696	actionable=30	notices=14081	unreliable=953	withheld=100	unchecked=14723	total=15064	(actionable+notices+unreliable = total; withheld ⊆ unreliable; unchecked calls are not findings)
 ```
+
+The excerpt above is one scan of the pinned `moonbitlang/core` corpus, with the paths
+relative to this repository, and every line of it is a line the scanner prints:
+`_verify/check_output_examples.ps1` re-scans that corpus and holds the block to it.
 
 - **The reason under `NOTPARSE` names the token.** `parse_atom`'s catch-all used to
   emit a bare `unexpected token`, which is true and useless: on wzzc-dev/moui

@@ -28387,3 +28387,139 @@ against it.
   那正是这一轮修掉的**第三个**缺陷的形状 —— 一份清单描述着一道**这个仓库并没有在用**的门禁
 ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ 而**多读的两份文档各自的判据也写在门禁里了**：README 的输出块**由 CLI 自己
   印的标记**挑出来，而**一个没有输出块的 README 是失败，不是沉默**
+
+## 0663: THREE SHIPPED DOCUMENTS SHOW WHAT THE SCANNER PRINTS, ALL THREE HAD DRIFTED, AND TWO OF THEM SHOWED TWO SCANS SIDE BY SIDE
+
+### 1. THE FOURTH PASS HAD A DIFFERENT QUESTION, AND A WIDER SCOPE
+
+0662 audited the two READMEs three times over and found twelve defects. The fourth pass asked a
+different question -- not "is this sentence still true" but "is this line still a line the tool
+prints" -- and its scope had to be every SHIPPED document, because the root `SKILL.md` ships with
+the package exactly as the two READMEs do.
+
+⇒ ⇒ 实测（三份随包文档里**贴着扫描器输出**的块，各一处）：
+
+    README.md      1 块， 6 行     「输出怎么读」
+    README.zh.md   1 块， 6 行     「输出怎么读」
+    SKILL.md       1 块，17 行     「Reading the output」
+
+⇒ ⇒ 而**没有门禁读它们**：`check_cli_output.ps1` 读的是 **demo** 那一块（由 CLI 自己印的
+  `=== <file> ===` 标记挑出来），`check_readme_links.ps1` 读的是**数**，
+  而**没有任何一道门禁问过「这些行是不是工具打印的」**
+
+⇒ ⇒ ⇒ ⇒ 而 LOOP 规则 18 早就写着这件事。0620 把这条规则用在了 `src/cli/SKILL.md` 上，
+  0662 用在了两份 README 的 demo 块上 —— 而**这三块从来不是那两块**
+
+### 2. ALL THREE HAD DRIFTED, IN THREE DIFFERENT WAYS
+
+⇒ ⇒ 实测（今天的扫描器输出，逐行对拍）：
+
+    形状     `CLEAN`/`FOUND`/`PARTIAL` 三行都**没有** `unchecked=` 字段
+            `SUMMARY` 的括号里**少了第三段**（「unchecked calls are not findings」）
+            根 `SKILL.md` 的 `NOTPARSE` 头还停在**折成两行**的旧排版
+    严重度   根 `SKILL.md`：`12:3 - error: ... (UndefinedName) [behavior]`
+            工具印的是 `12:3 - notice: ... (UndefinedName) [structural+type+behavior, MSA-002, low]`
+    数       `SCANNED 107 files under ...\ML\CI` —— 而那棵树**今天扫出来是 7,265 个文件**
+            （`PARSED 7063/7265 files understood (97.2%)`，文档里写的是 `32/107 (29.9%)`）
+
+⇒ ⇒ ⇒ ⇒ 而**最后这一条最要命**：那不是**抄错了**，那是一份**当年的一次快照** ——
+  一台**别的机器**上的**一棵本地树**，**读者复现不了**
+
+⇒ ⇒ ⇒ ⇒ ⇒ ⇒ 而顺带量到的一件事：那棵树**今天还在这台机器上**
+  （`D:\src\MiniMax\Projects\MoonBit\ML\CI`），所以它的**今天**的数是**能重扫**的 ——
+  而重扫出来的正是 **7,265**，与文档里的 **107** 差了**两个数量级**
+
+### 3. THE TWO READMEs SHOWED TWO SCANS SIDE BY SIDE, AND THE PROSE SAID THEY WERE ONE
+
+⇒ ⇒ 实测（两份 README 里相邻的两块）：
+
+    上面那块（扫描器输出）   SUMMARY ... notices=212 ...
+    下面那块（NOTICES 表）   NOTICES  TOTAL  notices=14081 ...
+
+⇒ ⇒ ⇒ ⇒ 而**两份 README 中间的散文写着**「表里的 `notices` 就是 SUMMARY 的 `notices`」
+⇒ ⇒ ⇒ ⇒ ⇒ ⇒ 而**两个数都是真的** —— 212 那次扫描是真的（ML\CI），
+  14081 那次也是真的（`moonbit_core`）
+⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ 错的是**没说出口的那个断言**：它们是同一次
+⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ 而这正是**一个数动了却看不出来**的形状：
+  读者唯一能核对的那句话，**恰恰是两句真话拼起来的**
+
+### 4. WHAT THE BLOCKS ARE NOW: ONE SCAN OF THE PINNED CORPUS, WITH A REPOSITORY-RELATIVE PATH
+
+⇒ ⇒ 而**不是手抄**：一个脚本重扫固定语料，从**工具自己的输出**里挑出要贴的行，
+  并在写盘之前断言**每一行都真的在工具输出里**；那个脚本还断言**语料和 pin 是从
+  `_verify/release.ps1` 里读出来的**，所以文档用的语料与语料那一步核的语料**是同一棵**
+
+⇒ ⇒ 实测（挑出来的那几行，逐字来自那次扫描）：
+
+    SCANNED  1758 files under .repos\moonbitlang\core\0.1.20261126+3c0520448
+    PARSED   1696/1758 files understood (96.4%); 62 more read only up to their first parse error
+    SUMMARY  files=1758 parsed=1696 actionable=30 notices=14081 unreliable=953 withheld=100
+             unchecked=14723 total=15064
+
+⇒ ⇒ ⇒ ⇒ 而**这个语料是门禁自己 pin 着的**（`_verify/release.ps1` 的 `moonbit_core`），
+  所以文档里的数与语料那一步核的数**是同一个数**
+⇒ ⇒ ⇒ ⇒ ⇒ 而**路径是相对的**，所以文档里那行字**在任何机器上都长一样**；
+  工具把目标**按给它的样子**打印出来 —— 路径的**形式**本身就是那行字的一部分
+⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ 而顺带修好了一件**本来就自相矛盾**的事：
+  两份 README 的两块**现在出自同一次扫描**，所以「表里的 `notices` 就是 SUMMARY 的 `notices`」
+  **第一次是真的**
+⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ 而**根 `SKILL.md` 那块多出的三行**也是真的：
+  `TARGET`/`IFACE`/`PRIVTAB` 三行现在出现在块里，而 `PRIVTAB` 那行**散文里本来就在讲**
+  ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ 而**发现那一行被放在它自己那个文件的 `FOUND` 行下面** ——
+  脚本是**先找到那一行、再往上找它上面那一行 `FOUND`**，不是挑一个不相干的行来配
+
+### 5. THE GATE, THE CONTROL, AND THE WAYS IT WAS SHOWN TO GO RED
+
+⇒ ⇒ 新门禁 `_verify/check_output_examples.ps1`：重扫固定语料（相对路径、同语料阶段参数），
+  挑出三份文档里**首行属于扫描输出种类**的裸块，逐行要求「**这一行必须是工具真打印的行**」，
+  并且要求**一份文档的 `SUMMARY` 与它的 `NOTICES` 表是同一次扫描**
+
+⇒ ⇒ 实测（自测，**15 项检查**：三份文档各 5 项）：
+
+    对照（文档原样）                            通过
+    严重度被挪（`notice:` → `error:`）          被抓住，并点名那一行
+    第二次扫描的数（`notices=14081` → `notices=212`）  被抓住**两次**：既是不被打印的行，
+                                              又和 `SUMMARY` 对不上
+    输出块被删掉                               被抓住：「这份文档不再展示任何扫描器输出」
+
+⇒ ⇒ ⇒ ⇒ 而**门禁变红**是用**上一轮提交里的真实文档**证的（不是复刻）：
+  在一个临时根目录里用目录联接借到真的 `_build` 与 `.repos`，把 `HEAD` 的三份文档放进去
+
+    对照（今天的三份文档）        退出码 0
+    `HEAD` 的三份文档            退出码 1，**31 个问题**（29 行 + 2 次对账失败）
+    只换回 README.md             退出码 1
+    只换回 README.zh.md          退出码 1
+    只换回 SKILL.md              退出码 1
+
+⇒ ⇒ ⇒ ⇒ ⇒ ⇒ 而**那 31 个问题里最有价值的一个**是那句对账：
+  `README.md shows two scans: its SUMMARY says 212 notices and its NOTICES table says 14081.`
+⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ 而它**正是第 3 节里那个没人能看出来的矛盾** ——
+  门禁现在**用一次对账**把它读出来
+⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ 而**「没有输出块」也算失败**，
+  因为删掉那块门禁就**什么都不检查**了 —— 而**什么都不检查的门禁和没有门禁是一回事**
+
+⇒ ⇒ 而顺带修掉了 0662 引入的一处**措辞**：`check_cli_output.ps1` 的失败汇总行印的是
+  **问题数**、却写成「行数」，所以「文档没有输出块」会被报成
+  「1 line(s) ... are not what the CLI prints」—— 那是关于**零行**的一句话
+⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ 而现在它分成两笔账：**行**与**没有输出块的文档**，
+  两者分开报 —— 门禁失败时**说的是哪一件坏了**，和**怎么坏的**一样重要
+
+### 6. WHAT THIS INCREMENT DID NOT DO
+
+⇒ ⇒ 它**没有**改分析器行为，**没有**改公开接口，**没有**动别的 pin
+⇒ ⇒ 它**没有**把 `ML\CI` 那棵树的名字换掉 —— 那棵树**还在这台机器上**，
+  而它现在有 **7,265** 个文件，所以那份快照**不可能**是今天的输出
+⇒ ⇒ 它**没有**把根 `SKILL.md` 散文中那些 **moui** 的数改掉：那些是**带版本号的历史记录**
+  （「as of 0.4.18」「as of 0.4.19」「since 0.4.21」），或者是**语料自身的性质**
+  （`moui` 是固定语料，它的 24 个站点不会动）
+  ⇒ ⇒ ⇒ ⇒ 而**改写历史不是纠正**
+⇒ ⇒ 它**没有**动 `METRICS` 块 —— 那块是**分析器自己的树**，
+  由 `check_readme_links.ps1` 从 pin **推导**（0618 就这么做的），是另一道门禁的事
+⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ 而新门禁**故意不选** `METRICS` 那一类行，
+  理由写在它自己的头里：**那不是这个语料的输出**
+⇒ ⇒ 而**这一章的每个数**都是**这一轮量出来的**：7,265、7063/7265、96.4%、1758、
+  14081、14723、15064、31、15 —— 而**文档里那几行是程序从工具输出里挑出来的**，
+  不是手抄的
+⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+  而**这一轮唯一没有量的一件事**，现在写在这里：**根 `SKILL.md` 散文里那些 moui 的数**，
+  **没有一道门禁钉住**，也**没有一道门禁读它们** —— 它们今天只是**看起来对**。

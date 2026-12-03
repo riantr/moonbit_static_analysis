@@ -5720,6 +5720,25 @@ above were measured, not guessed: the same command the corpus stage runs, over t
 `moonbitlang/core`, reproduces the pin's SUMMARY byte for byte. No analyzer behaviour and no
 public interface changed in this increment.
 
+AND THE SHIPPED DOCUMENTS WERE AUDITED AGAINST WHAT THE SCANNER PRINTS, AND THAT FOUND THE
+SAME SHAPE OF DEFECT IN THREE PLACES. The two READMEs and the root `SKILL.md` each paste a
+block of the scanner's own output, and nothing was reading those blocks: the CLI-output gate
+reads the demo block, the links gate reads the numbers, and neither asked whether the lines
+around the numbers were lines the tool prints. All three had drifted -- the shape had moved
+(no `unchecked=` field, a `SUMMARY` missing its third clause), the severity had moved
+(`12:3 - error: ... (UndefinedName) [behavior]` where the tool prints `notice:` with the family
+id and the confidence in the tag), and the two READMEs showed a scanner block whose `SUMMARY`
+said `notices=212` next to a `NOTICES` table that said `notices=14081`, while the prose between
+them said the two were one number. The blocks are now ONE scan of the pinned
+`moonbitlang/core` corpus, with repository-relative paths so the lines are the same on any
+machine, and a new gate re-scans that corpus and holds every one of those lines to the
+scanner's own output -- and asks whether the `SUMMARY` and the `NOTICES` table in one document
+are the same scan. It was shown to go red against the documents as they were at the previous
+commit: 31 problems, and each of the three red on its own; and its own self-test shows it
+catching a moved severity, a second scan's number, and a deleted block -- which is the way a
+gate goes quietly blind. No analyzer behaviour and no public interface changed in this
+increment.
+
 ### THE MEASUREMENT THIS RELEASE SHIPS
 
 Taken on the published corpus `riantr/LunaFlow@0.1.40` with the analyzer of this release:

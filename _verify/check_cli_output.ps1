@@ -402,7 +402,15 @@ if ($null -eq $toolOut) {
   exit 1
 }
 $toolLines = @(($toolOut -split "`r?`n") | ForEach-Object { $_.TrimEnd() })
+# THE THREE COUNTS ARE THREE COUNTS. A "problem" is a problem; a line that is
+# not what the CLI prints is a line; and a document with no output block is a
+# document this gate checked NOTHING in. MEASURED 0663: the summary line used to
+# print the PROBLEM count and call it a count of lines -- so a document whose
+# output block had been deleted was reported as "1 line(s) ... are not what the
+# CLI prints", which is a sentence about zero lines.
 $bad = 0
+$mismatch = 0
+$noBlock = 0
 foreach ($d in $targets) {
   $docPath2 = Join-Path $root $d.Rel
   if (-not (Test-Path -LiteralPath $docPath2)) {
@@ -421,11 +429,13 @@ foreach ($d in $targets) {
     # failure, not a silence.
     Write-Output ('  FAIL: ' + $d.Label + ' has no output block, so this gate checked nothing in it.')
     $bad++
+    $noBlock++
     continue
   }
   foreach ($m in $res.Bad) {
     Write-Output ('  FAIL: ' + $d.Label + ' block ' + $m.Block + ' shows a line the CLI does not print: ' + (Get-SafeText $m.Line))
     $bad++
+    $mismatch++
   }
   if ($res.Bad.Count -eq 0) {
     Write-Output ('  OK: every one of the ' + $res.Checked + ' line(s) ' + $d.Label + ' shows as output is a line the CLI prints.')
@@ -435,5 +445,10 @@ if ($bad -eq 0) {
   Write-Output ('  OK: every shipped document that shows the CLI output shows it the way the CLI prints it.')
   exit 0
 }
-Write-Output ('  ' + $bad + ' line(s) of the shipped example are not what the CLI prints.')
+# THE SUMMARY SAYS WHAT WENT WRONG, and the two failures are not the same thing.
+$parts = @()
+if ($mismatch -gt 0) { $parts += ($mismatch.ToString() + ' line(s) of the shipped example are not what the CLI prints') }
+if ($noBlock -gt 0) { $parts += ($noBlock.ToString() + ' document(s) show no output block, so this gate checked nothing in them') }
+if ($parts.Count -eq 0) { $parts += ($bad.ToString() + ' problem(s)') }
+Write-Output ('  ' + ($parts -join '; ') + '.')
 exit 1
