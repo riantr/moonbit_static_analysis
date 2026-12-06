@@ -9507,7 +9507,7 @@ against this tree, so it cannot rot without the gate saying so.
     row 3  src/sa/profile.mbt:285       fn parse_nosec
     row 3  src/sa/profile.mbt:380       fn apply_nosec
     row 3  src/sa/profile.mbt:425       fn stale_report
-    row 3  src/sa/main.mbt:1618         fn filtered_reports
+    row 3  src/sa/main.mbt:1710         fn filtered_reports
     --- END TRANSFER MAP ---
 
 AND 0613 MOVED THREE OF THE LINES, and the map moved with them. The map is a map of
@@ -28524,7 +28524,16 @@ the package exactly as the two READMEs do.
   而**这一轮唯一没有量的一件事**，现在写在这里：**根 `SKILL.md` 散文里那些 moui 的数**，
   **没有一道门禁钉住**，也**没有一道门禁读它们** —— 它们今天只是**看起来对**。
 
-## 0664-0669: SIXTY-SEVEN PROJECTS, FIFTEEN LANGUAGE SHAPES, AND A VERSION NUMBER MEASURED BY A CONSUMER THAT STOPS COMPILING
+## 0664 -- SIXTY-SEVEN PROJECTS, FIFTEEN LANGUAGE SHAPES, AND A VERSION NUMBER MEASURED BY A CONSUMER THAT STOPS COMPILING (INCREMENTS 0664-0669)
+
+⇒ ⇒ 这一章覆盖 **0664–0669** 六个增量（逐条在第 2 节里），而它的**章节号是 0664**：
+  章节列表必须**连续**，读者按号找过来时，缺号看起来像**丢了章节**。
+  ⇒ ⇒ ⇒ 而它原来的写法是 `## 0664-0669:` —— 一个**区间**形式，而门禁的章节规则只认**五种**形式
+  （`0564:` / `0477 --` / `0.4.30, 0440:` / `0494b:` / `0521.`），**区间不在其中**
+  ⇒ ⇒ ⇒ ⇒ ⇒ 所以那一章对**计数规则**、**丢标题规则**和**重号规则**都是**看不见的**：
+    门禁量到 **204** 章，而钉子上写的是 **205** —— 而这不是「钉子过期」，是**那一章没有形状**
+  ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ 而修法是**改文档**，不是**改规则**：规则是契约，而区间形式当键
+    **永远不会和自己的端点撞号**，放宽它等于在同一口气里**削弱**重号规则
 
 ### 1. THE CORPUS, AND WHY IT WAS READ-ONLY
 

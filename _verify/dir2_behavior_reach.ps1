@@ -15,7 +15,7 @@ param([string]$Root = '')
 #     async               printed  252  total 1656   behavior 0
 #     proton              printed  497  total 1799   behavior 0
 #     proton_contract     printed    0  total   29   behavior 0
-#     moonbit_core        printed 1804  total 15064  behavior 8  only 7
+#     moonbit_core        printed 1796  total 15058  behavior 8  only 7
 #
 # CORRECTED 2026-11-23. THIS ROW MOVED WITH 0640, AND 0642 IS THE INCREMENT THAT
 # PAYS THE DEBT. The row said:

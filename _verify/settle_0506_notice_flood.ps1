@@ -94,7 +94,7 @@ $WANT_CORE_FILES   = 1758    # files in the pinned corpus
 # 1,679, 984 parsed -> 1,621, 33 actionable -> 30. They are the same three
 # numbers the release gate's corpus stage pins, read here so the settle and
 # the gate cannot drift apart.
-$WANT_CORE_ACTIONABLE = 30
+$WANT_CORE_ACTIONABLE = 22
 $WANT_CORE_PARSED    = 1696
 
 $fail = 0

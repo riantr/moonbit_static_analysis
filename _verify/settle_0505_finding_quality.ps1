@@ -309,7 +309,7 @@ New-Item -ItemType Directory -Force -Path $ifd | Out-Null
   'package "probe/lib"'
   ''
   '// Values'
-  'pub fn Command(String) -> Int'
+  'pub fn Probe0505Callee(String) -> Int'
 ) -join "`n"), $enc)
 
 function New-Fixture {
@@ -322,9 +322,9 @@ function New-Fixture {
   return $p
 }
 
-$callOk = "fn main() -> Unit {`n  let x = Command(`"hello`")`n  ignore(x)`n}`n"
-$callBad = "fn main() -> Unit {`n  let x = Command(`"hello`", `"too many`")`n  ignore(x)`n}`n"
-$siblingDef = "fn Command(s : String) -> Int {`n  s.length()`n}`n"
+$callOk = "fn main() -> Unit {`n  let x = Probe0505Callee(`"hello`")`n  ignore(x)`n}`n"
+$callBad = "fn main() -> Unit {`n  let x = Probe0505Callee(`"hello`", `"too many`")`n  ignore(x)`n}`n"
+$siblingDef = "fn Probe0505Callee(s : String) -> Int {`n  s.length()`n}`n"
 $localDef = $siblingDef + "`n" + $callBad
 
 $a0 = New-Fixture 'a0_no_iface' @{ 'user.mbt' = $callBad }
@@ -333,6 +333,43 @@ $a2 = New-Fixture 'a2_cross_bad' @{ 'user.mbt' = $callBad }
 $a3 = New-Fixture 'a3_same_bad'  @{ 'user.mbt' = $localDef }
 $a4 = New-Fixture 'a4_unknown'   @{ 'user.mbt' = "fn main() -> Unit {`n  let x = nosuchfn(1)`n  ignore(x)`n}`n" }
 $a5 = New-Fixture 'a5_sibling_bad' @{ 'lib.mbt' = $siblingDef; 'user.mbt' = $callBad }
+
+# A0p -- THE FIXTURE'S PRECONDITION, CHECKED, because the ENVIRONMENT MOVED.
+#
+# A0 says "the name is then declared NOWHERE", and since 0664 the toolchain's
+# OWN core interfaces are indexed as ambient names -- so a name the toolchain
+# declares is NOT declared nowhere. MEASURED 2026-12-06: the fixture's name was
+# `Command`, and `moonbitlang/core/argparse` declares `pub fn Command::Command(...)`
+# -- so the name resolved from the toolchain, and A0 went SILENT (0 findings
+# where it wants 1 UndefinedName).
+#
+# THE PREMISE DID NOT MOVE; THE NAME DID. The control's claim is "a name that is
+# declared nowhere is reported, and THAT is what makes A2's silence attributable
+# to the interface file being read" -- and that claim needs a name that is
+# declared nowhere, INCLUDING in the toolchain's core. So the fixture's name is
+# now one the toolchain does not declare, and THIS ROW CHECKS THAT, because a
+# fixture that quietly stops testing its premise is worse than a red row: it
+# would make A0's silence look like a pass.
+$coreDir = ''
+if ($env:MOON_HOME -ne '') {
+  $p = Join-Path $env:MOON_HOME 'lib\core'
+  if (Test-Path -LiteralPath $p) { $coreDir = $p }
+}
+if ($coreDir -eq '' -and $env:USERPROFILE -ne '') {
+  $p = Join-Path $env:USERPROFILE '.moon\lib\core'
+  if (Test-Path -LiteralPath $p) { $coreDir = $p }
+}
+if ($coreDir -eq '') {
+  Say-OK 'A0p' 'SKIPPED' 'the toolchain''s core directory was not found, so the precondition could not be checked'
+} else {
+  $hits = @(Get-ChildItem -Path $coreDir -Recurse -Filter 'pkg.generated.mbti' -File -ErrorAction SilentlyContinue |
+    Select-String -Pattern '\bProbe0505Callee\b' -ErrorAction SilentlyContinue)
+  if ($hits.Count -eq 0) {
+    Say-OK 'A0p' 'ABSENT' 'the fixture name is declared nowhere in the toolchain core, so A0 still tests what it says'
+  } else {
+    Say-Bad 'A0p' 'ABSENT' ($hits.Count.ToString() + ' declaration(s) in the toolchain core') 'the fixture name must be declared nowhere, or A0 no longer tests its premise'
+  }
+}
 
 # A0 -- THE CONTROL THAT MAKES A2 READABLE. The same wrong-arity call, with
 # the interface directory NOT passed. The name is then declared nowhere, so

@@ -15,7 +15,7 @@ It reads every MoonBit toolchain file kind — `.mbt` / `.mbtx` / `.mbti` / `.mb
 `.mbtp` — and it **never modifies the target**: the analysed repository neither depends on
 this module nor is touched by it.
 
-Measured on the **published** `riantr/moonbit_static_analysis@0.6.1` over the published
+Measured on the **published** `riantr/moonbit_static_analysis@0.7.0` over the published
 `riantr/LunaFlow@0.1.40` (78 files): **75 parsed (96.1%), 3 actionable** — and all three are in
 the package's own `fixtures/eva_demo/lib.mbt`, a demo file whose comments announce the first two
 (`DIVISION BY ZERO, definite`, `OUT OF BOUNDS, negative`); the third is a dead store, the initial
@@ -25,7 +25,7 @@ finish are reported `PARTIAL` with **0** findings withheld from them. `moon chec
 that same tree reports **93 warnings and no error**: the compiler does not diagnose the two
 runtime-fatal shapes above (measured with a positive control beside it — it does diagnose a type
 mismatch in the same probe). Reproduce it with
-`moonx riantr/moonbit_static_analysis@0.6.1 riantr/LunaFlow@0.1.40`.
+`moonx riantr/moonbit_static_analysis@0.7.0 riantr/LunaFlow@0.1.40`.
 
 ## Contents
 
@@ -103,14 +103,14 @@ callee's signature was never read. A boundary without a named cause is an excuse
 ## Installation
 
 ```bash
-moon add riantr/moonbit_static_analysis@0.6.1
+moon add riantr/moonbit_static_analysis@0.7.0
 ```
 
 Then import it in your `moon.mod`:
 
 ```moonbit
 import {
-  "riantr/moonbit_static_analysis@0.6.1",
+  "riantr/moonbit_static_analysis@0.7.0",
 }
 ```
 
@@ -122,7 +122,7 @@ supply every one of them when the module is instantiated. `moonx` supplies them 
 async runtime that ships with **your** MoonBit toolchain.
 
 **The set is measured, not stated, and it is a FLOOR rather than a mirror.** The published
-0.6.1 artifact imports **93** symbols; this tree's own release build of the *same source* —
+0.7.0 artifact imports **93** symbols; this tree's own release build of the *same source* —
 rebuilt against the toolchain this host now has, and carrying `--out` — imports **93** as well — and
 the contract is **94**, one wider than either, because a floor has to cover the artifact an older build
 produced as well as the one this build produces. `moon publish` uploads the **source** and
@@ -390,7 +390,7 @@ A scan result is a claim about a specific tree, read by a specific toolchain, at
 moment. All three go in the filename — `<package>_<version>_<moonbit>_<stamp>.mmd`:
 
 ```
-moonbit_static_analysis_0.6.1_0.1.20261023_20261024T060000Z.mmd
+moonbit_static_analysis_0.7.0_0.1.20261023_20261024T060000Z.mmd
 moonbitlang-core_0.1.20261105+65efd5b93_0.1.20261104_20261114T060000Z.mmd
 tree_unknown_unknown_0.1.20261104_20261114T055946Z.mmd     # version not determined
 ```
@@ -485,7 +485,7 @@ FOUND	.mbt	defects=0	notices=25	unchecked=25	.repos\moonbitlang\core\0.1.2026112
 19:13 - notice: undefined variable 'N' (UndefinedName) [structural+type+behavior, MSA-002, low]
 PARTIAL	.mbt	defects=0	notices=5	unchecked=12	read up to line 106, 7 after it not shown	.repos\moonbitlang\core\0.1.20261126+3c0520448/string/internal/regex_parser/parser.mbt
 PARSED	1696/1758 files understood (96.4%); 62 more read only up to their first parse error
-SUMMARY	files=1758	parsed=1696	actionable=30	notices=14081	unreliable=953	withheld=100	unchecked=14723	total=15064	(actionable+notices+unreliable = total; withheld ⊆ unreliable; unchecked calls are not findings)
+SUMMARY	files=1758	parsed=1696	actionable=22	notices=14081	unreliable=955	withheld=100	unchecked=15038	total=15058	(actionable+notices+unreliable = total; withheld ⊆ unreliable; unchecked calls are not findings)
 ```
 
 The excerpt above is one scan of the pinned `moonbitlang/core` corpus, with the paths
@@ -697,7 +697,7 @@ said nothing about any of them, so *I could not check this* and *there is nothin
 report* were the same output — and a file with no findings and four hundred unchecked
 calls printed exactly like a clean file. Now the count is on the file's own verdict line
 (`unchecked=N`) and on the `SUMMARY`, where it is deliberately **not** part of the sum.
-Measured on the seven pinned corpora: **30,288** unchecked calls, against **31** actionable
+Measured on the seven pinned corpora: **30,837** unchecked calls, against **23** actionable
 findings — and that first number is the seven corpora pins' own sum, which is why the
 release gate derives it from those pins rather than reading it from here.
 
@@ -705,8 +705,8 @@ release gate derives it from those pins rather than reading it from here.
 here rather than left for a reader to find.** It said that an interface file carries a
 name and never a parameter list — and that sentence was a fact in the source once. It is
 **false**: the interface file **does** carry the parameter list, `src/core/iface_sig.mbt`
-reads it, and the cross-file calls it makes checkable are counted — **2,930** of them over
-the eight trees, **2,269** of them with a declared arity that agrees with the call (see
+reads it, and the cross-file calls it makes checkable are counted — **2,943** of them over
+the eight trees, **2,281** of them with a declared arity that agrees with the call (see
 [the cross-file signatures](#and-the-cross-file-signatures-it-used-to-throw-away-are-read-now)).
 A sentence that has been refuted is not left standing next to the measurement that
 refutes it.
@@ -721,17 +721,17 @@ the sentence named are the only two that **report** anything. The other three ar
 
 | reason | this tree | the seven corpora | reports? |
 |---|---:|---:|---|
-| a method call — the lens has no signature for a method | **3,868** | **21,288** | silent |
-| a callee that is not callable | **477** | **7,670** | reports (`MSA-008`) |
-| a cross-file value whose signature was never read | **193** | **1,929** | silent |
+| a method call — the lens has no signature for a method | **3,937** | **21,743** | silent |
+| a callee that is not callable | **413** | **5,491** | reports (`MSA-008`) |
+| a cross-file value whose signature was never read | **202** | **1,938** | silent |
 | a `..` chain link — the lens has no signature for it | **0** | **107** | silent |
 | a name that did not resolve at all | **0** | **19** | reports (`MSA-002`) |
-| **the remainder** | **4,538** | **31,013** | |
+| **the remainder** | **4,552** | **29,298** | |
 
-So **89.5 %** of this tree's 4,538 unverified call sites are silent, **75.2 %** of the
-corpora's 31,013 are, and **85.2 %** of this tree's remainder is one reason the old
+So **90.9 %** of this tree's 4,552 unverified call sites are silent, **81.2 %** of the
+corpora's 29,298 are, and **86.5 %** of this tree's remainder is one reason the old
 sentence never named — a method call. Across the seven corpora and this repository's own
-source together: **35,551** unverified call sites, of which **25,156** are method calls.
+source together: **33,850** unverified call sites, of which **25,680** are method calls.
 The old sentence was not wrong about the two classes it named — those are the two that
 report — but it was wrong about the **whole**, and a reader could not tell which part of
 the remainder was which. The split is printed by the analyzer as its own
@@ -781,12 +781,12 @@ implements, and the one place where the framework and this tree disagree — are
 Every declaration or expression form it reads past **without analysing** is reported as a
 notice, and the notice is a statement about the tool, not about your code — so it is
 rendered **`notice:`**, a label of its own rather than a borrowed `error:`. Measured on this
-project's own source (288 files), with the per-file printing cap lifted so the count is the
+project's own source (295 files), with the per-file printing cap lifted so the count is the
 whole finding set:
 
 | notice | n | | notice | n |
 |---|---:|---|---|---:|
-| `test` declaration | 1854 | | `const` declaration | 7 |
+| `test` declaration | 1908 | | `const` declaration | 7 |
 | `if` expression | 102 | | `short lambda` | 8 |
 | `struct` declaration | 121 | | `type` declaration | 7 |
 | `anonymous function literal` | 48 | | `try` expression | 1 |
@@ -795,7 +795,7 @@ whole finding set:
 Removing one of those rows needs an AST node for that form, which is why they are features
 and not notices to be reworded. The distinction that matters is not the wording but the
 **position**: **159** of them sit inside a function's extent and can switch that body's
-audit off, so they are printed one per line; the other **2028** sit outside every function's
+audit off, so they are printed one per line; the other **2082** sit outside every function's
 extent, hide nothing, and are counted by shape in one table at the end of the scan.
 
 **The split is the analyzer's own geometry, and it is a position rather than a wording.**
@@ -848,10 +848,10 @@ line.
 | a genuine defect in the file | `error:` | actionable |
 
 Measured across the seven pinned corpora and this repository's own source, with the
-per-file printing cap lifted so the count is the whole finding set: **24,106** notices —
+per-file printing cap lifted so the count is the whole finding set: **24,160** notices —
 every declared scope limit, plus the low-confidence findings demoted in 0.4.38. The scan
 says so itself: its `NOTICES` table counts **4,055** of them as printed per line and
-**20,051** as aggregated — which is 4,055 + 20,051 = 24,106, the same number — and the 4,055
+**20,105** as aggregated — which is 4,055 + 20,105 = 24,160, the same number — and the 4,055
 is exactly the number of rendered notice lines, the scope limits and the demoted findings
 together. A genuine defect of this family would
 render `error:`, and the release gate counts those separately and requires zero — and there
@@ -874,12 +874,12 @@ false positive on correct code.
 
 Measured, and the number is the reason this is worth reading. With the region suppression
 switched off — one line in `Walker::holes_in`, and the diff against the shipped build —
-the tool produces **706** `UnusedLocal` and **1,350** `UnusedParam` findings across the
-seven pinned corpora and this repository's own source — the same 288 files the notice table
+the tool produces **707** `UnusedLocal` and **1,350** `UnusedParam` findings across the
+seven pinned corpora and this repository's own source — the same 295 files the notice table
 above counts, with `_verify/` excluded because it holds no tracked source, so the pair is
 reproducible from a clean checkout. With it on, as it ships, it
 produces **one** of them: a local assigned and never read, in `moonbit_labeler`. So the
-suppression is hiding **705** locals and **1,350** parameters, and the per-binding
+suppression is hiding **706** locals and **1,350** parameters, and the per-binding
 narrowing recovers **none** of them on today's corpora — every one of those bindings is
 declared *before* its region, and the region could still have read it. What the narrowing
 buys is that regions are judged one binding at a time, so that **reading** a region
@@ -1937,8 +1937,8 @@ target was resolvable all along:
 
 | the deck's p.40 pair | count |
 |---|---|
-| cross-file calls whose callee the `.mbti` declares a signature for | **2,930** |
-| of those, the ones whose declared arity agrees with the argument count of the call | **2,269** |
+| cross-file calls whose callee the `.mbti` declares a signature for | **2,943** |
+| of those, the ones whose declared arity agrees with the argument count of the call | **2,281** |
 
 **AND THE 661 THAT DISAGREE ARE NOT A BUG IN THE ARITHMETIC — THEY ARE A WARNING ABOUT THE
 TABLE.** The interface table is **flat**: every `.mbti` under `.repos` is merged into one
@@ -2134,25 +2134,25 @@ subscript while `x` has three, so a variable with exactly one definition keeps i
 phi-functions"* and *"May introduce inefficiency problem when translating to machine code (due to
 copy operations)"* — and neither claim carries a number. On the lecture's own twelve-instruction
 program: **8** variables become **16** versions, **8** phi-functions appear, and taking them away
-would need **16** copies. Over this project's own source — 270 files, 1,464 functions, 9,354
-instructions of 3AC — the same measurement gives **1,191** variables becoming **2,831** versions,
-**976** phi-functions and **2,420** copies. The claim is not a figure of speech.
+would need **16** copies. Over this project's own source — 277 files, 1,478 functions, 9,569
+instructions of 3AC — the same measurement gives **1,204** variables becoming **2,879** versions,
+**993** phi-functions and **2,489** copies. The claim is not a figure of speech.
 
 The measurement is a mode of the scanner, `--ssa-cost`, and it prints one line:
 
 ```
-SSA-COST	files=270	unreadable=0	functions=1464	converted=5	partial=1459	declined=6666	…
+SSA-COST	files=277	unreadable=0	functions=1478	converted=5	partial=1473	declined=6792	…
 ```
 
 It reports its **coverage** beside the numbers, because a number without its coverage is half a
-number: the files read, the functions measured, and the statements the lowering declined (6,666
+number: the files read, the functions measured, and the statements the lowering declined (6,792
 of them — the 3AC layer converts the statements it understands and counts the rest). The release
 gate pins the line, so the next increment that moves it has to move the pin on purpose.
 ## Verification
 
 ```bash
 moon check --target all --deny-warn   # 0 errors, 0 warnings (js / native / wasm / wasm-gc)
-moon test --deny-warn                # 1854/1854 on wasm; 1683/1683 on js and wasm-gc
+moon test --deny-warn                # 1908/1908 on wasm; 1737/1737 on js and wasm-gc
 moon run src/cli                     # program demo + file-kind demo + sample machine audit
 ```
 
@@ -2446,11 +2446,6 @@ and one `unknown (incomplete)`**, and the experiment below is what says why.
 The release-by-release history — every version's changes, the measurement behind each
 change, and the correction when one was needed — is in **[CHANGELOG.md](CHANGELOG.md)**
 ([中文](CHANGELOG.zh.md)).
-
-> **NOTE: the released artifact is older than this tree, because the source has moved under
-> version 0.6.1.** The published 0.6.1 was cut before this tree's `src/` moved, and what
-> moved is the analyzer itself: increments 0664 to 0669. The next release ships the moved
-> source.
 
 ## Contributing
 

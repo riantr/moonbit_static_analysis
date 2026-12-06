@@ -34,7 +34,7 @@ analyzer → registry → target source.
 Pin a version when reproducibility matters:
 
 ```sh
-moonx riantr/moonbit_static_analysis@0.6.1 riantr/moonbit_doubleML
+moonx riantr/moonbit_static_analysis@0.7.0 riantr/moonbit_doubleML
 ```
 
 > `moonx` is the recommended invocation. It downloads the **prebuilt wasm** that
@@ -74,7 +74,7 @@ understood and what it refused to guess at:
 ```
 TARGET	.repos\moonbitlang\core\0.1.20261126+3c0520448	.repos\moonbitlang\core\0.1.20261126+3c0520448
 SCANNED	1758 files under .repos\moonbitlang\core\0.1.20261126+3c0520448
-IFACE	types=1623	values=12532	(dirs=2)
+IFACE	types=1623	values=12532	(dirs=3)
 PRIVTAB	packages=133	names=12353	(package-private top-level names, sibling files only)
 CLEAN	.mbti	unchecked=0	.repos\moonbitlang\core\0.1.20261126+3c0520448/v128/pkg.generated.mbti
 FOUND	.mbt	defects=0	notices=25	unchecked=25	.repos\moonbitlang\core\0.1.20261126+3c0520448/bigint/bigint_js.mbt
@@ -86,7 +86,7 @@ NOTPARSE	62 files, 100 finding(s) withheld — they measure what this analyzer d
       e.g. .repos\moonbitlang\core\0.1.20261126+3c0520448/string/regex_utf16.mbt
   4x  unexpected token `~`
       e.g. .repos\moonbitlang\core\0.1.20261126+3c0520448/string/internal/regex_parser/parser.mbt
-SUMMARY	files=1758	parsed=1696	actionable=30	notices=14081	unreliable=953	withheld=100	unchecked=14723	total=15064	(actionable+notices+unreliable = total; withheld ⊆ unreliable; unchecked calls are not findings)
+SUMMARY	files=1758	parsed=1696	actionable=22	notices=14081	unreliable=955	withheld=100	unchecked=15038	total=15058	(actionable+notices+unreliable = total; withheld ⊆ unreliable; unchecked calls are not findings)
 ```
 
 The excerpt above is one scan of the pinned `moonbitlang/core` corpus, with the paths
@@ -274,15 +274,15 @@ for one has been told nothing about the scale. `--metrics` appends the block
 that carries the scale:
 
 ```
-METRICS	read	files=288	parsed=288	partial=0	understood=100.0%
-METRICS	calls	sites=5702	checked=1164	not-verified=4538	checked-share=20.4%	(...)
-METRICS	unverified-split	sig-unknown=193	not-callable=477	unresolved=0	method=3868	dotdot=0	sum=4538	not-verified=4538	(...)
-METRICS	findings	total=2187	high=0	low=0	undecided=2187	(...)
-METRICS	family	MSA-001	ParseError	severity=error	high=0	low=0	undecided=2187	total=2187
+METRICS	read	files=295	parsed=295	partial=0	understood=100.0%
+METRICS	calls	sites=5797	checked=1245	not-verified=4552	checked-share=21.4%	(...)
+METRICS	unverified-split	sig-unknown=202	not-callable=413	unresolved=0	method=3937	dotdot=0	sum=4552	not-verified=4552	(...)
+METRICS	findings	total=2241	high=0	low=0	undecided=2241	(...)
+METRICS	family	MSA-001	ParseError	severity=error	high=0	low=0	undecided=2241	total=2241
 ```
 
-*(those are the analyzer's own tree, scanned by its own build — 288 files, every
-finding a declared scope limit, and a call-argument adequacy of 20.4%.)*
+*(those are the analyzer's own tree, scanned by its own build — 295 files, every
+finding a declared scope limit, and a call-argument adequacy of 21.4%.)*
 
   * **read** — `parsed/files`, the same ratio the `PARSED` line prints. A file
     the frontend did not understand is measured as blindness, not as a clean
@@ -295,13 +295,13 @@ finding a declared scope limit, and a call-argument adequacy of 20.4%.)*
     **2** sites and not 3 (measured). ⇒ the share is an **upper bound** on what
     was verified; it can overstate and cannot understate.
     `not-verified` has **FIVE** reasons, and the analyzer prints them in its own
-    `METRICS unverified-split` row: a method call (**3,868** on this tree), a callee
-    that is not callable (**477**, reported as `MSA-008`), a cross-file value whose
-    signature was never read (**193**), a `..` chain link (**0**), and a name that
+    `METRICS unverified-split` row: a method call (**3,937** on this tree), a callee
+    that is not callable (**413**, reported as `MSA-008`), a cross-file value whose
+    signature was never read (**202**), a `..` chain link (**0**), and a name that
     did not resolve at all (**0**, reported as `MSA-002`). Only **two** of the five
     are statements the analyzer *made* — the not-callable one and the unresolved one
     — and the other three are **SILENT**: the lens has no signature to check against,
-    so it says nothing at all. On this tree the silent three are **89.5 %** of the
+    so it says nothing at all. On this tree the silent three are **90.9 %** of the
     remainder, so "not-verified" is mostly the lens saying nothing rather than the
     analyzer saying something. (The README's coverage section carries the full table,
     for this tree and for the corpora.) `sites` is **site-based**: a call in a
@@ -309,7 +309,7 @@ finding a declared scope limit, and a call-argument adequacy of 20.4%.)*
     carrying the return hint) and is counted once. The `unchecked=` on the
     `SUMMARY` and per-file lines counts **visits**, not sites, so the two
     numbers are deliberately not arithmetically related — on this tree the naive
-    subtraction `sites - checked - unchecked` is **−128**.
+    subtraction `sites - checked - unchecked` is **−196**.
   * **findings / family** — one row per family that spoke, with its stable id
     and its severity, split by the axis that says how sure the analyzer was.
     `undecided` **is** the declared-scope-limit count: constructs it read and
@@ -934,7 +934,7 @@ on the module and call the API — `@pipeline.run`, `@moonfiles.literate` /
 `@sa.provenance_for(target, root)` collects four facts and
 `@sa.scan_artifact_name(prov, root)` lays them out —
 `<package>_<version>_<moonbit>_<UTC stamp>.mmd`, e.g.
-`moonbit_static_analysis_0.6.1_0.1.20261023_20261024T060000Z.mmd`.
+`moonbit_static_analysis_0.7.0_0.1.20261023_20261024T060000Z.mmd`.
 
 The same stem names the TEXT report with `.md`: `@sa.scan_report_name(prov, root)`. The
 two are built from `@sa.scan_artifact_stem`, so one scan's drawing and one scan's report

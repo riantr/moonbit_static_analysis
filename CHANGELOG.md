@@ -5911,3 +5911,69 @@ declares `pub fn get(...)` bare; `to_string` is a trait member.
   registry freezes the documents with the bytes, so the scan record is captured with THIS
   tree's own build and calibrated against the published artifact -- and the row is
   re-measured against the published bytes after the publish.
+
+### THE SCAN RECORD, AND WHY IT NAMES 0.7.0 BEFORE 0.7.0 EXISTS
+
+The READMEs publish a measurement of `riantr/LunaFlow@0.1.40` taken with a PUBLISHED analyzer, and
+two gates hold the pin, the capture and the two READMEs to each other. The analyzer's version in
+that record is PINNED TO `moon.mod`'s, by two independent gates: the version-reference check
+demands that every `moonbit_static_analysis[@_]<v>` in a shipped document names `moon.mod`'s
+version, and the scan-record check demands that both READMEs quote the pin's analyzer. A release
+that bumps `moon.mod` therefore needs a capture OF THAT VERSION BEFORE THE PUBLISH -- and the
+published 0.7.0 does not exist until the publish.
+
+So the 0.7.0 capture was taken with THIS TREE'S OWN BUILD, and it was CALIBRATED against the
+published artifact instead of being trusted:
+
+    the committed capture, published 0.6.1 over 0.1.40   429 lines, 32,721 bytes
+    the published 0.6.1 artifact, run again now         429 lines, 32,721 bytes
+    THIS TREE'S OWN BUILD over the same corpus          430 lines, 32,796 bytes
+
+The two published runs differ in EXACTLY two lines -- the scratch directory the fetch message
+names -- so the corpus has not moved and the published artifact has not moved. And the 430th line
+of the third run is the toolchain's core index saying so:
+
+    IFACE	indexed the toolchain's own core interfaces: C:\Users\31379/.moon/lib/core
+    IFACE	types=414	values=3654	(dirs=2)     (the published build: types=105 values=473 dirs=1)
+
+SO THE RECORD'S FINDINGS DID NOT MOVE: files 78, parsed 75, actionable 3, notices 689, unreliable
+39, withheld 0, total 731, and the three actionable findings are still all in the corpus's own
+`fixtures/eva_demo/lib.mbt`, with the product source (`src/`) still at zero. What moved is
+`unchecked`, 2,899 -> 3,023 -- and that is the core index accounting for it: more names resolve,
+so more call sites are visited, and a call site whose callee has no readable signature is
+counted as not verified. The pin moves that one field and nothing else.
+
+AND THE FULL GATE DOES NOT GO GREEN ON THE RELEASE COMMIT BEFORE THE PUBLISH, and it is not
+supposed to. Its own header writes the order down: (1) the local gate -- the corpus pins and the
+own-source self-scan -- is what has to be green BEFORE the version is bumped; (2) bump `moon.mod`,
+sync the READMEs, commit, tag, push the tag, and CI publishes; (3) THEN the stage that scans the
+version that was just published. The increment AFTER the publish re-measures the record against
+the published bytes and revises the documents from the result.
+
+### THE CORPUS'S ACTIONABLE FINDINGS, AND THE ONE THIS RELEASE ADDS
+
+`moonbit_core`'s actionable count moved **29 -> 22**, and the move was settled by the
+COMPILER, not by an opinion. The eight findings the published 0.6.1 reported are all FALSE
+POSITIVES of that analyzer, and each was checked against the compiler (MEASURED on a COPY
+of the corpus -- the pinned one is read-only):
+
+* `bigint/bigint.mbt:399,401` -- `unsupported operand types for '+': 'int' and 'str'`. The
+  second operand on that line is a **Char** literal, and `Int32 + Char` is legal MoonBit.
+  With `'0'` changed to `"0"` the compiler rejects that EXACT line ("has type : String,
+  wanted : Int"), and with the Char literal the package checks clean. So the published
+  analyzer mistyped a Char literal as a String.
+* the other six -- `==` on arrays (`'[int]' and '[int]'`, `'[Unknown]' and '[Unknown]'`) in
+  `diff/quickcheck_test.mbt`, `immut/vector_map/quickcheck_test.mbt` and
+  `queue/quickcheck_test.mbt` -- the whole corpus checks CLEAN (`moon check --no-mbti
+  --target all`, 0 errors), so the published analyzer could not read the `==` signature and
+  claimed a mismatch that is not there.
+
+AND THE ONE THIS RELEASE ADDS is a false positive too, and it is written in the open:
+`bigint/decimal_wide.mbt:111` -- `unsupported operand types for '*': 'fn one (signature not
+read)' and 'fn one (signature not read)'`. `one` is a package-level `let one : BigInt`, and
+`divisor * divisor` is legal (that package checks clean, 0 errors). The analyzer's own
+`is_const` guard types a cross-file `const` as "not callable, and therefore absorbing" --
+a guard it added for exactly this shape -- but a cross-file package-level **`let`** is not
+covered by it, so the callee became an `fn <name> (signature not read)` and the
+multiplication fired. It is ONE finding on ONE corpus, it is a KNOWN false positive, and it
+is not a claimed true one.

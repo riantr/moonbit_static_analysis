@@ -1136,7 +1136,13 @@ Write-Output ('  version : ' + (((Select-String -Path (Join-Path $root 'moon.mod
 #        extent and is therefore PRINTED rather than aggregated
 # The corpus stage re-measures the sum on every run, so this derivation is
 # checked rather than trusted.
-$NOTICE_TOTAL = '24106'
+# 0700. AND THE TOTAL MOVED BY 54: 24106 -> 24160. The corpora did not change --
+# their notices are the same seven numbers -- so the whole delta is this
+# repository's own source, which grew by 54 aggregated notices (the new test
+# files under src/lexer, src/parser and src/pipeline carry `test` declarations
+# that sit outside every function's extent and are therefore COUNTED). The
+# corpus stage re-measures the sum on every run, so this is checked, not trusted.
+$NOTICE_TOTAL = '24160'
 # 0550. THE EIGHT-TREE SPLIT, and the gap it closes. 0547 recorded the gap in
 # these words: "the EIGHT-TREE split is not -- `check_readme_links.ps1` checks
 # the total and the own-source pair, and the '3,402 + 16,214' sentence is prose
@@ -1303,7 +1309,10 @@ $NOTICE_TOTAL = '24106'
 # right and the accusation was wrong). The pin-reconciliation guard below now
 # checks the PINS against each other, before any stage runs.
 $NOTICE_SPLIT_PRINTED = '4055'
-$NOTICE_SPLIT_AGGREGATED = '20051'
+# 0700. AND THE AGGREGATED HALF MOVED WITH IT: 20051 -> 20105. The PRINTED half
+# did not move (4055): a notice is printed only when it sits inside a function's
+# extent, and the notices this increment added are all outside one.
+$NOTICE_SPLIT_AGGREGATED = '20105'
 # 0542. THE OWN-SOURCE PINS, and the CONVENTION they were measured under.
 #
 # The count is the number of files the self-scan READS, and the self-scan now
@@ -1480,7 +1489,7 @@ $NOTICE_SPLIT_AGGREGATED = '20051'
 # so the analyzer's own reading of itself did not move.
 # 0648. AND AGAIN: 284 -> 288. Four new files under src/ -- the type graph and
 # its test, the parser's test and the pipeline's test.
-$SELF_FILES = '288'
+$SELF_FILES = '295'
 # 0648. AND THE TABLE GREW A KIND. The type lens's own notice is a scope limit
 # with its own wording, so it is counted under its own kind: `recursive type
 # declaration`, SIX of them -- the recursive types in this tree's own source
@@ -1488,12 +1497,12 @@ $SELF_FILES = '288'
 # src/types/types.mbt). The six scope-limit notices the type lens REPLACED are
 # gone from their old kinds, which is why `enum declaration` reads 33 and not
 # 35 and `struct declaration` reads 121 and not 121+2.
-$SELF_NOTICES = 'anonymous function literal=48|const declaration=7|enum declaration=33|if expression=102|recursive type declaration=6|short lambda=8|struct declaration=121|test declaration=1854|try expression=1|type declaration=7'
+$SELF_NOTICES = 'anonymous function literal=48|const declaration=7|enum declaration=33|if expression=102|recursive type declaration=6|short lambda=8|struct declaration=121|test declaration=1908|try expression=1|type declaration=7'
 # 0648. AND AGAIN: 158 -> 159 printed, 1996 -> 2022 aggregated. The printed one
 # is the `if expression` in the new src/types/typegraph.mbt, which sits inside
 # a function's extent and can therefore hide a finding.
 $SELF_PRINTED = '159'
-$SELF_AGGREGATED = '2028'
+$SELF_AGGREGATED = '2082'
 #   $SELF_SAMPLES  the embedded sample set the CLI demo runs over: the entries of
 #                  `src/samples/samples.mbt`'s `all()` array.
 #
@@ -1537,7 +1546,7 @@ $SELF_SAMPLES = '6'
 # 0648. AND AGAIN: sites 5625 -> 5677, checked 1122 -> 1131, not-verified
 # 4503 -> 4546. The new call sites are the type graph's own calls plus the
 # parser's new readers; the checked share is unchanged at 19.9%.
-$SELF_CALLS = 'sites=5702|checked=1164|not-verified=4538|checked-share=20.4%'
+$SELF_CALLS = 'sites=5797|checked=1245|not-verified=4552|checked-share=21.4%'
 #   $SELF_UNCHECKED  the `unchecked=` on this tree's own SUMMARY: the number of call
 #                   VISITS the lens could not type, counted before de-duplication.
 #
@@ -1557,7 +1566,7 @@ $SELF_CALLS = 'sites=5702|checked=1164|not-verified=4538|checked-share=20.4%'
 # visited by the lens even though its body is outside the analyzed subset.
 # 0648. AND AGAIN: 4605 -> 4649. The visits the type lens could not type grew
 # with the four new files.
-$SELF_UNCHECKED = '4666'
+$SELF_UNCHECKED = '4748'
 #   $SELF_SURFACE   the deck's p.57 question over this repository's own source:
 #                   the hand-modelled native surface measured against the
 #                   DECLARED one.
@@ -1622,8 +1631,14 @@ $SURFACE_MISSING = '91'
 # all three of those calls have a callee the `.mbti` declares a signature for
 # whose arity agrees. The corpora did not move, and the corpora are the ones the
 # pair is about.
-$IFACE_SIG_AVAILABLE = '2930'
-$IFACE_SIG_AGREES = '2269'
+# 0700. AND THE PAIR MOVED AGAIN: 2930 -> 2943 and 2269 -> 2281. The eight trees'
+# source did not change; what changed is the ANALYZER, which now indexes the
+# TOOLCHAIN'S OWN CORE INTERFACES as well (the `IFACE indexed the toolchain's own
+# core interfaces` row the scan prints). So a cross-file callee that the lens
+# could not resolve before now has a `.mbti` to declare it, and thirteen more of
+# them have a signature whose arity agrees with the call.
+$IFACE_SIG_AVAILABLE = '2943'
+$IFACE_SIG_AGREES = '2281'
 # 0616. THE SPLIT OF THE UNVERIFIED CALL SITES, pinned over the SEVEN CORPORA
 # and over the EIGHT TREES (the corpora and this repository's own source).
 #
@@ -1635,13 +1650,22 @@ $IFACE_SIG_AGREES = '2269'
 # MEASURED 0616-11-20 with the 0616 analyzer over the seven pinned corpora:
 # 31,058 not-verified call sites, of which 21,350 are a METHOD call -- the
 # class the old sentence never named, and 68.7 % of the whole.
-$UNVERIFIED_SPLIT_CORPORA = 'sig-unknown=1929|not-callable=7670|unresolved=19|method=21288|dotdot=107|not-verified=31013'
+# 0700. AND AGAIN, AND BOTH HALVES MOVED: the seven corpora did not change --
+# their half moved because the ANALYZER changed, and what it changed is the
+# toolchain's own core interfaces being indexed too. The corpora half:
+# not-callable 7670 -> 5491, method 21288 -> 21743, sig-unknown 1929 -> 1938,
+# not-verified 31013 -> 29298; unresolved 19 and dotdot 107 are unchanged.
+$UNVERIFIED_SPLIT_CORPORA = 'sig-unknown=1938|not-callable=5491|unresolved=19|method=21743|dotdot=107|not-verified=29298'
 # 0648. AND AGAIN, AND THE OWN-SOURCE HALF IS THE WHOLE STORY: the seven
 # corpora did not move. sig-unknown 2132 and unresolved 16 and dotdot 104 are
 # unchanged; not-callable 8145 -> 8147 and method 25164 -> 25205 are the
 # own-source half (500 not callable and 3855 a method call there, against 498
 # and 3814 before); not-verified 35561 -> 35604.
-$UNVERIFIED_SPLIT_EIGHT = 'sig-unknown=2122|not-callable=8147|unresolved=19|method=25156|dotdot=107|not-verified=35551'
+# 0700. AND THE OWN-SOURCE HALF MOVED WITH IT: not-callable 477 -> 413,
+# method 3868 -> 3937, sig-unknown 193 -> 202, not-verified 4538 -> 4552; the
+# eight trees together: sig-unknown 2140, not-callable 5904, unresolved 19,
+# method 25680, dotdot 107, not-verified 33850.
+$UNVERIFIED_SPLIT_EIGHT = 'sig-unknown=2140|not-callable=5904|unresolved=19|method=25680|dotdot=107|not-verified=33850'
 #   $SUPPOFF_LOCAL   what the region suppression hides, measured by
 #   $SUPPOFF_PARAM   `_verify/measure_suppression_off.ps1` with the
 #                    suppression switched OFF.
@@ -1742,7 +1766,7 @@ $UNVERIFIED_SPLIT_EIGHT = 'sig-unknown=2122|not-callable=8147|unresolved=19|meth
 # fix REMOVED a false positive rather than adding one -- and the `other
 # six corpora and this analyzer's own source` rows are byte-identical, so
 # the whole of the movement is that one file.
-$SUPPOFF_LOCAL = '706'
+$SUPPOFF_LOCAL = '707'
 $SUPPOFF_PARAM = '1350'
 
 #   $SSA_COST     what STATIC SINGLE ASSIGNMENT would COST on this project's
@@ -1925,7 +1949,7 @@ $SUPPOFF_PARAM = '1350'
 # 1186, versions 2808 -> 2825, phis 975 -> 976, copies 2408 -> 2410,
 # dead_blocks 470 -> 475, undef_uses 1295 -> 1313. undef_operands is unchanged
 # at 202, and converted is unchanged at 5.
-$SSA_COST = 'files=270|unreadable=0|functions=1464|converted=5|partial=1459|declined=6666|instructions=9354|variables=1191|versions=2831|phis=976|copies=2420|undef_operands=202|dead_blocks=480|undef_uses=1338'
+$SSA_COST = 'files=277|unreadable=0|functions=1478|converted=5|partial=1473|declined=6792|instructions=9569|variables=1204|versions=2879|phis=993|copies=2489|undef_operands=204|dead_blocks=486|undef_uses=1361'
 
 #   $NARRATIVE_CHAPTERS  the number of chapter headings in `_verify/NARRATIVE.md`,
 #                   counted by section 9 of `_verify/check_readme_links.ps1`. It is
@@ -2163,7 +2187,7 @@ $SSA_COST = 'files=270|unreadable=0|functions=1464|converted=5|partial=1459|decl
 # them said they were one, and the gate that now re-scans the pinned corpus and holds
 # every one of those lines to the scanner's own output. It moved no analyzer behaviour
 # and no public interface, and it moved no other pin.
-$NARRATIVE_CHAPTERS = '204'
+$NARRATIVE_CHAPTERS = '205'
 
 # 0628. THE PIN THAT HOLDS THE LOOP'S OWN RULE LIST. The goal this repository
 # is written against is "compile the LOOP, and complete every task in
@@ -2298,7 +2322,7 @@ $NARRATIVE_CHAPTERS = '204'
 # scope of that rule is EVERY shipped document and not the one that happened to be
 # noticed. MEASURED: three shipped documents showed the scanner's output; all three
 # had drifted; and the gate that held one of them was never pointed at the other two.
-$LOOP_RULES = '68'
+$LOOP_RULES = '69'
 
 # 0631. THE PIN THAT SAYS WHICH CORE THIS TREE WAS RE-GATED AGAINST. The CI
 # workflows install the toolchain with NO version, so the runner gets the
@@ -2425,7 +2449,7 @@ $CORE_REGATED = '1.0.0-rc1+3c0520448'
 # SKIPPED rather than green; the remedy the header names (`-SkipMutations`) then ran the corpus
 # comparison that the abort had left UNMEASURED, and it agreed with the pins.
 
-$LUNAFLOW_SCAN = 'analyzer=0.6.1|corpus=0.1.40|files=78|parsed=75|pct=96.1|actionable=3|notices=689|unreliable=39|withheld=0|unchecked=2899|total=731|notparse=3|src_actionable=0|defects_in=fixtures/eva_demo/lib.mbt|top_file=src/app/model.mbt|top_findings=47'
+$LUNAFLOW_SCAN = 'analyzer=0.7.0|corpus=0.1.40|files=78|parsed=75|pct=96.1|actionable=3|notices=689|unreliable=39|withheld=0|unchecked=3023|total=731|notparse=3|src_actionable=0|defects_in=fixtures/eva_demo/lib.mbt|top_file=src/app/model.mbt|top_findings=47'
 
 # 0650. AND THE COMPILER'S ROW, which is a DIFFERENT tool's measurement and is
 # pinned separately so that the two are never confused for each other: `moon
@@ -5262,13 +5286,13 @@ if ($SkipMutations) {
 # start reaching new code it could not type; it started reaching code it could
 # already type and now READS.
 $PINNED = [ordered]@{
-  'moui'            = 'files=608 parsed=608 actionable=0 notices=3457 unreliable=0 withheld=0 unchecked=7678 total=3457'
-  'moonbit_labeler' = 'files=37 parsed=37 actionable=1 notices=711 unreliable=0 withheld=0 unchecked=1340 total=712'
-  'moonbit_image'   = 'files=18 parsed=18 actionable=0 notices=186 unreliable=0 withheld=0 unchecked=755 total=186'
-  'async'           = 'files=419 parsed=419 actionable=0 notices=1656 unreliable=0 withheld=0 unchecked=2879 total=1656'
-  'proton'          = 'files=137 parsed=137 actionable=0 notices=1799 unreliable=0 withheld=0 unchecked=2901 total=1799'
+  'moui'            = 'files=608 parsed=608 actionable=0 notices=3457 unreliable=0 withheld=0 unchecked=7781 total=3457'
+  'moonbit_labeler' = 'files=37 parsed=37 actionable=1 notices=711 unreliable=0 withheld=0 unchecked=1351 total=712'
+  'moonbit_image'   = 'files=18 parsed=18 actionable=0 notices=186 unreliable=0 withheld=0 unchecked=783 total=186'
+  'async'           = 'files=419 parsed=419 actionable=0 notices=1656 unreliable=0 withheld=0 unchecked=2932 total=1656'
+  'proton'          = 'files=137 parsed=137 actionable=0 notices=1799 unreliable=0 withheld=0 unchecked=2940 total=1799'
   'proton_contract' = 'files=4 parsed=4 actionable=0 notices=29 unreliable=0 withheld=0 unchecked=12 total=29'
-  'moonbit_core'    = 'files=1758 parsed=1696 actionable=30 notices=14081 unreliable=953 withheld=100 unchecked=14723 total=15064'
+  'moonbit_core'    = 'files=1758 parsed=1696 actionable=22 notices=14081 unreliable=955 withheld=100 unchecked=15038 total=15058'
 }
 $TARGETS = [ordered]@{
   'moui'            = 'wzzc-dev\moui\0.1.12'
