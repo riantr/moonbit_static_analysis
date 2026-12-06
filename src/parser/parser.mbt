@@ -1741,8 +1741,57 @@ fn Parser::tuple_struct_refs(self : Parser) -> Array[String] {
 /// type fails the parenthesis test even when it is laid out on its own line,
 /// which is the one case a line-start rule alone would get wrong.
 pub fn collect_declared_names(src : String) -> @core.IfaceSymTab {
+  let (tab, _) = collect_declared_names_with_ctors(src)
+  tab
+}
+
+///|
+/// The scanner behind `collect_declared_names`, with the PUBLIC enum
+/// constructors returned beside the symbol table.
+///
+/// 0666. THE RULE ALREADY EXISTS, IN THE `.mbti` READER. `parse_iface`
+/// harvests the constructor names inside `enum` and `suberror` bodies and
+/// records them as VALUES, and the cross-file table those values land in is
+/// SHARED by every file of the scan. So a public enum's variant is already a
+/// name that resolves across packages -- whenever the package's interface file
+/// is in the scanned tree.
+///
+/// THE GAP IS THE INTERFACE FILE'S ABSENCE, not the rule's. MoonBit generates
+/// `pkg.generated.mbti` into `_build`, and a scan excludes `_build`; a package
+/// whose interface file is therefore not in the tree contributes nothing, and
+/// its public variants are invisible to every other package.
+///
+/// MEASURED on the WorkBuddy corpus, five findings, all of them a variant of
+/// an enum declared in `sast/core-model` and used unqualified in another
+/// package of the same workspace:
+///
+///     moonbit_KuiwanCodeSecurity  sast-mbt/libs/scoring/scoring.mbt:207
+///         baseline_state: NotCompared,
+///     moonbit_KuiwanCodeSecurity  sast-mbt/libs/taint/analyze.mbt:316,340,349
+///         verdict: NoSource,  verdict: Sanitized,  verdict: Confirmed,
+///     moonbit_KuiwanCodeSecurity  sast-mbt/libs/taint/model.mbt:81
+///         { verdict: NotApplicable, source: None, sanitizer: None, detail, }
+///
+/// MEASURED against the toolchain: `moon check` in
+/// `sast-mbt/libs/taint` exits 0 with 0 errors, and the whole `sast-mbt`
+/// workspace (22 members) compiles -- so these names are real bindings and the
+/// findings are false.
+///
+/// => 判据: a rule the `.mbti` reader applies must be applied by the `.mbt`
+/// reader too, or the answer depends on whether the toolchain happened to
+/// leave an interface file in the tree. The rule is the SAME rule, not a
+/// looser one: PUBLIC constructors only.
+///
+/// The two outputs come from ONE pass over the tokens, because a second
+/// scanner would be a second implementation of the variant rule -- and the
+/// variant rule is subtle (see the note on `starts_variant`), so two copies of
+/// it would drift.
+pub fn collect_declared_names_with_ctors(
+  src : String,
+) -> (@core.IfaceSymTab, Array[String]) {
   let (toks, spans, _) = @lexer.lex(src)
   let tab = @core.IfaceSymTab::empty()
+  let ctors : Array[String] = []
   let mut depth = 0
   let mut i = 0
   // `enum` has been seen at depth 0 and the body has not opened yet.
@@ -1750,6 +1799,12 @@ pub fn collect_declared_names(src : String) -> @core.IfaceSymTab {
   // Inside the braces of that enum, and only those braces.
   let mut enum_body = false
   let mut paren = 0
+  // 0666. A `pub` / `pub(all)` marker was seen at depth 0 and the declaration
+  // it introduces has not been read yet. The marker is PUBLICITY, and only a
+  // PUBLIC declaration's constructors may be seen from another package.
+  let mut pub_pending = false
+  // The enum body being read belongs to a PUBLIC declaration.
+  let mut enum_public = false
   // An `impl` / `trait` / `extend` has been seen at depth 0 and its body has not
   // closed yet. Everything declared in that span is a METHOD.
   let mut in_holder = false
@@ -1804,7 +1859,13 @@ pub fn collect_declared_names(src : String) -> @core.IfaceSymTab {
       TLParen => if enum_body && depth == 1 { paren += 1 }
       TRParen => if enum_body && depth == 1 && paren > 0 { paren -= 1 }
       TName(n) =>
-        if depth == 0 && method_holder(n) {
+        if depth == 0 && n == "pub" {
+          // 0666. THE PUBLICITY MARKER. `pub` and `pub(all)` introduce the
+          // declaration that follows them on the same line, and the marker is
+          // cleared at the newline -- so `pub` on its own line does not make
+          // the NEXT declaration public.
+          pub_pending = true
+        } else if depth == 0 && method_holder(n) {
           // The holder's OWN name is still a package-level binding when the
           // holder declares it: `trait Marker { ... }` declares the type
           // `Marker`, and dropping it broke "collect_declared_names: every
@@ -1871,6 +1932,9 @@ pub fn collect_declared_names(src : String) -> @core.IfaceSymTab {
             // `ends_variant` already accepted `(`, so a constructor with a payload
             // was not the missing half -- the arming was.
             enum_pending = true
+            // 0666 -- and the enum that is about to open is PUBLIC if the
+            // declaration carried a `pub` / `pub(all)` marker.
+            enum_public = pub_pending
           }
           match declared_name_after_kw(toks, i) {
             Some(d) => {
@@ -1889,13 +1953,22 @@ pub fn collect_declared_names(src : String) -> @core.IfaceSymTab {
           starts_variant(toks, spans, i) &&
           ends_variant(toks, i + 1) {
           tab.values.set(n, true)
+          // 0666 -- and a PUBLIC enum's constructor is a name another package
+          // may use. See `collect_public_enum_ctors`.
+          if enum_public && !ctors.contains(n) {
+            ctors.push(n)
+          }
         }
-      TNewline => enum_pending = false
+      TNewline => {
+        enum_pending = false
+        // 0666 -- the publicity marker does not survive a newline.
+        pub_pending = false
+      }
       _ => ()
     }
     i += 1
   }
-  tab
+  (tab, ctors)
 }
 
 ///|
@@ -2219,6 +2292,8 @@ fn tok_desc(t : @lexer.Tok) -> String {
     TBigInt => "an integer literal too wide to read"
     TFloat(f) => "float `\{f}`"
     TStr(_, _) => "a string literal"
+    // 0665 -- a character literal is not a string literal.
+    TChar(_) => "a character literal"
     TRegex(_) => "a regex literal"
     TName(n) => "`\{n}`"
     TPlus => "`+`"
@@ -3559,7 +3634,42 @@ fn Parser::parse_stmt(self : Parser) -> @ast.Stmt {
     }
     return { span: sp, kind: @ast.SExpr(e), }
   }
-  if self.at_name("let") {
+  // 0665 -- `letrec` AND `and`: MoonBit's MUTUALLY RECURSIVE LOCAL FUNCTION
+  // GROUP. The toolchain's own grammar, measured one shape per file with
+  // `moon check --no-mbti` on a scratch project:
+  //
+  //   letrec f = fn(n : Int) -> Int { 1 }          ACCEPTED
+  //   and g = fn(n : Int) -> Int { f(n) }           ACCEPTED (continuation)
+  //   letrec f(n : Int) -> Int { 1 }                REJECTED 3002
+  //   letrec f = { 1 }                              REJECTED 3002
+  //   and g = fn(n : Int) -> Int { 2 }   ALONE      REJECTED 3002
+  //   let and = 1                                   REJECTED 3002
+  //
+  // So the group is `letrec <name> = <fn-literal>` followed by zero or more
+  // `and <name> = <fn-literal>` SIBLINGS, and `and` is a RESERVED WORD: it
+  // cannot be a binding name at all, which is why it can be read as a group
+  // continuation wherever it appears in statement position. A bare `and` with
+  // no `letrec` before it is the compiler's 3002, and it stays the
+  // compiler's 3002 here too -- the group flag is not needed because the word
+  // itself cannot mean anything else.
+  //
+  // WHAT IT COST. The corpus `moonbit_KuiwanCodeSecurity`
+  // `sast-mbt/grammars/mcil` writes this shape 21 times, and the analyzer had
+  // no production for it at all: `letrec` and `and` were read as ordinary
+  // identifiers and resolved as names, so the group MEMBERS were never
+  // bindings either. 46 actionable false positives on code `moon check`
+  // accepts with 0 errors (`moon check --no-mbti` in
+  // `sast-mbt/grammars/mcil`: 87 tasks, 332 warnings, 0 errors):
+  //
+  //   undefined name 'letrec'                      11
+  //   undefined name 'and'                          8
+  //   no visible binding for 'letrec'               8
+  //   no visible binding for 'visit_stmt'|'visit_exp'|'visit_block'|
+  //                     'scan_stmt'|'fas_block'|'go'   19
+  //
+  // The members are bound the way `let` binds, so the group's members are
+  // visible to each other -- which is what the mutual recursion needs.
+  if self.at_name("let") || self.at_name("letrec") || self.at_name("and") {
     let _ = self.bump()
     // `let mut x = ...` — the mutability marker is consumed and dropped. The
     // subset treats assignment as binding, so a mutable binding is the same
@@ -4318,6 +4428,43 @@ fn Parser::parse_loop_as_expr(self : Parser, sp : @core.Span) -> @ast.Expr {
 }
 
 ///|
+/// The `loop` EXPRESSION -- `loop <expr> { <pattern> => <body> }`.
+///
+/// 0666. The body is ONE arm, and the arm grammar is the MATCH arm grammar, so
+/// `parse_match_arms` reads it: the pattern, the optional guard, the `=>`, and
+/// the body (a block, or a single statement). `break <v>` and `continue <v>`
+/// inside it are ordinary statements -- `SBreak` and `SContinue` carry the
+/// values -- so the arm body parses.
+///
+/// WHAT IS NOT MODELLED, and what the notice says: the loop's VALUE. The
+/// value comes out of a `break`, and this analyzer has no node for a
+/// loop-valued expression, so the expression yields `EBigInt` -- the opaque
+/// placeholder, not a value -- exactly as `if` in expression position does.
+///
+/// THE NOTICE IS EMITTED, and the price of a notice is a HOLE: the frame audit
+/// of the function that contains the loop is silenced for the bindings the hole
+/// can reach. That is the fail-toward-silence direction, and it is the same
+/// trade the `if` expression makes. The alternative -- carrying the arm into an
+/// `EMatch` -- would model a match where there is a loop, and the value of a
+/// match is the join of its arms while the value of a loop is its `break`.
+///
+/// The SCRUTINEE is parsed and its reads are real: `loop rest { .. }` reads
+/// `rest`, and dropping it would lose that read.
+fn Parser::parse_loop_expr(self : Parser, sp : @core.Span) -> @ast.Expr {
+  // The cursor is ON the `loop` keyword.
+  let _ = self.bump()
+  // The scrutinee: the value the first iteration binds.
+  let _ = self.parse_expr()
+  // The arm list. `parse_match_arms` expects the cursor to be ON the `{`.
+  let _ = self.parse_match_arms()
+  self.note_skip(
+    "loop expression is outside the analyzed subset; it was read but not analysed",
+    sp,
+  )
+  { span: sp, kind: @ast.EBigInt, }
+}
+
+///|
 fn Parser::maybe_nobreak(self : Parser, loop_stmt : @ast.Stmt) -> @ast.Stmt {
   if !self.at_name("nobreak") {
     return loop_stmt
@@ -4793,6 +4940,11 @@ fn Parser::at_pattern_literal(self : Parser) -> Bool {
     TBigInt => true
     TFloat(_) => true
     TStr(_, _) => true
+    // 0665 -- a character literal is a literal PATTERN too: `guard x is b'\x08'
+    // else { .. }`. Before this the byte literal was a `TStr` and this row
+    // caught it; now it is a `TChar` and the row has to say so, or the pattern
+    // is not consumed and the `else` behind it is read as a name.
+    TChar(_) => true
     _ => false
   }
 }
@@ -7297,6 +7449,10 @@ fn Parser::parse_atom(self : Parser) -> @ast.Expr {
     TBigInt => { span: sp, kind: @ast.EBigInt, }
     TFloat(f) => { span: sp, kind: @ast.EFloat(f), }
     TStr(s, names) => { span: sp, kind: @ast.EStr(s, names), }
+    // 0665 -- A CHARACTER LITERAL IS NOT A STRING LITERAL. `TChar` is its own
+    // token and its own AST node, because the toolchain compares a `Char` with
+    // an `Int` and refuses to compare a `String` with a `Char`.
+    TChar(s) => { span: sp, kind: @ast.EChar(s), }
     // The REGEX LITERAL. Its own node, because a Regex is not a String --
     // `let r : String = re"^a"` is REJECTed by the toolchain and
     // `let r : Regex = re"^a"` is ACCEPTed
@@ -7396,6 +7552,44 @@ fn Parser::parse_atom(self : Parser) -> @ast.Expr {
     TName("while") => {
       self.p -= 1
       self.parse_loop_as_expr(sp)
+    }
+    // 0666 -- THE `loop` EXPRESSION. MoonBit's functional loop:
+    //
+    //     loop <expr> { <pattern> => <body> }
+    //
+    // The body binds the pattern to the current value, `continue <v>` restarts
+    // with a new one, and `break <v>` leaves with the result.
+    //
+    // MEASURED against moon 0.1.20261126 (ccd306a):
+    //
+    //   loop n { s => s }                    ACCEPTED (deprecated syntax, 0027)
+    //   loop n { n }                         REJECTED 3002 -- a binder is required
+    //   let loop = 1                         REJECTED 3002 -- `loop` is RESERVED
+    //
+    // The deprecation warning (0027, "The syntax loop ... { ... } for functional
+    // loop is deprecated") is the toolchain's business and not this reader's: the
+    // construct is valid MoonBit, and a deprecated-but-valid construct is not a
+    // reason to report a name that does not exist.
+    //
+    // WHAT IT COST. The analyzer had NO production for `loop`, so `loop` fell
+    // through to the generic `TName` arm, became `EName("loop")`, and the
+    // structural walk resolved it as a binding: `undefined name 'loop'`, on
+    // `moonbit_MicrosoftPurviewInformationProtection`
+    // `engine/classification.mbt:30` --
+    //
+    //     loop rest {
+    //       s =>
+    //         match re.match_(s) {
+    //           None => break (count, sample)
+    //           Some(m) => { ..; continue after }
+    //         }
+    //     }
+    //
+    // on code `moon check` accepts. This is the `for`/`while` case the parser
+    // already records (`parse_loop_as_expr`), arriving through a third keyword.
+    TName("loop") => {
+      self.p -= 1
+      self.parse_loop_expr(sp)
     }
     TName("match") => {
       // A `match` expression, statement or value position alike. The subset

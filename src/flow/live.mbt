@@ -126,6 +126,8 @@ pub fn name_set_eq(a : Map[String, Bool], b : Map[String, Bool]) -> Bool {
 pub fn names_of_expr(out : Map[String, Bool], e : @ast.Expr) -> Unit {
   match e.kind {
     @ast.EInt(_) | @ast.EFloat(_) | @ast.EBool(_) | @ast.ERegex(_) => ()
+    // 0665 -- a character literal READS nothing.
+    @ast.EChar(_) => ()
     @ast.EBigInt(_) => ()
     // A STRING INTERPOLATION READS ITS NAMES, and this arm used to answer ().
     //

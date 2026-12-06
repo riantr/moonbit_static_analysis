@@ -300,8 +300,27 @@ pub fn binop_result(op : @ast.BOp, l : Ty, r : Ty) -> Ty? {
       // severity (measured: 2 findings on riantr/moonbit_doubleML 0.139.0,
       // `expand_v098_test.mbt` and `expand_v122_test.mbt`).
       let ordered = (is_numeric(l) && is_numeric(r)) || (l is TStr && r is TStr)
+      // 0664. TWO LISTS ARE COMPARABLE IN MOONBIT -- `Array[T] == Array[T]`
+      // needs `T : Eq`, and `Array[Int32] == Array[Int32]` is exactly what
+      // `moonbitlang/core` `diff/levenshtein_test.mbt:114` writes
+      // (`assert_true(rebuilt == new)`).  The operator table did not say so,
+      // so every `==` between two lists came out as "unsupported operand
+      // types" -- a finding about code `moon check` accepts, and one the
+      // PINNED corpus already carried.
+      //
+      // THE ELEMENT TYPES ARE THE QUESTION, and the answer has to be the one
+      // `ty_assignable` gives everywhere else: two lists are comparable when
+      // their elements are comparable BOTH WAYS.  An UNKNOWN element makes
+      // the comparison unverifiable rather than wrong, so `[Unknown] ==
+      // [Unknown]` is SILENT -- the same treatment an unknown operand gets at
+      // the top of this function -- while `[Int] == [String]` is still a type
+      // error.
+      let list_eq = match (l, r) {
+        (TList(a), TList(b)) => ty_assignable(a, b) && ty_assignable(b, a)
+        _ => false
+      }
       let eq_ok = if op == OpEq || op == OpNe {
-        ordered || (l is TBool && r is TBool)
+        ordered || (l is TBool && r is TBool) || list_eq
       } else {
         ordered
       }

@@ -159,6 +159,9 @@ fn collect_avail(e : @ast.Expr, out : Array[AvailExpr]) -> Unit {
         @ast.ERegex(_) | @ast.EBigInt(_) => ()
         @ast.EName(_) => ()
         @ast.EStr(_, _) => ()
+        // 0665 -- a character literal is a literal: it defines nothing and it
+        // reads nothing.
+        @ast.EChar(_) => ()
         @ast.EList(xs) | @ast.ETuple(xs) => collect_avail_exprs(xs, out)
         @ast.EUnary(_, a) | @ast.ECast(a) | @ast.EAsBind(a, _) =>
           collect_avail(a, out)

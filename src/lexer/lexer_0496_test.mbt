@@ -68,7 +68,7 @@ test "0496: an astral escape is ONE character" {
   let (toks, _, reports) = @lexer.lex("'\\u{1F600}'")
   assert_eq(reports.length(), 0)
   match toks[0] {
-    @lexer.TStr(s, _) => {
+    @lexer.TChar(s) => {
       assert_eq(s.to_array().length(), 1)
       assert_eq(s, "\u{1F600}")
     }
@@ -85,7 +85,7 @@ test "0496: the first supplementary-plane code point is one character" {
   let (toks, _, reports) = @lexer.lex("'\\u{10000}'")
   assert_eq(reports.length(), 0)
   match toks[0] {
-    @lexer.TStr(s, _) => {
+    @lexer.TChar(s) => {
       assert_eq(s.to_array().length(), 1)
       assert_eq(s, "\u{10000}")
     }
@@ -101,7 +101,7 @@ test "0496: the last code point is one character" {
   let (toks, _, reports) = @lexer.lex("'\\u{10FFFF}'")
   assert_eq(reports.length(), 0)
   match toks[0] {
-    @lexer.TStr(s, _) => {
+    @lexer.TChar(s) => {
       assert_eq(s.to_array().length(), 1)
       assert_eq(s, "\u{10FFFF}")
     }
@@ -123,7 +123,7 @@ test "0496: a direct astral character is one character" {
   let (toks, _, reports) = @lexer.lex("'\u{1F600}'")
   assert_eq(reports.length(), 0)
   match toks[0] {
-    @lexer.TStr(s, _) => {
+    @lexer.TChar(s) => {
       assert_eq(s.to_array().length(), 1)
       assert_eq(s, "\u{1F600}")
     }
@@ -291,7 +291,7 @@ test "0496: the forms that already worked still work (control)" {
   let (btoks, _, breports) = @lexer.lex("b'\\x41'")
   assert_eq(breports.length(), 0)
   match btoks[0] {
-    @lexer.TStr(s, _) => assert_eq(s.to_array().length(), 1)
+    @lexer.TChar(s) => assert_eq(s.to_array().length(), 1)
     _ => assert_true(false)
   }
 }

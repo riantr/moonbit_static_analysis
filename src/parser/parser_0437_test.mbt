@@ -93,13 +93,22 @@ fn describe_sub_of_code(v : @ast.Expr) -> String {
                 // ascription that wrapped the operand in a new node would leave
                 // `first_error == 0` and fail exactly here.
                 //
-                // It is an `EStr`, not an `EInt`, and that is correct: `'0'` is a
-                // Char and the lexer produces character literals as string
-                // tokens. The first draft asserted `EInt` and failed with
+                // It is an `EChar`, not an `EInt`, and that is correct: `'0'` is
+                // a Char. The first draft asserted `EInt` and failed with
                 // "right operand is not the literal" -- the assertion was wrong
                 // about MoonBit, not the parser about the ascription.
+                //
+                // 0665. It used to be an `EStr`, because the lexer produced
+                // character literals as string tokens, and the comment here
+                // said so. The lexer now has a `TChar` of its own and the
+                // parser an `EChar` of its own, because the toolchain compares
+                // a `Char` with an `Int` and refuses to compare a `String` with
+                // a `Char` -- `Int32 == ' '` is ACCEPTED and `String == ' '` is
+                // REJECTED with 4014. The SUBJECT of this row is unchanged: the
+                // operand is still the character literal `'0'` and not a
+                // number.
                 match r.kind {
-                  @ast.EStr(s, _) =>
+                  @ast.EChar(s) =>
                     if s == "0" {
                       ""
                     } else {

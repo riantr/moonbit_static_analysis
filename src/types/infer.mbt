@@ -161,6 +161,58 @@ fn new_infer(extern_iface : @core.IfaceSymTab, partial : Bool) -> Infer {
       builtins.set(n, TUnknown)
     }
   }
+  // 0664. AN AMBIENT NAME WHOSE SIGNATURE IS READABLE IS A FUNCTION OF THAT
+  // ARITY, NOT A VALUE OF UNKNOWN TYPE.
+  //
+  // THE AMBIENT TABLE EXISTS TO SUPPRESS "no visible binding", and it types
+  // every name it holds as `TUnknown`.  A CALL to such a name therefore
+  // resolved to "a value whose type we could not determine", which the type
+  // lens counts as `not-callable` and can never check: the arguments are
+  // matched against no signature, because there is none to match them
+  // against.
+  //
+  // BUT THE SIGNATURE IS OFTEN READABLE, AND IT WAS THERE ALL ALONG.  A
+  // `.mbti` declares the PARAMETER LIST -- `pub fn Array::make(Int32, T) ->
+  // Self[T]` carries it -- and the reader keeps it (`IfaceSymTab.sigs`).  So
+  // the table can say how many arguments the callee takes, and a call to an
+  // ambient name with a readable signature CAN BE CHECKED against it.
+  //
+  // MEASURED on a 41-project corpus (1156 files, 23394 call sites, the
+  // analyzer's own `--extern-iface-dir` convention): 1088 of the 3897
+  // `not-callable` sites name one of 31 ambient names the toolchain's own
+  // core interfaces declare with a signature -- `println` (473 sites),
+  // `ignore` (234), `Array::make` (88), `FixedArray::make` (70),
+  // `Bytes::from_array` (61), `Map::new` (28), and 25 more.  Those 1088
+  // were calls the analyzer COULD have checked and did not, and they are the
+  // whole of the `ambient` share of that bucket.
+  //
+  // WHY THIS IS SAFE, and none of it is a guess:
+  //
+  //  - The PARAMETER TYPES stay `TUnknown`, so the argument-TYPE check
+  //    cannot fire: `ty_assignable(_, TUnknown)` is true.
+  //  - The arity check fires only when `args > params`, and a `.mbti`
+  //    declares an OPTIONAL parameter as `capacity? : Int32` -- still one
+  //    parameter -- so the declared arity is an UPPER BOUND on what a call
+  //    may pass.  An inflated bound is the safe direction: it can fail to
+  //    check a call, never accuse one.
+  //  - A CONSTANT is never callable, so a name the table holds as a const
+  //    keeps its `TUnknown` and is not turned into a function.
+  //
+  // This runs BEFORE the three explicit types below, so `print`, `len` and
+  // `abs` keep the signatures this table has always given them: they are
+  // compiler special forms, not ordinary functions.
+  for n in @core.ambient_names() {
+    if !extern_iface.is_const(n) {
+      match extern_iface.sig(n) {
+        Some(sg) =>
+          builtins.set(
+            n,
+            TFunc(n, [], Array::make(sg.arity(), TUnknown), TUnknown),
+          )
+        None => ()
+      }
+    }
+  }
   builtins.set("print", TFunc("print", [], [TUnknown], TNone))
   builtins.set("len", TFunc("len", [], [TUnknown], TInt))
   builtins.set("abs", TFunc("abs", [], [TInt], TInt))
@@ -325,6 +377,28 @@ fn Infer::ty_of(self : Infer, e : @ast.Expr, hint : Ty) -> Ty {
     EFloat(_) => TFloat
     EBool(_) => TBool
     EStr(_, _) => TStr
+    // 0665 -- A CHARACTER LITERAL IS `TUnknown`, NOT `TStr`. It used to be a
+    // string token and it used to be typed `TStr`, and that is what made every
+    // `Int32 == ' '` an "unsupported operand types for '==': 'int' and 'str'".
+    //
+    // The toolchain's own verdict, one shape per file: `Int32 == ' '` is
+    // ACCEPTED and `String == ' '` is REJECTED with 4014 ("has type : Char /
+    // wanted : String"). So a `Char` COMPARES WITH AN INTEGER and a `String`
+    // does not, and the analyzer has to be able to tell them apart to say
+    // either thing.
+    //
+    // IT IS `TUnknown` AND NOT A NEW `Char` TYPE because this model has no
+    // `Char`, and inventing one would make the lens CLAIM a distinction it
+    // cannot keep elsewhere (`tyann` reads `Char` from an annotation, and
+    // `ty_assignable` has no answer for it). `TUnknown` is the honest answer:
+    // an unknown operand stays silent (`types.mbt`, `binop_result`), so the
+    // comparison is unverifiable rather than wrong.
+    //
+    // The cost, stated rather than hidden: `s == ' '` with `s : String` is no
+    // longer reported either, because the analyzer cannot say "a Char is not a
+    // String" without a Char type. It never reported it before either -- with
+    // both sides typed `TStr` there was nothing to report.
+    EChar(_) => TUnknown
     EList(elems) => {
       // An empty literal says nothing about its element type, so it must not
       // claim one: `[]` alone is `TList(TUnknown)`.

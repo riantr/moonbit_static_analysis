@@ -118,6 +118,25 @@ pub(all) enum EKind {
   /// report a name that does not exist inside one. See `@lexer`'s `TStr`,
   /// which is where these are collected.
   EStr(String, Array[String])
+  /// A CHARACTER LITERAL, `'x'`. Its own node, and NOT a flavour of
+  /// `EStr`.
+  ///
+  /// 0665. The lexer used to produce a character literal as a string token,
+  /// so `' '` and `" "` reached every lens as the same thing, and the type
+  /// lens typed both `TStr`. That is not a detail the analyzer can afford to
+  /// lose: MoonBit's own verdict is that `Int32 == ' '` is ACCEPTED and
+  /// `String == ' '` is REJECTED (4014, "has type : Char / wanted : String"),
+  /// so a character literal COMPARES WITH AN INTEGER and a string does not.
+  /// Typing both as `TStr` reported every `Int32 == ' '` as
+  /// "unsupported operand types for '==': 'int' and 'str'" -- 18 false
+  /// positives on the WorkBuddy corpus, on code `moon check` accepts.
+  ///
+  /// A ONE-CHARACTER STRING literal is NOT a character literal, and the
+  /// analyzer can no longer confuse the two: the 0424 test row "a type error
+  /// inside a raise payload is reported (M4)" settles that `1 + "a"` IS an
+  /// `OperatorMismatch`, and a length-based guess cannot tell `"a"` from
+  /// `'a'` without breaking that row.
+  EChar(String)
   EName(String)
   EList(Array[Expr])
   EUnary(UOp, Expr)

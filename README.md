@@ -2447,6 +2447,11 @@ The release-by-release history — every version's changes, the measurement behi
 change, and the correction when one was needed — is in **[CHANGELOG.md](CHANGELOG.md)**
 ([中文](CHANGELOG.zh.md)).
 
+> **NOTE: the released artifact is older than this tree, because the source has moved under
+> version 0.6.1.** The published 0.6.1 was cut before this tree's `src/` moved, and what
+> moved is the analyzer itself: increments 0664 to 0669. The next release ships the moved
+> source.
+
 ## Contributing
 
 1. Fork the repository and create a feature branch.

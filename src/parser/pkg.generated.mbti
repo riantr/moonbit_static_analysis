@@ -10,6 +10,8 @@ import {
 // Values
 pub fn collect_declared_names(String) -> @core.IfaceSymTab
 
+pub fn collect_declared_names_with_ctors(String) -> (@core.IfaceSymTab, Array[String])
+
 pub fn parse(String) -> ParseResult
 
 // Errors

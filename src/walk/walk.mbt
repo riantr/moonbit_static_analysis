@@ -721,6 +721,9 @@ fn Walker::walk_expr(self : Walker, e : @ast.Expr) -> Unit {
     // number, so `const_eval` would return a wrong number instead of "I do
     // not know". See `EBigInt` in `@ast`.
     EBigInt => ()
+    // 0665 -- A CHARACTER LITERAL IS A LITERAL: it defines nothing and it
+    // reads nothing, exactly like a string literal.
+    EChar(_) => ()
     EList(elems) =>
       for x in elems {
         self.walk_expr(x)
@@ -1458,6 +1461,76 @@ fn collect_expr_bindings(bs : Array[Binding], e : @ast.Expr) -> Unit {
       for a in args {
         collect_expr_bindings(bs, a)
       }
+    // 0666 -- THE OPERANDS OF A BINARY EXPRESSION. The walker reads both
+    // operands of an `EBin` (`walk_expr`'s `EBin` arm walks `a` and `b`), and a
+    // block can sit in either of them -- so the collector has to descend into
+    // them too, or a `let` inside one never reaches the frame.
+    //
+    // MEASURED. The minimal shape is CLEAN:
+    //
+    //     let r = ({ let mut j = 0; while j < n { j = j + 1 }; j })
+    //
+    // and the same block as the RIGHT OPERAND of `&&` is not:
+    //
+    //     n == m && ({ let mut j = 0; while j < n { j = j + 1 }; j > 0 })
+    //
+    // reported `no visible binding for 'j'` three times, on code `moon check`
+    // accepts. The corpus shape is the second one, one `&&` deeper:
+    // `moonbit_KuiwanCodeSecurity`
+    // `sast-mbt/grammars/mcil/src/frontc/analysis.mbt:1313..1324` --
+    //
+    //     n1 == n2 &&
+    //     as1.length() == as2.length() &&
+    //     ({
+    //       let mut ok = true
+    //       let mut j = 0
+    //       while j < as1.length() { .. }
+    //       ok
+    //     })
+    //
+    // => 判据: the collector must reach everything the walker reaches. A
+    // construct the walker descends into and the collector does not is a hole
+    // whose shape is the construct, and it shows up as a false positive.
+    EBin(_, a, b) => {
+      collect_expr_bindings(bs, a)
+      collect_expr_bindings(bs, b)
+    }
+    // 0666 -- and the other expression forms that can hold a block, for the
+    // same reason. `EList` holds elements, `EUnary` an operand, `EField` a
+    // receiver, `EIndex` a receiver and an index, `EDotDot` a receiver and
+    // arguments, and `EComp` its sources, its guard and its body. Each of
+    // them is walked by `walk_expr`, so each of them must be collected here.
+    //
+    // ONLY THE BINDING is collected; the walker still owns the reads.
+    EList(elems) =>
+      for x in elems {
+        collect_expr_bindings(bs, x)
+      }
+    EUnary(_, a) => collect_expr_bindings(bs, a)
+    EField(base, _) => collect_expr_bindings(bs, base)
+    EIndex(base, idx) => {
+      collect_expr_bindings(bs, base)
+      collect_expr_bindings(bs, idx)
+    }
+    EDotDot(base, _, args, _) => {
+      collect_expr_bindings(bs, base)
+      for a in args {
+        collect_expr_bindings(bs, a)
+      }
+    }
+    // The comprehension's SOURCES, then its GUARD, then its BODY -- the same
+    // order `walk_expr` walks them in, because the guard's `is` binding is in
+    // scope for the body and for nothing else.
+    EComp(_, sources, cond, body) => {
+      for s in sources {
+        collect_expr_bindings(bs, s)
+      }
+      match cond {
+        Some(g) => collect_expr_bindings(bs, g)
+        None => ()
+      }
+      collect_expr_bindings(bs, body)
+    }
     _ => ()
   }
 }

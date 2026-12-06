@@ -26,7 +26,7 @@ test "0480: an unbraced four-digit unicode escape is one character" {
   let (toks, _, reports) = @lexer.lex("'\\u007f'")
   assert_eq(reports.length(), 0)
   match toks[0] {
-    @lexer.TStr(s, _) => assert_eq(s.length(), 1)
+    @lexer.TChar(s) => assert_eq(s.length(), 1)
     _ => assert_true(false)
   }
 }
@@ -39,7 +39,7 @@ test "0480: a NUL-page unbraced escape is one character" {
   let (toks, _, reports) = @lexer.lex("'\\u000C'")
   assert_eq(reports.length(), 0)
   match toks[0] {
-    @lexer.TStr(s, _) => assert_eq(s.length(), 1)
+    @lexer.TChar(s) => assert_eq(s.length(), 1)
     _ => assert_true(false)
   }
 }
@@ -54,7 +54,7 @@ test "0480: a genuine multi-character literal is still refused (control)" {
   let (toks, _, reports) = @lexer.lex("'abc'")
   assert_eq(reports.length(), 1)
   match toks[0] {
-    @lexer.TStr(s, _) => assert_eq(s.length(), 3)
+    @lexer.TChar(s) => assert_eq(s.length(), 3)
     _ => assert_true(false)
   }
 }
@@ -83,7 +83,7 @@ test "0480: a six-digit escape is not an escape" {
   let (toks, _, reports) = @lexer.lex("'\\u00007f'")
   assert_eq(reports.length(), 1)
   match toks[0] {
-    @lexer.TStr(s, _) => assert_true(s.length() != 1)
+    @lexer.TChar(s) => assert_true(s.length() != 1)
     _ => assert_true(false)
   }
 }
@@ -100,7 +100,7 @@ test "0480: the escape's value is the code point, not the digits after a skipped
   let (toks, _, reports) = @lexer.lex("'\\u1234'")
   assert_eq(reports.length(), 0)
   match toks[0] {
-    @lexer.TStr(s, _) => assert_eq(s, "\u{1234}")
+    @lexer.TChar(s) => assert_eq(s, "\u{1234}")
     _ => assert_true(false)
   }
 }
@@ -114,7 +114,7 @@ test "0480: the braced form still reads one character (control)" {
   let (toks, _, reports) = @lexer.lex("'\\u{0}'")
   assert_eq(reports.length(), 0)
   match toks[0] {
-    @lexer.TStr(s, _) => assert_eq(s.length(), 1)
+    @lexer.TChar(s) => assert_eq(s.length(), 1)
     _ => assert_true(false)
   }
 }
@@ -137,7 +137,7 @@ test "0480: the hex escape is unchanged" {
   let (toks, _, reports) = @lexer.lex("'\\x41'")
   assert_eq(reports.length(), 0)
   match toks[0] {
-    @lexer.TStr(s, _) => assert_eq(s.length(), 1)
+    @lexer.TChar(s) => assert_eq(s.length(), 1)
     _ => assert_true(false)
   }
 }

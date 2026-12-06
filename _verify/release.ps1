@@ -2298,7 +2298,7 @@ $NARRATIVE_CHAPTERS = '204'
 # scope of that rule is EVERY shipped document and not the one that happened to be
 # noticed. MEASURED: three shipped documents showed the scanner's output; all three
 # had drifted; and the gate that held one of them was never pointed at the other two.
-$LOOP_RULES = '64'
+$LOOP_RULES = '68'
 
 # 0631. THE PIN THAT SAYS WHICH CORE THIS TREE WAS RE-GATED AGAINST. The CI
 # workflows install the toolchain with NO version, so the runner gets the

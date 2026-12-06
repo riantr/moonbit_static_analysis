@@ -723,6 +723,39 @@ fn bound_params(list : String) -> Array[String] {
 }
 
 ///|
+/// The first `[...]` in `s`, brackets included, or "" when there is none.
+///
+/// 0665. `leading_bracket` wants the bracket list at the FRONT of the string
+/// -- that is where `impl[T] Foo` puts it -- and a type alias puts it after
+/// the NAME (`type Result[T] = ..`). This finds the list wherever it is.
+fn bracket_in(s : String) -> String {
+  let chars = s.to_array()
+  let mut i = 0
+  while i < chars.length() && chars[i] != '[' {
+    i += 1
+  }
+  if i >= chars.length() {
+    return ""
+  }
+  let buf = StringBuilder()
+  let mut depth = 0
+  while i < chars.length() {
+    let c = chars[i]
+    buf.write_char(c)
+    if c == '[' {
+      depth += 1
+    } else if c == ']' {
+      depth -= 1
+      if depth == 0 {
+        break
+      }
+    }
+    i += 1
+  }
+  buf.to_string()
+}
+
+///|
 /// Strip a visibility prefix: `pub(all) `, `pub(open) `, `pub(in "x") `, `pub `.
 ///
 /// (`exact_view` here is the non-deprecated `String::view`; see `fence_mode`.)
@@ -1564,6 +1597,29 @@ fn parse_iface(src : String, extern_names : @core.IfaceSymTab) -> IfaceScan {
       let name = decl_name(after_params)
       if name != "" && !declared.contains(name) {
         declared.push(name)
+      }
+      // 0665 -- A TYPE ALIAS'S OWN PARAMETERS. `pub type Result[T] = Result[T,
+      // String]` puts the parameter list AFTER THE NAME, and `leading_bracket`
+      // -- which wants the list at the FRONT, the way `impl[T] Foo` writes it --
+      // never saw it. The parameter was then an unknown type in the alias's own
+      // right-hand side: `unknown type 'T' in interface signature`, on three
+      // generated interface files of the WorkBuddy corpus
+      // (`moonbit_Falco` `pkg.generated.mbti:141`, `moonbit_JobObject` `:160`,
+      // `moonbit_Tracee` `:219`).
+      //
+      // THE BRACKET IS TAKEN FROM BEFORE THE `=`, because after it is the
+      // alias's RIGHT-HAND SIDE: `type X = Array[Int]` must not make `Int` a
+      // type parameter and so must not stop `Int` from being checked.
+      if matched == "type " {
+        match after_params.split_once("=") {
+          Some((head, _)) =>
+            for p in bound_params(bracket_in(view_str(head))) {
+              if !type_params.contains(p) {
+                type_params.push(p)
+              }
+            }
+          None => ()
+        }
       }
       // A TRAIT OPENS A BODY OF METHODS. The body is read by the branch above,
       // which is where the methods are collected.

@@ -49,7 +49,7 @@ test "0459: a single-quoted byte literal with a hex escape is one token" {
 test "0459: the hex escape decodes to a single character" {
   let (toks, _, _) = @lexer.lex("b'\\x00'")
   match toks[0] {
-    @lexer.TStr(s, _) => assert_eq(s.length(), 1)
+    @lexer.TChar(s) => assert_eq(s.length(), 1)
     _ => assert_true(false)
   }
 }
@@ -84,7 +84,7 @@ test "0459: a braced unicode escape is one character" {
   let (toks, _, reports) = @lexer.lex("'\\u{0}'")
   assert_eq(reports.length(), 0)
   match toks[0] {
-    @lexer.TStr(s, _) => assert_eq(s.length(), 1)
+    @lexer.TChar(s) => assert_eq(s.length(), 1)
     _ => assert_true(false)
   }
 }
@@ -169,7 +169,7 @@ test "0459: a name starting with b is still one name (control)" {
 test "0459: the hex escape decodes to the RIGHT character, not merely one of them" {
   let (toks, _, _) = @lexer.lex("b'\\x41'")
   match toks[0] {
-    @lexer.TStr(s, _) => assert_eq(s, "A")
+    @lexer.TChar(s) => assert_eq(s, "A")
     _ => assert_true(false)
   }
 }
@@ -181,7 +181,7 @@ test "0459: the hex escape decodes to the RIGHT character, not merely one of the
 test "0459: the braced escape decodes to the RIGHT character too" {
   let (toks, _, _) = @lexer.lex("'\\u{41}'")
   match toks[0] {
-    @lexer.TStr(s, _) => assert_eq(s, "A")
+    @lexer.TChar(s) => assert_eq(s, "A")
     _ => assert_true(false)
   }
 }
@@ -193,7 +193,7 @@ test "0459: the braced escape decodes to the RIGHT character too" {
 test "0459: a literal with no escape decodes to itself (control)" {
   let (toks, _, _) = @lexer.lex("'B'")
   match toks[0] {
-    @lexer.TStr(s, _) => assert_eq(s, "B")
+    @lexer.TChar(s) => assert_eq(s, "B")
     _ => assert_true(false)
   }
 }

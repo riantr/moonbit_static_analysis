@@ -20,6 +20,7 @@ pub(all) enum Tok {
   TBigInt
   TFloat(Double)
   TStr(String, Array[String])
+  TChar(String)
   TRegex(String)
   TName(String)
   TPlus

@@ -375,12 +375,20 @@ fn count_dots(s : String) -> Int32 {
 }
 
 ///|
-/// The string payload of token `i`, or a sentinel when it is not a string.
-fn str_at(s : String, i : Int32) -> String {
+/// The payload of the CHARACTER LITERAL token `i`, or a sentinel when the
+/// token is not one.
+///
+/// 0665. This used to read a `TStr`, because the lexer produced a character
+/// literal as a string token, and the helper was called `str_at`.  The token
+/// is a `TChar` of its own now: the toolchain compares a `Char` with an `Int`
+/// and refuses to compare a `String` with a `Char`, so the analyzer has to be
+/// able to tell the two apart -- `Int32 == ' '` is ACCEPTED and
+/// `String == ' '` is REJECTED with 4014.
+fn char_at(s : String, i : Int32) -> String {
   let (toks, _, _) = @lexer.lex(s)
   match toks[i] {
-    TStr(v, _) => v
-    _ => "<not a str>"
+    TChar(v) => v
+    _ => "<not a char>"
   }
 }
 
@@ -405,16 +413,16 @@ test "an exclusive range is one token, its siblings are dot pairs" {
 }
 
 ///|
-test "a char literal is a string holding one character" {
-  assert_eq(str_at("'x'", 0), "x")
+test "a char literal carries the one character it names" {
+  assert_eq(char_at("'x'", 0), "x")
   // the escapes map to the character they name
-  assert_eq(str_at("'\\n'", 0), "\n")
-  assert_eq(str_at("'\\t'", 0), "\t")
-  assert_eq(str_at("'\\r'", 0), "\r")
+  assert_eq(char_at("'\\n'", 0), "\n")
+  assert_eq(char_at("'\\t'", 0), "\t")
+  assert_eq(char_at("'\\r'", 0), "\r")
   // any other escaped character maps to ITSELF, which is what keeps `'\''`
   // and `'\\'` from producing an empty payload or eating the closer
-  assert_eq(str_at("'\\''", 0), "'")
-  assert_eq(str_at("'\\\\'", 0), "\\")
+  assert_eq(char_at("'\\''", 0), "'")
+  assert_eq(char_at("'\\\\'", 0), "\\")
 }
 
 ///|
@@ -426,22 +434,28 @@ test "a char literal holding two characters is reported but still emitted" {
       "character literal must hold exactly one character",
     ),
   )
-  // the payload still reaches the parser as a string, so the parser sees the
-  // same token stream it would have seen without the rule
+  // the payload still reaches the parser, so the parser sees the same token
+  // stream it would have seen without the rule
   let mut v = "<none>"
   for t in toks {
     match t {
-      TStr(s, _) => v = s
+      TChar(s) => v = s
       _ => ()
     }
   }
   assert_eq(v, "ab")
-  // and it carries NO interpolated names: a character literal has no `\{...}`
-  // to read, so the second field must be empty rather than defaulted to
-  // something that would resolve names that are not there
+  // 0665 -- AND IT IS NOT A STRING TOKEN.  The toolchain compares a `Char` with
+  // an `Int` and refuses to compare a `String` with a `Char` -- `Int32 == ' '`
+  // is ACCEPTED and `String == ' '` is REJECTED with 4014 -- so the analyzer
+  // has to be able to tell a character literal from a string literal, and a
+  // string token cannot carry that distinction.
+  //
+  // The "no interpolated names" half of this row is now STRUCTURAL rather than
+  // a field to check: `TChar` has no names field at all, because a character
+  // literal has no `\{...}` to read.
   for t in toks {
     match t {
-      TStr(_, names) => assert_eq(names.length(), 0)
+      TStr(_, _) => assert_true(false)
       _ => ()
     }
   }

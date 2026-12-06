@@ -5755,3 +5755,159 @@ Taken on the published corpus `riantr/LunaFlow@0.1.40` with the analyzer of this
 functions have tests, the CLI's `--out` contract is covered by two gate segments, and the public
 surface was compared byte-for-byte against the `v0.6.0` tag. What is NOT covered is the entry
 point itself, and this entry says so rather than implying otherwise.
+
+## 0.7.0 -- sixty-seven projects, fifteen language shapes, and a version number the implementation earned
+
+**WHAT THIS RELEASE IS.** A MINOR version, and the reason is a property of the PUBLIC
+SURFACE: it BROKE. Measured against the bytes `v0.6.1` shipped, file by file:
+
+| interface file | removed | added |
+|---|---|---|
+| `src/ast/pkg.generated.mbti` | none | `EChar(String)` in `pub(all) enum EKind` |
+| `src/lexer/pkg.generated.mbti` | none | `TChar(String)` in `pub(all) enum Tok` |
+| `src/parser/pkg.generated.mbti` | none | `collect_declared_names_with_ctors` |
+
+NO public symbol was removed, and 0.6.1's rule ("a broken public surface is a MINOR, an
+only-wider one is a PATCH") would have read this as a PATCH -- and that reading would have
+been WRONG. "Nothing was removed" is not the same claim as "nothing broke": a consumer that
+matched `EKind`'s ten variants EXHAUSTIVELY stops compiling the moment an eleventh exists.
+
+MEASURED, with the toolchain as the oracle -- two packages, one `pub(all) enum`, one
+consumer in the other package:
+
+    the consumer matches all three variants            -> compiles
+    the consumer matches two of the three               -> Error 0011 partial_match ("C(_)")
+    the enum grows a fourth variant and the consumer
+    still matches the old three                        -> Error 0011 partial_match ("D(_)")
+
+MoonBit requires an EXHAUSTIVE match on an enum imported from another package, so the third
+row is the shape of a consumer that stops compiling. That is the same shape as 0.6.0's "a
+`pub` struct gaining a field breaks any consumer that constructs it" -- so this is a MINOR
+(0.6.x -> 0.7.0), and 0.6.2 would have been a number the implementation had not earned.
+
+AND THE PUBLIC SURFACE IS A CHOICE, so the choice was examined before the number was picked.
+The two variants cannot be hidden: the analyzer's own packages (`src/parser`, `src/walk`,
+`src/types`, `src/interp`, `src/flow`) construct and match them, so the constructors have to
+be public to them -- and a public constructor of a published package is public to every
+consumer of that package. The alternative (keep the constructors private, reach them through
+factory functions) would move every `match` on `EKind` and `Tok` in five packages with it,
+which is a refactor of the analyzer's core and not of its release.
+
+### THE CORPUS, AND THE FACT THAT IT WAS NOT TOUCHED
+
+    67 directories, 67 MoonBit projects (no exclusion)
+    1,077 .mbt   285 .mbti   33 .mbt.md   =  1,395 files the scanner reads
+    16 git repositories   289 packages   67 with a moon.mod
+
+The corpus was READ-ONLY for the whole round, and that is a measured claim and not a promise:
+every project's source digest was compared before and after, and all 67 matched
+(`ALL_SOURCES_UNCHANGED = True (same=67 changed=0 projects=67)`) -- with a NEGATIVE CONTROL,
+because "the digests did not change" is only a measurement if a change CAN change them: on a
+scratch copy, one line was edited and the digest was required to move (it did).
+
+The compiler is the ground truth for the corpus as well: `moon check --no-mbti` over each
+project gives exit 0 for 61 of them, exit 1 for 4 (`moonbit_ExploitProtection` 0029;
+`moonbit_Themida`, `moonbit_WireShark`, `moonbit_pydbg` 4015) and exit -1 for 2
+(`moonbit_ACG`, `moonbit_KuiwanCodeSecurity` -- "not in a Moon project", which is a BOUNDARY
+and not a defect, and is therefore a column of its own).
+
+### WHAT THE CORPUS MEASURED
+
+Three different numbers in a report are three different questions, so they are counted
+apart. Every number below is counted out of the scan artifacts, not typed in:
+
+| | the release artifact of 2026-12-03 | this release | change |
+|---|---:|---:|---|
+| `SUMMARY.actionable` | **39** | **12** | **-27 (-69.2%)** |
+| `METRICS findings.high` | 39 | **12** | -27 |
+| `METRICS findings.low` | 88 | **2** | -86 |
+| **the rows the reports print, high + low** | **127** | **14** | **-113 (-89.0%)** |
+| `METRICS findings.undecided` (declared scope limits) | 6,256 | 6,269 | +13, and NOT a defect |
+| `files` / `parsed` | 1,395 / 1,362 | 1,395 / **1,364** | **two more files understood** |
+
+ZERO new findings: the per-project diff of the two rounds is FIXED 113 / ADDED 0.
+
+AND THE FOURTEEN THAT REMAINED were read in the source, one by one:
+
+| family | count | what they are |
+|---|---:|---|
+| `UnusedLocal` | 5 | an unused `for` loop variable, read and confirmed |
+| `UnusedParam` | 4 | an unused parameter, read and confirmed |
+| `DeadStore` | 3 | a value written and never read on any path |
+| `UndefinedName` | 2 | a deliberately broken test fixture |
+
+### THE SIX INCREMENTS
+
+**0664 -- AN AMBIENT NAME WITH A READABLE SIGNATURE IS A CHECKED CALL.** The ambient table
+typed every name it held as `TUnknown`, so a call to one resolved to "a value whose type we
+could not determine" -- the `not-callable` class, which can never be checked, because there
+is no signature to check the arguments against. The signature was often readable all along: a
+`.mbti` declares the parameter list, the reader keeps it, and the table can say how many
+arguments the callee takes. MEASURED on a 41-project corpus (1,156 files, 23,394 call
+sites): 1,088 of the 3,897 `not-callable` sites name one of 31 ambient names the toolchain's
+own core interfaces declare with a signature (`println` 473, `ignore` 234,
+`Array::make` 88, `FixedArray::make` 70, `Bytes::from_array` 61, `Map::new` 28, and 25
+more). Those 1,088 were calls the analyzer COULD have checked and did not.
+
+**0665 -- EIGHT SHAPES, EACH ONE SETTLED WITH THE COMPILER.** `letrec` / `and` mutual
+recursion groups; the character literal as its own node; five families of interpolation
+(hyphenated alias, spaced labelled argument, lambda parameter, qualified path, hexadecimal
+literal); and a type alias with type parameters in a `.mbti`. Each shape was settled with
+one file and one compiler verdict before a line of the analyzer moved -- and each fix was
+measured on the corpus: 78 false positives gone, **ADDED 0**.
+
+**0666 -- SIX MORE SHAPES.** A hyphenated alias; `new` is not a reserved word; a string
+interpolation nested in a string interpolation; a binding collector missing an `EBin` arm; a
+`loop` expression with no production; and a public enum constructor from another package.
+17 tests and a settle gate (`_verify/settle_0666_corpus_shapes.ps1`, 22 lines).
+
+**0667 -- THE KEYWORD TABLE, SETTLED AT 37 WORDS x 4 POSITIONS.** Exactly three words were
+accepted by the compiler in all four positions -- `or`, `init`, `finally` -- and all three
+were deleted from the table. `finally` is not a clause of THIS toolchain at all:
+`try { 1 } catch { _ => 2 }` is ACCEPTED and the same code with `finally` is REJECT 3002.
+And the old comment on those entries -- "they never bind in any corpus file" -- was FALSE:
+`let init = ...` occurs 8 times in the corpus (EVA `syntax/parser.mbt:370`; Kuiwan
+`dataflow.mbt:120` and `frontc/parser.mbt:1571,1896,1924,2250`; PlatformIO `args.mbt:20`;
+Themida `chacha20.mbt:63`). The corpus-side count did not move (FIXED 0 / ADDED 0), because
+the defect was not on the corpus -- and that is said here instead of being read as "nothing
+was fixed".
+
+**0668 -- THE SAME TABLE, BUT AT ITS SITES.** The table is read in FOUR places
+(`src/lexer/lexer.mbt:1473` `flush_interp_name`; `src/parser/parser.mbt:5251`
+`pattern_binding_at`; `:5302` `rest_binding_at`; `:5366` `is_binding_head_name`), and 0667's
+census had only adjudicated the first two -- the shapes it happened to write down did not
+correspond to the other two sites, so those two were never decided by anything. 0668 decides
+them (compiler verdicts, one file per site), adds 7 guards and an 18-line settle gate. Not
+one line of analyzer source changed.
+
+**0669 -- A MEASUREMENT THAT SAYS "DO NOT CHANGE", AND THE HONEST PART OF IT.** The `new`
+silence had one candidate explanation left: the toolchain's core interfaces are indexed as
+ambient names, and a WIDE index of them silences a name that should not be reported. So it
+was measured, on a COPY of the analyzer (11,402 files, 108.6 MB) whose only difference is one
+line (`src/sa/main.mbt`: the core index turned off), and the corpus was rescanned with it:
+**FIXED 0 / ADDED 3** -- and all three of the new findings are FALSE POSITIVES (two
+`undefined name 'CreateOrTruncate'`, which is the unit constructor of `CreateMode` in
+`moonbitlang/async/fs`; one `unknown type 'Logger'`, which is `moonbitlang/core/builtin`).
+So the wide core index suppresses ZERO true findings on this corpus, the verdict is **no
+change**, and the increment that decides it changed no source line at all.
+
+AND THE `new` SILENCE WAS EXPLAINED, not patched: it is not a second keyword table but the
+toolchain's core interface environment-name table, which holds **363** bare names (307
+top-level, 56 trait members). `core/buffer` declares `pub fn new(...)` bare;
+`core/range` declares `pub fn[T : Step] iter(...)` bare (the type parameter sits between
+`fn` and the name, which the first census's regular expression missed); `core/async/http`
+declares `pub fn get(...)` bare; `to_string` is a trait member.
+
+### WHAT IS NOT CLAIMED
+
+* "ADDED 0" holds for THESE 67 projects and THIS set of commands. It is not an extrapolation.
+* F6 (a public enum constructor is visible tree-wide) LOSES a true positive, and it is
+  written in the open: the compiler rejects a constructor from a package that was never
+  imported, and the analyzer accepts it. The trade was measured, not guessed.
+* 0669's "do not change" is a measurement over THIS corpus, not a proof. The direction of
+  narrowing an ambient table is false positives, and a change with no measurable benefit is
+  not made.
+* The published 0.7.0 artifact does not exist at the moment this section was written. The
+  registry freezes the documents with the bytes, so the scan record is captured with THIS
+  tree's own build and calibrated against the published artifact -- and the row is
+  re-measured against the published bytes after the publish.

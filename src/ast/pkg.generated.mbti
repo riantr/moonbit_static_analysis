@@ -50,6 +50,7 @@ pub(all) enum EKind {
   EFloat(Double)
   EBool(Bool)
   EStr(String, Array[String])
+  EChar(String)
   EName(String)
   EList(Array[Expr])
   EUnary(UOp, Expr)

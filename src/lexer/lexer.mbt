@@ -29,6 +29,15 @@ pub(all) enum Tok {
   /// here is it known that a `{` came from an interpolation rather than being
   /// an ordinary brace in the string content.
   TStr(String, Array[String])
+  /// A CHARACTER LITERAL, `'x'`. Its own token, and not a `TStr`.
+  ///
+  /// 0665. `lex_char` used to produce `TStr(payload)` for a character
+  /// literal, so `' '` and `" "` were the same token and the same AST node
+  /// -- and MoonBit does NOT treat them the same: `Int32 == ' '` is ACCEPTED
+  /// and `String == ' '` is REJECTED with 4014 ("has type : Char / wanted :
+  /// String"). The type lens typed both `TStr` and reported every
+  /// `Int32 == ' '` as "unsupported operand types for '==': 'int' and 'str'".
+  TChar(String)
   /// A REGEX LITERAL, `re"..."`. Its own token rather than a `TStr`, because a
   /// Regex is NOT a String: `let r : String = re"^a"` is REJECTed by the
   /// toolchain with 4014 while `let r : Regex = re"^a"` is ACCEPTed
@@ -1101,6 +1110,18 @@ fn Lexer::copy_interp(self : Lexer, buf : StringBuilder) -> Unit {
   let mut after_dot = false
   // True immediately after an `@`, before the alias name starts.
   let mut after_at = false
+  // 0665 -- A HYPHENATED IMPORT ALIAS: `@source-file`, `@query-engine`.
+  // MoonBit's package names are kebab-case, and so are the aliases the corpus
+  // imports them under, so a `-` INSIDE an alias is part of the name and not
+  // an operator. Before this, the scanner stopped the alias at the `-`,
+  // flushed `source` as the alias (dropped, correctly) and then recorded
+  // `file` as an ordinary NAME -- `no visible binding for 'file'`, eight
+  // times on the WorkBuddy corpus
+  // (`moonbit_KuiwanCodeSecurity` `sast-mbt/libs/orchestrator/scan.mbt`
+  // 100, 173, 274, 525, 539 and `sast-mbt/tests/integration/pipeline.mbt` 31).
+  //
+  // The control is the shape next door: `@sourcefile.sha256_hex(..)` -- no
+  // hyphen -- produced NO finding before this and produces none now.
   while self.pos < self.chars.length() {
     let c = self.chars[self.pos]
     buf.write_char(c)
@@ -1134,6 +1155,53 @@ fn Lexer::copy_interp(self : Lexer, buf : StringBuilder) -> Unit {
       self.flush_interp_name(cur, cur_is_member, cur_is_alias)
       cur = ""
       after_at = true
+    } else if c == ':' &&
+      self.pos < self.chars.length() &&
+      self.chars[self.pos] == ':' {
+      // 0665 -- A QUALIFIED PATH: `String::repeat`, `@pkg::member`. The head
+      // is a TYPE or a PACKAGE and the tail is a member of it; NEITHER is a
+      // binding in this file, so neither is recorded.
+      //
+      // Before this, the generic `else` flushed `String` as an ordinary name
+      // and then recorded `repeat` as another one -- `no visible binding for
+      // 'repeat'` on `moonbit_SymantecDLP` `detectors.mbt:105`
+      // (`"\{head}\{String::repeat("*", len - keep * 2)}\{tail}"`), on code
+      // `moon check` accepts.
+      self.flush_interp_name(cur, true, cur_is_alias)
+      cur = ""
+      cur_is_member = false
+      // The second `:` has not been written yet -- the loop wrote the first.
+      buf.write_char(self.chars[self.pos])
+      self.pos += 1
+      self.col += 1
+      after_dot = true
+    } else if is_digit(c) && cur == "" {
+      // 0665 -- A NUMBER IS A LITERAL, AND A HEX LITERAL'S TAIL IS NOT A NAME.
+      // `0x1FFF` was read as the number `0` followed by the identifier
+      // `x1FFF`, and the identifier was recorded -- `no visible binding for
+      // 'x1FFF'` on `moonbit_WireShark` `src/decode/link.mbt:286,291`
+      // (`"offset=\{frag & 0x1FFF}"`), on code `moon check` accepts.
+      //
+      // The control is the same line with a decimal: `\{n & 8191}` produced NO
+      // finding before this and produces none now.
+      self.flush_interp_name(cur, cur_is_member, cur_is_alias)
+      cur = ""
+      if c == '0' &&
+        self.pos < self.chars.length() &&
+        (self.chars[self.pos] == 'x' || self.chars[self.pos] == 'X') &&
+        self.pos + 1 < self.chars.length() &&
+        hex_value(self.chars[self.pos + 1]) >= 0 {
+        // The `0` is already written; the `x` and the hex digits follow.
+        buf.write_char(self.chars[self.pos])
+        self.pos += 1
+        self.col += 1
+        while self.pos < self.chars.length() &&
+              hex_value(self.chars[self.pos]) >= 0 {
+          buf.write_char(self.chars[self.pos])
+          self.pos += 1
+          self.col += 1
+        }
+      }
     } else if is_ident_char(c) && !(is_digit(c) && cur == "") {
       // A number is a literal, never a binding: an identifier may CONTINUE
       // with a digit (`xs0`) but cannot START with one. This was written the
@@ -1230,6 +1298,29 @@ fn Lexer::copy_interp(self : Lexer, buf : StringBuilder) -> Unit {
       // BOUND", not "this name is READ". `\{a == b}` still records both names:
       // `==` is a comparison, and a comparison READS its operands.
       cur = ""
+    } else if c == '-' && cur_is_alias && cur != "" {
+      // 0665 -- the hyphen of a kebab-case IMPORT ALIAS is part of the name.
+      // See the note on `cur_is_alias` above.
+      cur = cur + "-"
+    } else if cur == "fn" && c == '(' {
+      // 0665 -- A LAMBDA WITH EXPLICIT PARAMETERS: `fn(v) { .. }`. The
+      // parameters are BINDINGS of the lambda, not reads of the frame around
+      // the interpolation, exactly as `sb => ..` is (0496).
+      //
+      // Before this, `fn` was flushed as a name (dropped, because it is a
+      // keyword) and the PARAMETER was recorded as a read -- `no visible
+      // binding for 'v'` on `moonbit_StackCanary` `cmd/main/main.mbt:83`
+      // (`"last violation: \{g.last_violation().map(fn(v) { v.describe() })"`)
+      // and `no visible binding for 'f'` on `moonbit_SymantecDLP`
+      // `cmd/degraded/main.mbt:49`
+      // (`"detectors fired = \{pdf_findings.map(fn(f) { f.detector_id })"`),
+      // on code `moon check` accepts.
+      //
+      // The control is the other lambda spelling: `xs.map(v => v.to_string())`
+      // produced NO finding before this and produces none now.
+      self.flush_interp_name(cur, cur_is_member, cur_is_alias)
+      cur = ""
+      self.collect_lambda_params(buf)
     } else {
       self.flush_interp_name(cur, cur_is_member, cur_is_alias)
       cur = ""
@@ -1260,6 +1351,108 @@ fn Lexer::at_lambda_head_after(self : Lexer) -> Bool {
   j + 1 < self.chars.length() &&
   self.chars[j] == '=' &&
   self.chars[j + 1] == '>'
+}
+
+///|
+/// 0665 -- Is the identifier that was just read the LABEL of a labelled
+/// argument -- `f(name = value)`?
+///
+/// The `=` MAY BE SEPARATED FROM THE NAME BY SPACES, and MoonBit's own
+/// corpus writes it that way: `moonbit_TCPDump` `src/decode/decode.mbt:791`
+/// (`"unhandled EtherType 0x\{ether_type.to_string(radix = 16)}"`) and
+/// `src/pcap/pcap.mbt:93` (`"unrecognised magic 0x\{magic.to_string(radix =
+/// 16)}"`). The 0488 carve-out only recognised the SPELLING WITHOUT SPACES
+/// (`radix=16`), so the spaced spelling fell through to the generic flush and
+/// the label was recorded as a read -- `no visible binding for 'radix'`,
+/// three times on the WorkBuddy corpus.
+///
+/// The two exclusions are settled, not guessed: `==` is a COMPARISON and both
+/// of its operands are reads, and `=>` is the lambda head, which 0496 owns.
+///
+/// The THIRD exclusion is the one this rule walked into. `a==1` -- UNSPACED --
+/// flushes the name at the FIRST `=`, and the cursor then sits ON THE SECOND
+/// one, so a lookahead that only asks "is the next thing an `=`?" reads the
+/// comparison operator as a label and drops the name. The 0488 test row
+/// "equality and a lambda still read their names inside an interpolation"
+/// failed on exactly that: `\{a==1}` stopped reporting `a`.
+///
+/// => 判据: THE LOOKAHEAD MUST LOOK AT WHAT IS LEFT, NOT AT WHAT WAS CONSUMED.
+/// A lone `=` is a label; a `=` that is part of `==` is an operator, and the
+/// two are told apart by the character BEFORE it.
+fn Lexer::at_labelled_arg_after(self : Lexer) -> Bool {
+  let mut j = self.pos
+  while j < self.chars.length() &&
+        (self.chars[j] == ' ' || self.chars[j] == '\t') {
+    j += 1
+  }
+  j < self.chars.length() &&
+  self.chars[j] == '=' &&
+  !(j + 1 < self.chars.length() &&
+  (self.chars[j + 1] == '=' || self.chars[j + 1] == '>')) &&
+  (j == 0 || self.chars[j - 1] != '=')
+}
+
+///|
+/// 0665 -- Consume the PARAMETER LIST of a lambda literal -- `fn(v) { .. }`,
+/// `fn(a, b : Int) { .. }` -- and BIND its parameter names.
+///
+/// The cursor is just past the `(`. The names go into `interp_bound`, which is
+/// where the 0496 lambda head puts its binding, so a USE of a parameter inside
+/// the lambda's body is not a read of the frame around the interpolation.
+///
+/// Only the FIRST name of each parameter is bound, and no name inside the
+/// list is RECORDED: the list also carries the parameter's TYPE
+/// (`fn(v : Int)`), and a type name is not a read of anything. That is why
+/// the list is split on the commas rather than bound name by name.
+fn Lexer::collect_lambda_params(self : Lexer, buf : StringBuilder) -> Unit {
+  let mut depth = 1
+  let mut name = ""
+  let mut bound = false
+  while self.pos < self.chars.length() && depth > 0 {
+    let c = self.chars[self.pos]
+    buf.write_char(c)
+    self.pos += 1
+    self.col += 1
+    if c == '(' {
+      depth += 1
+      name = ""
+      bound = false
+    } else if c == ')' {
+      if name != "" && !bound {
+        if !self.interp_bound.contains(name) {
+          self.interp_bound.push(name)
+        }
+      }
+      depth -= 1
+      if depth == 0 {
+        break
+      }
+      name = ""
+      bound = false
+    } else if c == ',' && depth == 1 {
+      if name != "" && !bound {
+        if !self.interp_bound.contains(name) {
+          self.interp_bound.push(name)
+        }
+      }
+      name = ""
+      bound = false
+    } else if is_ident_char(c) && !(is_digit(c) && name == "") {
+      if name == "" {
+        name = Char::to_string(c)
+      } else {
+        name = name + Char::to_string(c)
+      }
+    } else {
+      if name != "" && !bound {
+        if !self.interp_bound.contains(name) {
+          self.interp_bound.push(name)
+        }
+        bound = true
+      }
+      name = ""
+    }
+  }
 }
 
 ///|
@@ -1298,6 +1491,14 @@ fn Lexer::flush_interp_name(
     if !self.interp_bound.contains(name) {
       self.interp_bound.push(name)
     }
+    return
+  }
+  // 0665 -- A LABELLED ARGUMENT'S NAME IS NOT A READ. `f(name = value)` gives
+  // a value to the parameter called `name`; nothing named `name` is bound
+  // there, and the name must not be resolved against the frame around the
+  // interpolation. 0488 owns the spelling without spaces; this is the same
+  // rule for the spelling WITH them.
+  if self.at_labelled_arg_after() {
     return
   }
   // A name the interpolation's own lambda BINDS is not a read of the frame
@@ -1351,6 +1552,25 @@ pub fn is_moonbit_keyword(s : String) -> Bool {
     | "lexscan"
     | "fn"
     | "let"
+    // 0665 -- `letrec` IS SYNTAX, NOT A NAME. It heads MoonBit's mutually
+    // recursive local function group (`letrec f = fn(..) {..}` followed by
+    // `and g = fn(..) {..}`), and the toolchain rejects `let letrec = 1`
+    // with 3002. The parser has a production for it now (`parser.mbt`, the
+    // `letrec`/`and` arm of the `let` branch); this entry says the same
+    // thing to the places that ask "is this a name to resolve?".
+    //
+    // `and` is already in this list, and it is a RESERVED WORD in MoonBit
+    // (`let and = 1` is REJECTED with 3002, measured), so it can never be a
+    // binding name. It is listed here for the same reason `lexmatch` and
+    // `lexscan` are: the word is syntax, and reading it as an identifier
+    // produced `undefined name 'and'` on code `moon check` accepts.
+    | "letrec"
+    // 0666 -- `loop` IS RESERVED. Measured against moon 0.1.20261126 (ccd306a):
+    // `let loop = 1` is REJECTED with 3002, so the word can never be a binding
+    // name. The parser has a production for it now (`parser.mbt`, the
+    // `TName("loop")` arm of `parse_atom`); this entry says the same thing to
+    // the places that ask "is this a name to resolve?".
+    | "loop"
     | "return"
     | "while"
     | "for"
@@ -1360,7 +1580,6 @@ pub fn is_moonbit_keyword(s : String) -> Bool {
     | "false"
     | "try"
     | "catch"
-    | "finally"
     | "struct"
     | "enum"
     | "trait"
@@ -1376,10 +1595,7 @@ pub fn is_moonbit_keyword(s : String) -> Bool {
     | "as"
     | "in"
     | "mut"
-    | "and"
-    | "or"
-    | "new"
-    | "init" => true
+    | "and" => true
     // NOT `self`. `self` is a CONVENTIONAL PARAMETER NAME in MoonBit, not a
     // keyword: `pub fn Slot::qualified(self : Slot) -> String` binds it like
     // any other name. Listing it here meant `\{self.designation()}` recorded
@@ -1394,6 +1610,84 @@ pub fn is_moonbit_keyword(s : String) -> Bool {
     // cannot invent an undefined-name finding here, because a `self` with no
     // binding is reported as such by the frame lookup — which is the correct
     // outcome, and is what already happens outside an interpolation.
+    //
+    // NOT `new`. `new` is an ORDINARY NAME in MoonBit -- it is not a reserved
+    // word, and a file may bind it: `let new = 1` is ACCEPTED by the toolchain.
+    //
+    // MEASURED against moon 0.1.20261126 (ccd306a), one file per word, with
+    // `let <word> = 1` as the discriminator -- the toolchain rejects a RESERVED
+    // word in binding position with 3002 and accepts an ordinary name:
+    //
+    //     new      exit=0   ordinary
+    //     init     exit=0   ordinary
+    //     as       exit=1   RESERVED (3002)
+    //     in       exit=1   RESERVED (3002)
+    //     mut      exit=1   RESERVED (3002)
+    //     or       exit=0   ordinary
+    //     and      exit=1   RESERVED (3002)
+    //     finally  exit=0   ordinary
+    //     self     exit=0   ordinary
+    //     true     exit=1   a LITERAL, and the type error is 4014, not 3002
+    //     false    exit=1   a LITERAL, and the type error is 4014, not 3002
+    //
+    // WHAT IT COST. Listing `new` here meant `flush_interp_name` dropped it, so
+    // a name read ONLY inside an interpolation recorded no read and the
+    // parameter looked unread -- `parameter 'new' may not be used` at
+    // `moonbit_ProcMon` `sources/events.mbt:229` (`detail="old=[\{old}]
+    // new=[\{new}]"`), on code `moon check` accepts.
+    //
+    // THIS IS THE `self` BUG AGAIN, AND THE `self` ENTRY ABOVE SAYS SO. That
+    // entry removed `self` from this list for exactly this reason; `new` was
+    // left behind when it was added, and it is the same defect with the same
+    // shape and the same cost. => 判据: a word in this table is a CLAIM about
+    // the language, and the toolchain is the oracle for it -- a word that the
+    // toolchain accepts in binding position must not be here.
+    //
+    // 0667 -- `or`, `init` and `finally` ARE ALSO ORDINARY NAMES, AND THEY ARE
+    // NOT HERE ANY MORE. The entry above says the criterion; this is the
+    // measurement that applies it to the three words the table still carried.
+    //
+    // MEASURED, moon 0.1.20261126 (ccd306a), `_qa_wb_probe_kwtab.py`: EVERY
+    // word this table carried was tested in FOUR positions -- `let <w> = 1`,
+    // `fn f(<w> : Int)`, a pattern that binds it, and a read inside an
+    // interpolation. Of the 37 words, EXACTLY THREE were accepted in all
+    // four: `or`, `init`, `finally`. Every other word was REJECTED with 3002
+    // in binding position. `as`, `in`, `mut` and `and` are RESERVED (3002);
+    // `true` and `false` are LITERALS (4014).
+    //
+    // `finally` IS NOT A CLAUSE IN THIS TOOLCHAIN AT ALL. Measured
+    // (`_qa_wb_probe_tryfin3.py`), with the corpus's own shape --
+    //
+    //     try { 1 } catch { _ => 2 }                ACCEPTED
+    //     try { 1 } catch { _ => 2 } finally { 3 }  REJECTED 3002
+    //     try { 1 } finally { 2 }                  REJECTED 3002
+    //
+    // -- so `parser.mbt`'s `while self.at_name("finally")` loop guards a shape
+    // this compiler never produces, and `finally` in this table was guarding
+    // the same non-shape. The loop is LEFT ALONE (it is a raw token
+    // comparison, it costs nothing, and it is not this entry's business), but
+    // the TABLE entry had to go: `finally` is an ordinary name, and a file may
+    // bind it.
+    //
+    // WHAT IT COST, MEASURED (`_qa_wb_probe_kwbase.py`, before the change):
+    // each of the three words produced BOTH halves of the `new` bug --
+    //
+    //   A. a parameter named `or` / `init` / `finally`, read ONLY inside an
+    //      interpolation, was reported `parameter 'or' may not be used` --
+    //      a FALSE POSITIVE on code `moon check` accepts;
+    //   C. an UNBOUND `or` / `init` / `finally` read inside an interpolation
+    //      was NOT reported at all -- a MISS, where the toolchain says 4021.
+    //
+    // And the CORPUS HAS THE WORDS: `let init = ...` appears EIGHT times in
+    // the WorkBuddy corpus (`moonbit_EvolvedValueAnalysis` `syntax/parser.mbt`
+    // `:370`, `moonbit_KuiwanCodeSecurity` `sast-mbt/grammars/mcil/src/cil/
+    // dataflow.mbt` `:120` and `.../frontc/parser.mbt` `:1571`, `:1896`,
+    // `:1924`, `:2250`, `moonbit_PlatformIO` `src/cli/args.mbt` `:20`,
+    // `moonbit_Themida` `src/crypto/chacha20.mbt` `:63`) -- and every one of
+    // them READS the binding afterwards. The earlier note that these three
+    // "bind nothing in any corpus file" was WRONG, and the reason it was
+    // wrong is the interesting part: `let` binding collection does not consult
+    // this table at all, so the corpus was invisible to the defect.
     _ => false
   }
 }
@@ -1404,6 +1698,31 @@ pub fn is_moonbit_keyword(s : String) -> Bool {
 /// stepped past by copy_interp's dispatch, so this walks the content and
 /// copies it raw, honouring `\` escapes (an escaped quote must not end the
 /// literal) and returning just past the closing quote, which it writes.
+///
+/// 0666 -- AND THE NESTED STRING'S OWN INTERPOLATIONS ARE SCANNED. This
+/// function used to copy the nested string's content verbatim, so a `\{...}`
+/// INSIDE it was copied without being read: the names it references were
+/// never recorded, and a parameter read only there looked unread.
+///
+/// The contract was already written down, in `copy_interp`'s own comment: "a
+/// nested `\{...}` belongs to the nested string literal, which records its own
+/// names -- and that nested literal is not emitted as a token, so its names
+/// would otherwise be lost entirely." The nested literal did NOT record them.
+/// The implementation did not do what the comment said it did.
+///
+/// MEASURED, moon 0.1.20261126 (ccd306a), `let <word> = 1` and a comparison
+/// against a string:
+///
+///     "ts-\{fingerprint("\{a}|\{b}|\{c}").to_string()}"   ACCEPTED
+///
+/// so the shape is valid MoonBit. MEASURED on the WorkBuddy corpus, the cost
+/// was three findings at `moonbit_Topsec` `crypto.mbt:30,31,32` --
+/// `parameter 'principal_id' may not be used`, `parameter 'counter' ...`,
+/// `parameter 'now' ...` -- on a function whose body is
+/// `"ts-\{fingerprint("\{principal_id}|\{counter}|\{now}").to_string()}"`.
+///
+/// The fix is one branch: a `\{` inside the nested string is an
+/// interpolation, and `copy_interp` is the reader for one.
 fn Lexer::copy_nested_string(self : Lexer, buf : StringBuilder) -> Unit {
   while self.pos < self.chars.length() {
     let c = self.chars[self.pos]
@@ -1412,7 +1731,17 @@ fn Lexer::copy_nested_string(self : Lexer, buf : StringBuilder) -> Unit {
     self.col += 1
     if c == '\\' {
       if self.pos < self.chars.length() {
-        buf.write_char(self.chars[self.pos])
+        let e = self.chars[self.pos]
+        if e == '{' {
+          // The cursor is ON the `{` now, which is where `copy_interp` starts.
+          // It returns just past the matching `}`, and it records the names
+          // the nested interpolation references -- into the OUTER string's
+          // name list, because a nested literal is part of the outer string's
+          // payload.
+          self.copy_interp(buf)
+          continue
+        }
+        buf.write_char(e)
         self.pos += 1
         self.col += 1
       }
@@ -1469,9 +1798,14 @@ fn hex_value(c : Char) -> Int32 {
 }
 
 ///|
-/// A character literal, `'x'`, lexed as `TStr(payload)`: the analyzer has no
-/// separate character value, and since types come from annotations only, no
-/// claim can be keyed off the difference.
+/// A character literal, `'x'`, lexed as `TChar(payload)`: the analyzer has no
+/// character VALUE, but it does need to tell a character literal from a string
+/// literal, because the toolchain compares a `Char` with an `Int` and refuses
+/// to compare a `String` with a `Char`.
+///
+/// 0665. It used to be `TStr(payload)`, and the type lens typed it `TStr`, so
+/// every `Int32 == ' '` came out as "unsupported operand types for '==':
+/// 'int' and 'str'" -- 18 false positives on the WorkBuddy corpus.
 ///
 /// The payload is an escape (`n`/`t`/`r` map, anything else maps to itself,
 /// exactly like `lex_string`) or the characters up to the closing quote.
@@ -1723,8 +2057,8 @@ fn Lexer::lex_char(self : Lexer, byte_form : Bool) -> Tok {
       vst: [],
     })
   }
-  self.emit(TStr(s, []), l, c0, self.col - c0)
-  TStr(s, [])
+  self.emit(TChar(s), l, c0, self.col - c0)
+  TChar(s)
 }
 
 ///|
@@ -1922,8 +2256,51 @@ fn Lexer::lex_name(self : Lexer) -> (Tok, Int32, Int32, Int32) {
     self.col += 1
     is_alias = true
   }
-  while self.pos < self.chars.length() &&
-        (is_letter(self.chars[self.pos]) || is_digit(self.chars[self.pos])) {
+  // 0666 -- A KEBAB-CASE ALIAS IS ONE NAME. MoonBit's package names are kebab-case
+  // (`sast/source-file`, `sast/query-engine`), and the alias a file writes is that
+  // name, so the `-` is part of the NAME and not an operator.
+  //
+  // MEASURED against moon 0.1.20261126 (ccd306a), one form per package, and the
+  // toolchain's own error is the oracle because it NAMES the token it read:
+  //
+  //   @a-b.c()      -> "Cannot use @a-b: package a-b is not imported."
+  //   @a_b.c()      -> "Cannot use @a_b: package a_b is not imported."
+  //   @a1-b2.c()    -> "Cannot use @a1-b2: package a1-b2 is not imported."
+  //   @a-.c()       -> "Cannot use @a-: package a- is not imported."
+  //   @my-pkg/sub.c() -> "Cannot use @my-pkg/sub: package my-pkg/sub is not imported."
+  //   @a - b        -> "Parse error" (3002) -- the SPACE ends the alias token
+  //   @-a.c()       -> "Parse error" (3001) -- a `-` may not START an alias
+  //
+  // The last two rows are the boundary, and they are what makes the rule a rule
+  // rather than a guess: the hyphen binds when it is ADJACENT to the name, and
+  // whitespace ends the token. So `@a - b` is a package minus a variable (a parse
+  // error in MoonBit, and subtraction is NOT what happens), while `@a-b` is one
+  // name.
+  //
+  // WHAT IT COST. The 0665 fix taught the INTERPOLATION scanner (`copy_interp`)
+  // the hyphen, and its own comment claimed the WorkBuddy findings
+  // (`no visible binding for 'file'`, eight times) were fixed by it. That claim
+  // was WRONG: the hyphen rule lived in the interpolation path, and these
+  // findings are in ORDINARY CODE -- `@source-file.sha256_hex(text)` at
+  // `moonbit_KuiwanCodeSecurity` `sast-mbt/libs/orchestrator/scan.mbt`
+  // 100, 173, 274, 525 and `sast-mbt/tests/integration/pipeline.mbt` 31, plus
+  // `@query-engine.run_rules(..)` at `scan.mbt:396` and `pipeline.mbt:31`.
+  // The scanner that reads ordinary code is `lex_name`, and it stopped at the
+  // `-`: it flushed `@source` as the alias and then recorded `file` as an
+  // ordinary NAME. => 判据: a rule claimed for a CORPUS finding has to be
+  // checked against the corpus finding, not against the shape that resembles it.
+  let mut prev_alnum = false
+  while self.pos < self.chars.length() {
+    let c = self.chars[self.pos]
+    if is_letter(c) || is_digit(c) {
+      prev_alnum = true
+    } else if is_alias && c == '-' && prev_alnum {
+      // The `-` is INSIDE the name: it may follow a letter or a digit, and it
+      // may not start one.
+      prev_alnum = false
+    } else {
+      break
+    }
     self.pos += 1
     self.col += 1
   }
@@ -1957,8 +2334,20 @@ fn Lexer::lex_name(self : Lexer) -> (Tok, Int32, Int32, Int32) {
           is_letter(self.chars[self.pos + 1]) {
       self.pos += 2
       self.col += 2
-      while self.pos < self.chars.length() &&
-            (is_letter(self.chars[self.pos]) || is_digit(self.chars[self.pos])) {
+      // 0666 -- the segment after the `/` follows the SAME rule as the first
+      // one: a `-` inside it is part of the name. Measured with the toolchain:
+      // `@my-pkg/sub.c()` -> "Cannot use @my-pkg/sub: package my-pkg/sub is not
+      // imported." -- the whole path, hyphen and all.
+      let mut seg_alnum = true
+      while self.pos < self.chars.length() {
+        let c = self.chars[self.pos]
+        if is_letter(c) || is_digit(c) {
+          seg_alnum = true
+        } else if c == '-' && seg_alnum {
+          seg_alnum = false
+        } else {
+          break
+        }
         self.pos += 1
         self.col += 1
       }

@@ -1874,6 +1874,11 @@ fn Interp::eval(
     EFloat(_) => AType("float")
     EBool(b) => ABool(b)
     EStr(_, _) => AType("str")
+    // 0665 -- A CHARACTER LITERAL HAS NO ABSTRACT VALUE HERE. It used to be a
+    // string token and it used to abstract to `str`, which claimed a type the
+    // toolchain does not give it: `' '` is a `Char`, and a `Char` is not a
+    // `String`. `AAny` claims nothing.
+    EChar(_) => AAny
     EList(_) => AType("List")
     EName(n) =>
       match env.get(n) {

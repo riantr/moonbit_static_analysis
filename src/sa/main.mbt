@@ -1024,6 +1024,37 @@ pub async fn scan_to(
   for d in extern_iface_dirs {
     iface_dirs.push(d)
   }
+  // 0664. THE TOOLCHAIN'S OWN CORE IS INDEXED, ALWAYS.
+  //
+  // `moonbitlang/core` is not a REGISTRY dependency: the toolchain bundles
+  // it, so it is in no project's `.mooncakes` and in no `.repos`.  Every
+  // MoonBit package gets it for free, so every name it declares is a name
+  // the analysed code may use WITHOUT importing anything -- and the
+  // analyzer's own ambient table holds only the NAMES of some of them, with
+  // no signature at all.
+  //
+  // MEASURED on the 41-project corpus: indexing the toolchain's core
+  // interfaces took `unresolved` from 169 to 11 (-93.5%), `actionable` from
+  // 16 to 7, and `iface-sig.available` from 2436 to 2831.  Nine of the
+  // sixteen actionable findings it removed were nine `unknown type 'Logger'
+  // in interface signature` on nine stale `pkg.generated.mbti` files -- and
+  // `Logger` IS declared, by `moonbitlang/core/builtin`:
+  // `pub(open) trait Logger { ... }`.  The analyzer did not know it because
+  // core is in no dependency tree.
+  //
+  // IT IS NOT OPTIONAL, because the toolchain is the ORACLE for "does the
+  // compiler accept this name", and the oracle's own standard library is
+  // part of that answer.  The one thing it is allowed to be is INVISIBLE:
+  // when the directory cannot be found, nothing is indexed and nothing is
+  // said, because there is nothing to say.
+  let core_dir = toolchain_core_dir()
+  if core_dir != "" {
+    iface_dirs.push(core_dir)
+    emit(
+      lines,
+      "IFACE\tindexed the toolchain's own core interfaces: \{core_dir}",
+    )
+  }
   let (iface_tab, own_iface_tab, skipped_dot) = collect_iface_symtabs(
     iface_dirs,
   )
@@ -1042,7 +1073,32 @@ pub async fn scan_to(
   // Per-package tables, built once. `union` returns a fresh table rather than
   // merging in place: merging into `iface_tab` itself would hand every
   // package's private names to every other package.
-  let priv_tabs = collect_private_symtabs(files)
+  let (priv_tabs, tree_enum_ctors) = collect_private_symtabs(files)
+  // 0666 -- THE PUBLIC ENUM CONSTRUCTORS OF THE TREE GO INTO THE SHARED
+  // TABLE, and this is where the cross-package rule lives.
+  //
+  // The `.mbti` reader already puts them there: `parse_iface` harvests the
+  // constructors of every `enum` and `suberror` body into the shared
+  // cross-file table, so a public variant resolves in any package of the
+  // scan. What was missing is the case where the interface file is NOT in the
+  // tree -- MoonBit generates `pkg.generated.mbti` into `_build`, and a scan
+  // excludes `_build` -- so the package contributed nothing at all.
+  //
+  // THE NAMES ARE PUBLIC ONES ONLY, because that is what the `.mbti` reader
+  // sees: a generated interface declares `pub` and `pub(all)` items alone. A
+  // package-private enum's constructors stay package-local, which is what the
+  // per-package table is for.
+  //
+  // WHAT THIS COSTS, stated rather than discovered later: a public enum
+  // constructor of ANY package in the tree resolves in EVERY package of the
+  // tree, whether or not this file imports that package. The toolchain would
+  // reject such a use (4021, "The value identifier is unbound"), so this
+  // trade loses a true positive. It is the SAME trade the shared `.mbti` table
+  // already makes -- a public name of any package of the tree resolves
+  // anywhere in it -- and it fails toward silence.
+  for c in tree_enum_ctors {
+    iface_tab.add_value(c)
+  }
   let file_tabs : Map[String, @core.IfaceSymTab] = Map([])
   let mut priv_names = 0
   for d, t in priv_tabs {
@@ -1498,6 +1554,42 @@ async fn is_dir(p : String) -> Bool {
   let d = @fs.opendir(p) catch { _ => return false }
   ignore(d)
   true
+}
+
+///|
+/// The directory the TOOLCHAIN's own `moonbitlang/core` interfaces live in, or
+/// `""` when the toolchain cannot be found.
+///
+/// THE DISCOVERY IS THE GENERATOR'S, VERBATIM.  `tools/gen_builtin_methods.ps1`
+/// reads `<toolchain>/lib/core/**/pkg.generated.mbti`, and it finds that root
+/// as `$MOON_HOME/lib/core`, falling back to `$USERPROFILE/.moon/lib/core`.
+/// The same two candidates are tried here, in the same order, because a second
+/// way of finding the same directory is a second way of disagreeing with it.
+///
+/// `MOON_HOME` is the moon HOME (`~/.moon`), not the user's home, so the
+/// `.moon` suffix is added only on the fallback path.
+async fn toolchain_core_dir() -> String {
+  let moon_home = match @env.get_env_var("MOON_HOME") {
+    Some(v) => v
+    None =>
+      match @env.get_env_var("USERPROFILE") {
+        Some(v) => v + "/.moon"
+        None =>
+          match @env.get_env_var("HOME") {
+            Some(v) => v + "/.moon"
+            None => ""
+          }
+      }
+  }
+  if moon_home == "" {
+    return ""
+  }
+  let dir = moon_home + "/lib/core"
+  if is_dir(dir) {
+    dir
+  } else {
+    ""
+  }
 }
 
 ///|
@@ -2333,10 +2425,17 @@ async fn collect_iface_symtabs(
 /// The analyzed file is IN its own table: it is part of its package, so a
 /// top-level `const` it declares is a real binding even when the structural
 /// walk does not register that declaration form itself.
+///
+/// 0666. THE PUBLIC ENUM CONSTRUCTORS OF THE TREE COME BACK BESIDE THE MAP.
+/// They are the tree-wide half of the cross-package rule, and the reason they
+/// are gathered HERE is that this function already reads every `.mbt` file of
+/// the scan: a second pass over the tree would be a second walk for the same
+/// answer.
 async fn collect_private_symtabs(
   files : Array[String],
-) -> Map[String, @core.IfaceSymTab] {
+) -> (Map[String, @core.IfaceSymTab], Array[String]) {
   let out : Map[String, @core.IfaceSymTab] = Map([])
+  let tree_ctors : Array[String] = []
   for f in files {
     if !f.has_suffix(".mbt") {
       continue
@@ -2345,7 +2444,12 @@ async fn collect_private_symtabs(
     if text == "" {
       continue
     }
-    let sub = @parser.collect_declared_names(text)
+    let (sub, ctors) = @parser.collect_declared_names_with_ctors(text)
+    for c in ctors {
+      if !tree_ctors.contains(c) {
+        tree_ctors.push(c)
+      }
+    }
     let d = dir_of(f)
     match out.get(d) {
       Some(t) => {
@@ -2372,7 +2476,7 @@ async fn collect_private_symtabs(
   for _, t in out {
     add_method_segments(t)
   }
-  out
+  (out, tree_ctors)
 }
 
 ///|
