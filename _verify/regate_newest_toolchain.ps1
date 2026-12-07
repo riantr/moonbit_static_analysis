@@ -134,7 +134,27 @@ function Get-RemoteSize([string]$Url) {
 # 2026-11-20; the size it waits for is the one the server says today.
 function Get-File([string]$Url, [string]$Out, [long]$Floor) {
   $Expected = Get-RemoteSize $Url
-  if ($Expected -le 0) { $Expected = $Floor }
+  $fromServer = ($Expected -gt 0)
+  if (-not $fromServer) { $Expected = $Floor }
+  # 0701. A RESUME IS ONLY SAFE WITHIN ONE ARTIFACT.  Measured 2026-12-07: the
+  # cached toolchain archive was 94,358,539 bytes and the server serves 94,716,577;
+  # the cached core was 2,954,196 and the server serves 2,971,498 -- both stale,
+  # and both SMALLER, so `curl -C -` would have appended the new bytes to the old
+  # file and produced something that is neither artifact.  And the success test
+  # below (`have -ge $Expected`) accepted a too-large file and then used it.
+  # So a file whose size is not the size the server says TODAY is a DIFFERENT
+  # artifact: it is removed, not resumed.
+  #
+  # AND THE REMOVAL IS CONDITIONAL ON THE SERVER HAVING ANSWERED.  When
+  # `Get-RemoteSize` returns 0 there is nothing to compare the file with, so the
+  # file is left alone and the floor is used, as it was before.
+  if ($fromServer -and (Test-Path -LiteralPath $Out)) {
+    $onDisk = (Get-Item -LiteralPath $Out).Length
+    if ($onDisk -ne $Expected) {
+      Write-Output ('      the cached file is ' + $onDisk + ' bytes and the server serves ' + $Expected + ': it is a different artifact, so it is downloaded again rather than resumed')
+      Remove-Item -LiteralPath $Out -Force
+    }
+  }
   for ($i = 1; $i -le 40; $i++) {
     $have = 0
     if (Test-Path -LiteralPath $Out) { $have = (Get-Item -LiteralPath $Out).Length }
@@ -146,6 +166,22 @@ function Get-File([string]$Url, [string]$Out, [long]$Floor) {
   $have = 0
   if (Test-Path -LiteralPath $Out) { $have = (Get-Item -LiteralPath $Out).Length }
   return ($have -ge $Expected)
+}
+
+# THE SIZE OF ONE ENTRY IN AN ARCHIVE, or 0 when the archive or the entry is not
+# there.  MEASURED 2026-12-07: the toolchain archive's central directory carries
+# every entry's size, so the archive's own copy of a program can be compared with
+# the installed one without extracting 94 MB.
+function Get-ZipEntrySize([string]$Zip, [string]$Entry) {
+  try {
+    Add-Type -AssemblyName System.IO.Compression.FileSystem -ErrorAction SilentlyContinue
+    $a = [System.IO.Compression.ZipFile]::OpenRead($Zip)
+    try {
+      $e = $a.GetEntry($Entry)
+      if ($null -eq $e) { return 0 }
+      return [int64]$e.Length
+    } finally { $a.Dispose() }
+  } catch { return 0 }
 }
 
 Write-Output '=== the newest toolchain, and the tree against it ==='
@@ -178,23 +214,78 @@ New-Item -ItemType Directory -Path $Cache -Force | Out-Null
 $moon = Join-Path $Cache 'bin\moon.exe'
 $coreMod = Join-Path $Cache 'lib\core\moon.mod'
 
-if (-not (Test-Path -LiteralPath $moon)) {
-  $zip = Join-Path $Cache 'moonbit-windows-x86_64.zip'
-  Write-Output '  the toolchain is not in the cache: downloading it (94 MB, and the link is slow)'
-  if ($Offline) {
+# 0701. THE TOOLCHAIN IS AN ARTIFACT OF ITS OWN, and the cache used to keep it
+# whenever `bin\moon.exe` EXISTED -- so a warm cache tested whatever toolchain it
+# happened to hold, while the core beside it was refreshed, and the verdict line
+# then named a toolchain that is not the one CI installs.  MEASURED: the
+# toolchain archive carries NO core (276 entries, 0 of them under `lib/core/`),
+# exactly as the install script's two lines say -- `binaries/$version/...` and
+# `cores/core-$version.tar.gz` are two separate downloads.
+#
+# There is no version endpoint for the toolchain (`/version` answers 403), so the
+# identity available is the artifact's own length: the server's Content-Length
+# against the file on disk.  Equal lengths are taken as the same artifact, which
+# is the only identity the server offers; a different length is a different
+# artifact, and that is the case that was silently wrong.
+#
+# AND THE WORDING IS HONEST ABOUT WHAT WAS ASKED.  The old path printed "the
+# toolchain is in the cache", which says nothing about whether it is the
+# server's.  Offline, the script now says that it did NOT ask.
+$zip = Join-Path $Cache 'moonbit-windows-x86_64.zip'
+$zipUrl = 'https://cli.moonbitlang.com/binaries/latest/moonbit-windows-x86_64.zip'
+$zipExpected = 0
+if (-not $Offline) { $zipExpected = Get-RemoteSize $zipUrl }
+$zipHave = 0
+if (Test-Path -LiteralPath $zip) { $zipHave = (Get-Item -LiteralPath $zip).Length }
+$extract = $true
+if ($Offline) {
+  Write-Output '  offline: the cached toolchain is used as it is, and it was NOT verified against the server'
+  if ($zipHave -le 0 -and -not (Test-Path -LiteralPath $moon)) {
     Write-Output '  FAIL: offline, and there is no toolchain in the cache.'
     exit 1
   }
+  $extract = $false
+} elseif ($zipExpected -le 0) {
+  Write-Output '  FAIL: the server did not answer a HEAD for the toolchain, so the cached toolchain cannot be verified.'
+  Write-Output '        A toolchain that cannot be checked is not a toolchain with nothing wrong.'
+  exit 1
+} elseif ($zipHave -eq $zipExpected) {
+  Write-Output ('  the cached toolchain archive is the artifact the server serves (' + $zipHave + ' bytes)')
+} else {
+  Write-Output ('  the cached toolchain archive is ' + $zipHave + ' bytes and the server serves ' + $zipExpected + ': it is a different artifact, so it is downloaded again (94 MB, and the link is slow)')
   # The floor is the size the toolchain zip had on 2026-11-20; the size this
   # waits for is the one the server says today (94,358,539 bytes on 2026-11-26).
-  if (-not (Get-File 'https://cli.moonbitlang.com/binaries/latest/moonbit-windows-x86_64.zip' $zip 94334795)) {
+  if (-not (Get-File $zipUrl $zip 94334795)) {
     Write-Output '  FAIL: the toolchain download did not finish.'
     exit 1
   }
-  Write-Output '  extracting the toolchain'
-  Expand-Archive -Path $zip -DestinationPath $Cache -Force
-} else {
-  Write-Output '  the toolchain is in the cache'
+}
+
+# AND THE INSTALLED PROGRAM MUST COME FROM THAT ARCHIVE.  MEASURED 2026-12-07:
+# the archive's central directory carries every entry's size, and the installed
+# `bin/moon.exe` is 12,554,752 bytes -- the archive's own copy, to the byte.  A
+# warm cache that TRUSTED the installed program could be running a toolchain out
+# of an archive the server has moved on from, and nothing in the script said so.
+# So the installed program is compared with the archive, and the archive is
+# extracted again when the two are not the same file.
+if ($extract -and (Test-Path -LiteralPath $zip)) {
+  $entryLen = Get-ZipEntrySize $zip 'bin/moon.exe'
+  $haveLen = 0
+  if (Test-Path -LiteralPath $moon) { $haveLen = (Get-Item -LiteralPath $moon).Length }
+  if ($entryLen -gt 0 -and $entryLen -eq $haveLen) {
+    Write-Output ('  the installed moon.exe is the archive copy (' + $haveLen + ' bytes)')
+    $extract = $false
+  } else {
+    Write-Output ('  the installed moon.exe is not the archive copy (archive ' + $entryLen + ' bytes, installed ' + $haveLen + ' bytes): the archive is extracted again')
+  }
+}
+if ($extract) {
+  if (Test-Path -LiteralPath $zip) {
+    Write-Output '  extracting the toolchain'
+    Expand-Archive -Path $zip -DestinationPath $Cache -Force
+  } else {
+    Write-Output '  there is no toolchain archive in the cache, so the cached toolchain is used as it is'
+  }
 }
 
 $coreHash = ''

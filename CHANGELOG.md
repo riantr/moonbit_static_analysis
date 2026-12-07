@@ -6037,3 +6037,55 @@ and the two gates are green again, each re-run on its own:
 
     mutate_0413.ps1   exit 0   "6 killed, 0 expected survivor(s), of 8; every restore verified byte-identical"   GATE OK: 0.4.13 mutation gate
     mutate_0461.ps1   exit 0   "4 killed, 0 expected survivor(s), of 4; every restore verified byte-identical"   GATE OK: 0461
+
+### THE CORE MOVED WHILE THIS RELEASE WAS BEING CUT, AND THE RE-GATE SCRIPT HAD THREE DEFECTS OF ITS OWN
+
+The registry published a newer core on 2026-12-07 -- `0.1.20261207+ca74ebe6d`, whose own
+`moon.mod` says `1.0.0-rc2+ca74ebe6d` -- and the gate's `newest core` stage said so out loud
+instead of letting the release through:
+
+    the registry publishes: 0.1.20261207+ca74ebe6d
+    the tree was re-gated on: 1.0.0-rc1+3c0520448
+    FAIL: the registry publishes a newer core (ca74ebe6d), and this tree was re-gated on 3c0520448.
+
+THE FIX IS THE RE-GATE, and the re-gate is what that stage names. MEASURED on a COPY of this
+tree -- a re-gate must not touch the tree it re-gates -- with `moon 0.1.20261207 (454d7df
+2026-12-07)` and core `1.0.0-rc2+ca74ebe6d`: `update`, `check --deny-warn`, `fmt --check`, the
+js and wasm and wasm-gc test runs and both wasm builds -- ALL EIGHT GREEN:
+
+    REGATE OK: the tree builds and tests on moon moon 0.1.20261207 (454d7df 2026-12-07)
+               with core 1.0.0-rc2+ca74ebe6d.
+
+The tree did NOT have to be fixed for this core, and NOT ONE LINE OF `src/` CHANGED.
+
+AND THE COMPILER'S ROW DID NOT MOVE, measured on BOTH cores over the SAME fetched tree
+(`riantr/LunaFlow@0.1.40`): **93 warnings / 0 errors** under `1.0.0-rc1+3c0520448`, and **93
+warnings / 0 errors** under `1.0.0-rc2+ca74ebe6d`. So the READMEs' row did not have to be
+revised and the capture did not have to be re-taken -- the compiler says the same thing about
+the same tree under both cores. The pin `$CORE_REGATED` moved from `1.0.0-rc1+3c0520448` to
+`1.0.0-rc2+ca74ebe6d`, and it is the only pin that moved.
+
+AND THE RE-GATE SCRIPT ITSELF HAD THREE DEFECTS, all measured on 2026-12-07:
+
+* **A warm cache kept a stale toolchain.** The toolchain was downloaded only when
+  `bin\moon.exe` was MISSING, so a second run in the day tested whatever the cache happened to
+  hold while the core beside it was refreshed -- and the verdict line then named a toolchain that
+  is not the one CI installs. MEASURED: the toolchain archive carries NO core (276 entries, 0 of
+  them under `lib/core/`), so the toolchain and the core are two separate artifacts; the cached
+  archive was 94,358,539 bytes against the server's 94,716,577.
+* **The resume spliced two different artifacts.** `curl -C -` appended the new bytes to the
+  smaller cached file. SHOWN, not argued: against a server that speaks RANGE, resuming a
+  400-byte file of ANOTHER artifact produced a 1000-byte file with the right LENGTH and the
+  wrong CONTENT -- neither artifact -- while the fixed `Get-File` produces the served artifact
+  byte for byte.
+* **The installed program was never tied to the archive**, so a warm cache could run a toolchain
+  out of an archive the server had moved on from. MEASURED: the archive's central directory
+  carries every entry's size (`bin/moon.exe` is 12,554,752 bytes in the archive and on disk), so
+  the two can be compared for free.
+
+The fixed script says WHICH artifact it has, and -- when it could not ask the server -- says THAT
+IT DID NOT ASK. The stale-archive branch was exercised in the POSITIVE direction (the cached
+archive IS the server's, 94,716,577 bytes, and the installed `moon.exe` IS the archive's copy,
+12,554,752 bytes); its NEGATIVE direction was not exercised end to end, because the download link
+currently serves about 4 KB/s (MEASURED: 81,920 bytes in 20 s) and a full re-download would take
+hours. That is stated here rather than implied.

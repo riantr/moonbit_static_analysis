@@ -5217,3 +5217,52 @@ read)' and 'fn one (signature not read)'`。`one` 是包级的 `let one : BigInt
 
     mutate_0413.ps1   退出码 0   「6 killed, 0 expected survivor(s), of 8；every restore verified byte-identical」   GATE OK: 0.4.13 mutation gate
     mutate_0461.ps1   退出码 0   「4 killed, 0 expected survivor(s), of 4；every restore verified byte-identical」   GATE OK: 0461
+
+### 语料（core）在这一版发布被切出来的时候动了，而 re-gate 脚本**自己**有三个缺陷
+
+注册表在 **2026-12-07** 发布了一个更新的 core —— `0.1.20261207+ca74ebe6d`，
+它自己的 `moon.mod` 写的是 `1.0.0-rc2+ca74ebe6d` —— 而门禁的 `newest core`
+那一段**把它喊了出来**，没有让这一版就这么过去：
+
+    the registry publishes: 0.1.20261207+ca74ebe6d
+    the tree was re-gated on: 1.0.0-rc1+3c0520448
+    FAIL: the registry publishes a newer core (ca74ebe6d), and this tree was re-gated on 3c0520448.
+
+⇒ ⇒ ⇒ ⇒ 修法就是**跑一次 re-gate**，而那一段自己点的就是它。实测（在这棵树的**副本**上
+—— re-gate 不许碰它自己要量的那棵树 —— `moon 0.1.20261207 (454d7df 2026-12-07)`
+配 core `1.0.0-rc2+ca74ebe6d`）：`update`、`check --deny-warn`、`fmt --check`、
+js / wasm / wasm-gc 三次测试、两次 wasm 构建 —— **八步全绿**：
+
+    REGATE OK: the tree builds and tests on moon moon 0.1.20261207 (454d7df 2026-12-07)
+               with core 1.0.0-rc2+ca74ebe6d.
+
+⇒ ⇒ ⇒ ⇒ 这棵树**不需要**为这个 core 改任何东西，`src/` 里**一行都没动**。
+
+⇒ ⇒ ⇒ ⇒ 而且**编译器那一行也没动**，这一次是**两个 core 都量了一遍**，量的是**同一棵**
+拉下来的树（`riantr/LunaFlow@0.1.40`）：`1.0.0-rc1+3c0520448` 报 **93 warnings / 0 errors**，
+`1.0.0-rc2+ca74ebe6d` 报 **93 warnings / 0 errors**。⇒ ⇒ ⇒ ⇒ 所以两份 README 那一行
+**不用改**，捕获**不用重取** —— 编译器对同一棵树在两个 core 下说的是同一句话。
+pin `$CORE_REGATED` 从 `1.0.0-rc1+3c0520448` 挪到 `1.0.0-rc2+ca74ebe6d`，
+而**只有这一个 pin 动了**。
+
+⇒ ⇒ ⇒ ⇒ 而**re-gate 脚本自己**有三个缺陷，全都在 2026-12-07 **实测**过：
+
+* **热缓存留着旧工具链。** 工具链只在 `bin\moon.exe` **不在**的时候才下载 ⇒ ⇒ ⇒
+  于是当天第二次跑，量的是缓存里**碰巧**那一份，而它旁边的 core 却被刷新了 ——
+  于是结论那一行写下的工具链**不是 CI 会装的那一个**。实测：工具链压缩包里**没有 core**
+  （276 个条目，`lib/core/` 下面 **0** 个）⇒ ⇒ ⇒ ⇒ 工具链与 core 是**两个独立产物**；
+  缓存里那份是 94,358,539 字节，服务器给的是 94,716,577
+* **续传把两个不同的产物拼在了一起。** `curl -C -` 把新字节**接在**那个更小的缓存文件
+  后面。**这是演示出来的，不是论证出来的**：对着一个会 RANGE 的服务器，续传一个
+  **别的**产物的 400 字节文件，得到的是 **1000 字节**、**长度对、内容错**的文件 ——
+  两个产物都不是它 —— 而修好之后的 `Get-File` 给出的就是服务器那份，**逐字节相同**。
+* **装好的程序从来没有跟压缩包绑在一起**，于是热缓存可能拿一个服务器已经换掉的
+  压缩包里的工具链去跑。实测：压缩包自己的中央目录带着**每个条目的大小**
+  （`bin/moon.exe` 在包里是 12,554,752 字节，装好的也是 12,554,752 字节），
+  所以两者**免费**就能比。
+
+⇒ ⇒ ⇒ ⇒ 修好之后的脚本会说自己手上**是哪一个产物**，而——**当它问不到服务器的时候** ——
+会说自己**没有问**。陈旧压缩包那条分支在**正方向**上跑到了（缓存里那份**就是**服务器那份，
+94,716,577 字节；装好的 `moon.exe` **就是**压缩包里那份，12,554,752 字节）；
+它的**反方向**没有端到端跑过 —— 因为这条下载链路**现在**只有大约 4 KB/s
+（实测：20 秒 81,920 字节），整包重下要几个小时。**这件事写在这里，而不是靠暗示。**
