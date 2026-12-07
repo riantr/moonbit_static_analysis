@@ -6000,3 +6000,40 @@ must say: the record names the analyzer version in `moon.mod`, and 0.7.0 is not 
 until the tag is pushed. The increment AFTER the publish re-measures the record against the
 published 0.7.0 bytes AND against the corpus the registry serves THEN, and revises the
 documents from the result -- which is the order this file's own header writes down.
+
+### THE RELEASE GATE FOUND TWO OF ITS OWN FIXTURES BROKEN BY THIS RELEASE
+
+The full gate ran on the release commit and it went red on exactly two stages -- `mutate:0413` and
+`mutate:0461` -- and both were the gate's OWN anchors, killed by this release's own source changes.
+
+* **0413 N6** -- the anchor was `    | "init" => true`, the last row of the keyword table. Increments
+  0667/0668 took `new` and `init` OUT of that table -- both are ordinary names, and `let init = 1` is
+  ACCEPTED by the toolchain (the measurement is in the table's own comment) -- so the row the anchor
+  named no longer exists. MEASURED: **1** site in v0.6.1's tree, **0** now. The pre-flight said so:
+      PREFLIGHT MISS: N6 self is not a keyword  (src\lexer\lexer.mbt)
+  and the gate ABORTED the whole gate without running a suite.
+* **0461 M2** -- the anchor was the arming statement PLUS the closing brace. Increment 0666 put
+  `enum_public = pub_pending` and its comment BETWEEN them, so the two-line anchor no longer matched.
+  MEASURED: **1** site at v0.6.1, **0** now. Same verdict, same abort.
+* **0413 N5** -- this one only appeared AFTER N6 was fixed and 0413 was re-run: a gate that aborts on
+  the first missing anchor never runs the rows behind it. This release added the list-EQUALITY rule,
+  and it reads the SAME text as the arm of `ty_assignable` the row names. MEASURED: **1** site at
+  v0.6.1, **2** now -- and the harness replaces EVERY occurrence, so the row perturbed BOTH sites, the
+  mutated source did not compile, and the row reported
+      N5 TList assignability   COMPILE-ERR   0   KILLED   no Total tests line
+  where it wants KILLED.
+
+**NONE OF THE THREE ROWS WAS RETIRED.** The code each row mutates is still there, and the harness's own
+instruction is to re-anchor a row onto the site it names -- retiring a row would drop the coverage
+silently, and loosening the pre-flight would change the contract. So the anchors MOVED:
+
+| row | the old anchor | the new anchor | after |
+|---|---|---|---|
+| 0413 N6 | `    \| "init" => true` | `    \| "and" => true` -- the table's last row now | KILLED, 2 of 1908 red |
+| 0413 N5 | `(TList(a), TList(b)) => ty_assignable(a, b)` | the same, carrying the end of the line | KILLED, 2 of 1908 red |
+| 0461 M2 | the arming + the closing brace | the arming statement itself | KILLED, 11 of 1737 red, named test confirmed |
+
+and the two gates are green again, each re-run on its own:
+
+    mutate_0413.ps1   exit 0   "6 killed, 0 expected survivor(s), of 8; every restore verified byte-identical"   GATE OK: 0.4.13 mutation gate
+    mutate_0461.ps1   exit 0   "4 killed, 0 expected survivor(s), of 4; every restore verified byte-identical"   GATE OK: 0461

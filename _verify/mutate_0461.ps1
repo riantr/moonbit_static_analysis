@@ -50,11 +50,22 @@ Invoke-MutationGate -Name '0461' -Target 'js' -Mutations @(
   # line it is set, so the code reads as armed and is inert. This is the mutation
   # that catches an edit which restructures the arming into an equivalent-looking
   # shape.
+  #
+  # 0666 RE-ANCHORED THIS ROW, and the gate is what found it: that increment put
+  # `enum_public = pub_pending` and its comment BETWEEN the arming and the closing
+  # brace, so the two-line anchor no longer matched and the gate's pre-flight
+  # aborted the whole gate with
+  #
+  #     PREFLIGHT MISS: M2 the sibling harvest is armed and immediately disarmed
+  #
+  # The anchor MOVED; the mutation did not. The STATEMENT this row mutates --
+  # the arming of the sibling harvest -- is still there, in the same branch, and
+  # the mutation still has to be caught by the same named test.
   @{
     Name = 'M2 the sibling harvest is armed and immediately disarmed'
     File = $PARSER
-    Find = "            enum_pending = true`n          }"
-    Repl = "            enum_pending = false`n          }"
+    Find = "            enum_pending = true"
+    Repl = "            enum_pending = false"
     MustRed = '0461: a suberror constructor reaches a sibling file'
   }
 

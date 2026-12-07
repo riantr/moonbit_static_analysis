@@ -5180,3 +5180,40 @@ read)' and 'fn one (signature not read)'`。`one` 是包级的 `let one : BigInt
 ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ 发布**之后**的那个增量会拿**已发布的 0.7.0 字节**，
 **以及那时候注册表给的语料**，重新量一遍记录，并用结果订正文档
 —— 这就是这个文件自己的抬头写下来的顺序。
+
+### 这一版的发布门禁，在**自己的夹具**里发现了这一版的缺陷
+
+完整门禁跑在发布提交上，红的**恰好**是两个阶段 —— `mutate:0413` 和 `mutate:0461` ——
+而这两处都是门禁**自己的锚点**，被**这一轮自己的源码改动**杀死了：
+
+* **0413 N6** —— 锚点是 `    | "init" => true`，关键字表的最后一行。增量 0667/0668 把
+  `new` 和 `init` **拿掉了**（两个都是普通名 —— `let init = 1` 被工具链**接受**，
+  这个测量就写在那张表自己的注释里）⇒ ⇒ 锚点命名的那个行**不存在了**。
+  实测：在 **v0.6.1** 的树里是 **1** 个站点，在现在的树里是 **0** 个。预检如实报出来：
+      PREFLIGHT MISS: N6 self is not a keyword  (src\lexer\lexer.mbt)
+  然后整档 **ABORT**，一个套件都没跑
+* **0461 M2** —— 锚点是「那条 arming 语句 + 紧跟的 `}`」。增量 0666 把
+  `enum_public = pub_pending` 和它的注释插进了**两者之间** ⇒ ⇒ 两行锚点不再匹配。
+  实测：同样是 **1** → **0**，同样的判决、同样的整档 ABORT
+* **0413 N5** —— 这一条是在**修好 N6 之后重跑 0413** 才暴露出来的：
+  一个在第一个坏锚点上就中止的门禁，**根本不会跑到它后面的行**。
+  这一轮新增了列表**相等**规则，而它**读的是和 N5 命名的 `ty_assignable` 那条臂同一段文本**。
+  实测：v0.6.1 时 **1** 个站点，现在 **2** 个 —— 而 harness 是**替换每一处**，
+  于是这一行同时打中了**两处**，改出来的源码**编译不过**，于是报的是
+      N5 TList assignability   COMPILE-ERR   0   KILLED   no Total tests line
+  而它要的是 KILLED
+
+**三行里没有一行被退休。** 每一行要改的代码**都还在**，而 harness 自己的指示就是
+「把这一行重新锚定到它命名的那个站点上」—— 退休等于**悄悄丢掉**这一行的覆盖，
+放宽预检则是**改契约**。所以锚点**移了**：
+
+| 行 | 旧锚点 | 新锚点 | 重锚之后 |
+|---|---|---|---|
+| 0413 N6 | `    \| "init" => true` | `    \| "and" => true` —— 现在那张表的最后一行 | KILLED，1908 里红 2 条 |
+| 0413 N5 | `(TList(a), TList(b)) => ty_assignable(a, b)` | 同一段，但**带上行尾** | KILLED，1908 里红 2 条 |
+| 0461 M2 | arming + `}` | 那条 arming 语句本身 | KILLED，1737 里红 11 条，named test confirmed |
+
+两个档于是又绿了，各自单独重跑：
+
+    mutate_0413.ps1   退出码 0   「6 killed, 0 expected survivor(s), of 8；every restore verified byte-identical」   GATE OK: 0.4.13 mutation gate
+    mutate_0461.ps1   退出码 0   「4 killed, 0 expected survivor(s), of 4；every restore verified byte-identical」   GATE OK: 0461

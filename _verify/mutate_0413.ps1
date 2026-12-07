@@ -82,21 +82,46 @@ $mutations = @(
   }
 
   # N5 -- list-to-list assignability is elementwise, not wholesale.
+  #
+  # RE-ANCHORED IN THIS RELEASE, and the gate is what found it. This release added
+  # a SECOND site that reads the same text -- the list-EQUALITY rule, in the same
+  # file -- and the harness replaces EVERY occurrence, so the row perturbed both
+  # sites, the mutated source did not compile, and the row reported COMPILE-ERR
+  # where it wants KILLED. Measured: the anchor had exactly ONE site at v0.6.1 and
+  # has TWO now.
+  #
+  # The anchor MOVES onto the site this row names -- the arm of `ty_assignable` --
+  # by carrying the end of the line with it. The line break is what makes it
+  # unique: the equality arm continues with ` && ty_assignable(b, a)`, so it is
+  # not followed by one.
   @{
     Name = 'N5 TList assignability'
     File = $TYPES
-    Find = '(TList(a), TList(b)) => ty_assignable(a, b)'
-    Repl = '(TList(_), TList(_)) => false'
+    Find = "(TList(a), TList(b)) => ty_assignable(a, b)`n"
+    Repl = "(TList(_), TList(_)) => false`n"
   }
 
   # N6 -- `self` is a CONVENTIONAL PARAMETER NAME, not a keyword. It was listed as
   # one, so a parameter read only inside an interpolation reported unused while the
   # identical read in a plain expression was silent.
+  #
+  # 0667/0668 RE-ANCHORED THIS ROW, and the gate is what found it: this release
+  # took "new" and "init" OUT of the keyword table -- both are ordinary names, and
+  # `let init = 1` is ACCEPTED by the toolchain (the measurement is in the table's
+  # own comment) -- so the row this anchor named (`| "init" => true`) no longer
+  # exists, and the gate's pre-flight aborted the whole gate with
+  #
+  #     PREFLIGHT MISS: N6 self is not a keyword  (src\lexer\lexer.mbt)
+  #
+  # The anchor MOVED; the mutation did not. What this row mutates is the keyword
+  # TABLE, and the table is still there -- its last alternative is now "and"
+  # instead of "init", because two ordinary words left the list. The mutation
+  # still adds "self" to the table and still has to be caught by the named test.
   @{
     Name = 'N6 self is not a keyword'
     File = $LEXER
-    Find = '    | "init" => true'
-    Repl = '    | "init"
+    Find = '    | "and" => true'
+    Repl = '    | "and"
     | "self" => true'
   }
 
