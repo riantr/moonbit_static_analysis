@@ -5158,3 +5158,25 @@ read)' and 'fn one (signature not read)'`。`one` 是包级的 `let one : BigInt
 那个守卫当初就是为这个形状加的 —— 但**跨文件的包级 `let`** 不在它的覆盖里，
 于是被调者变成了 `fn <name> (signature not read)`，乘法就报了出来。
 它是**一棵语料上的 1 条发现**，它是**已知的假阳性**，它**不是**一条被声称为真的发现。
+
+⇒ ⇒ ⇒ ⇒ 而**语料在这一版发布被切出来的时候又动了**，而实况那一段**把它喊了出来**，而不是让它悄悄过去。
+实测（`check_lunaflow_scan.ps1 -Live`，就在这棵树上）：
+
+    捕获、pin 与两份 README        **逐项一致**
+    实况那次扫描                    **跑不起来**：`moonx ...@0.7.0` 报 "Prebuilt wasm asset does not
+                                   exist" ⇒ ⇒ 所以记录**没有被重新量过**（`exit 2` 是 UNKNOWN，不是失败）
+    riantr/moonbit_static_analysis 的最新版   0.7.0  FAIL —— 注册表现在给的是 0.6.1
+    riantr/LunaFlow 的最新版                   0.1.40 FAIL —— 注册表现在给的是 0.1.43
+
+⇒ ⇒ ⇒ ⇒ **第一条红就是发布顺序本身**：0.7.0 在 CI 发布这个 tag 之前**不在注册表上**。
+⇒ ⇒ ⇒ ⇒ **第二条红是世界在动**：LunaFlow 0.1.43 是在 **2026-12-06T13:56:31Z** 发布的 ——
+**就在这一轮会话里** —— 所以记录里那个语料不再是最新版。
+⇒ ⇒ ⇒ ⇒ ⇒ ⇒ 而门禁把它自己量出来的候选行**印了出来**，那正是它自己给的修法：
+
+    $LUNAFLOW_SCAN = 'analyzer=0.6.1|corpus=0.1.43|files=88|parsed=85|pct=96.5|actionable=3|notices=777|unreliable=39|withheld=0|unchecked=3122|total=819|notparse=3|src_actionable=0|defects_in=fixtures/eva_demo/lib.mbt|top_file=src/app/model.mbt|top_findings=47'
+
+⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ 而那个候选是**用已发布的 0.6.1** 量的，所以它**不是**这一版的记录该写的东西：
+记录写的是 `moon.mod` 里的分析器版本，而 0.7.0 在 tag 推上去之前**不在注册表上**。
+⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ 发布**之后**的那个增量会拿**已发布的 0.7.0 字节**，
+**以及那时候注册表给的语料**，重新量一遍记录，并用结果订正文档
+—— 这就是这个文件自己的抬头写下来的顺序。

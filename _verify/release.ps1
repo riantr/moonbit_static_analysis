@@ -2438,7 +2438,14 @@ $CORE_REGATED = '1.0.0-rc1+3c0520448'
 # the PUBLISHED capture, because the evidence has to be evidence of what a READER gets (0657's
 # rule). The pin's FIELDS did not move: same analyzer, same corpus, same numbers.
 #
-# THE CAPTURE IS `_verify/fixtures/lunaflow_scan_0.6.1_0.1.40.out` (32721 bytes, 429 lines, LF, no BOM, sha256 0ae46f4fa705a9c525085ba1ee613cf703e12e163a19be1c36b6b310d88dacb9).
+# 0700. AND THE CAPTURE WAS RE-TAKEN FOR THIS VERSION, and the OLD ONE WAS RENAMED AWAY
+# rather than kept beside it -- the file name carries both versions, and TWO captures are
+# TWO records for one pin. MEASURED, not assumed: the package-contents gate counts the
+# captures under `_verify/fixtures/` and it wants EXACTLY ONE, and it went RED on this
+# release with "the scan-record capture  2  FAIL (want 1)" -- because the capture for 0.6.1
+# was still there, renamed once and never renamed away.
+#
+# THE CAPTURE IS `_verify/fixtures/lunaflow_scan_0.7.0_0.1.40.out` (32796 bytes, 430 lines, LF, no BOM, sha256 6d2733b602cad25c4aaec3185963bda453a5807d3ae5954d36772d77724f271d).
 #
 # AND THE ORDER WAS THE REPOSITORY'S, written down in this file's own header long before this
 # release: the local gate before the version is bumped, then bump/commit/tag/push, and THEN the

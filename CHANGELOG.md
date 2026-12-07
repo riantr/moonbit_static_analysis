@@ -5977,3 +5977,26 @@ a guard it added for exactly this shape -- but a cross-file package-level **`let
 covered by it, so the callee became an `fn <name> (signature not read)` and the
 multiplication fired. It is ONE finding on ONE corpus, it is a KNOWN false positive, and it
 is not a claimed true one.
+
+AND THE CORPUS MOVED WHILE THIS RELEASE WAS BEING CUT, and the live stage says so out loud
+instead of letting it pass. MEASURED, `check_lunaflow_scan.ps1 -Live` on this tree:
+
+    the capture, the pin and both READMEs    agree, field by field
+    the live scan                            cannot run: `moonx ...@0.7.0` -> "Prebuilt wasm
+                                             asset does not exist" -- so the record was NOT
+                                             re-measured (exit 2 is UNKNOWN, not a failure)
+    the latest of riantr/moonbit_static_analysis  0.7.0  FAIL -- the registry serves 0.6.1
+    the latest of riantr/LunaFlow                  0.1.40 FAIL -- the registry serves 0.1.43
+
+The FIRST red is the release order itself: 0.7.0 does not exist on the registry until CI
+publishes this tag. The SECOND is the world moving: LunaFlow 0.1.43 was published at
+2026-12-06T13:56:31Z, DURING this session, so the record's corpus is no longer the latest.
+And the gate prints the candidate it measured, which is its own remedy:
+
+    $LUNAFLOW_SCAN = 'analyzer=0.6.1|corpus=0.1.43|files=88|parsed=85|pct=96.5|actionable=3|notices=777|unreliable=39|withheld=0|unchecked=3122|total=819|notparse=3|src_actionable=0|defects_in=fixtures/eva_demo/lib.mbt|top_file=src/app/model.mbt|top_findings=47'
+
+That candidate was measured with the PUBLISHED 0.6.1, so it is not what this release's record
+must say: the record names the analyzer version in `moon.mod`, and 0.7.0 is not on the registry
+until the tag is pushed. The increment AFTER the publish re-measures the record against the
+published 0.7.0 bytes AND against the corpus the registry serves THEN, and revises the
+documents from the result -- which is the order this file's own header writes down.
