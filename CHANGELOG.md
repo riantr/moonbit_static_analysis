@@ -5930,8 +5930,9 @@ published artifact instead of being trusted:
     THIS TREE'S OWN BUILD over the same corpus          430 lines, 32,796 bytes
 
 The two published runs differ in EXACTLY two lines -- the scratch directory the fetch message
-names -- so the corpus has not moved and the published artifact has not moved. And the 430th line
-of the third run is the toolchain's core index saying so:
+names -- so the corpus has not moved and the published artifact has not moved. And the extra line
+the third run carries -- the one that takes it to 430 against the published build's 429 -- IS the
+toolchain's core index saying so:
 
     IFACE	indexed the toolchain's own core interfaces: C:\Users\31379/.moon/lib/core
     IFACE	types=414	values=3654	(dirs=2)     (the published build: types=105 values=473 dirs=1)
@@ -6177,3 +6178,10 @@ ended with `RELEASE GATE FAILED: mutate:0413, mutate:0461`", and LOOP rule 71 sa
 the same in the same words. The two READMEs' census prose was corrected with it --
 their own family table says what each bucket is, and the prose now agrees with
 the table.
+AND THE SCAN-RECORD SECTION'S OWN POINTER WAS REPAIRED WITH IT: it said "the 430th
+line of the third run is the toolchain's core index", and the third run's 430th
+line is its SUMMARY -- the line the third run ADDS is the core index, at line 5,
+and it is what takes the count from 429 to 430. MEASURED by diffing the two
+captures, which are both in this repository's history: two scratch lines, the
+core index, eight per-file `unchecked` counts, and the SUMMARY's one field --
+nothing else.
