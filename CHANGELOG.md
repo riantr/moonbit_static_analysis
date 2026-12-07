@@ -6185,3 +6185,13 @@ and it is what takes the count from 429 to 430. MEASURED by diffing the two
 captures, which are both in this repository's history: two scratch lines, the
 core index, eight per-file `unchecked` counts, and the SUMMARY's one field --
 nothing else.
+AND A SENTENCE THAT NAMED A DIRECTORY WHERE THE GATE NAMES A PATTERN WAS TIGHTENED
+WITH IT: the package-contents gate counts the SCAN-RECORD captures -- the files under
+`_verify/fixtures/` whose name starts with `lunaflow_scan_` -- and it wants EXACTLY
+ONE, but the sentence said "the captures under `_verify/fixtures/`", and that
+directory holds THREE `.out` files, because the published self-scan's own two fixtures
+live there too. A reader can check that sentence and find it false, and that is the
+shape of this whole release. MEASURED from git, not remembered: the commit that added
+the 0.7.0 capture (`940b60c`) carried it BESIDE the 0.6.1 one -- TWO files matching the
+rule, and the rule wants ONE, which is where "the scan-record capture  2  FAIL (want
+1)" came from -- and the 0.6.1 one was deleted (`50689ed`) rather than kept.

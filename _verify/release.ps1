@@ -2514,9 +2514,15 @@ $CORE_REGATED = '1.0.0-rc2+ca74ebe6d'
 # 0700. AND THE CAPTURE WAS RE-TAKEN FOR THIS VERSION, and the OLD ONE WAS RENAMED AWAY
 # rather than kept beside it -- the file name carries both versions, and TWO captures are
 # TWO records for one pin. MEASURED, not assumed: the package-contents gate counts the
-# captures under `_verify/fixtures/` and it wants EXACTLY ONE, and it went RED on this
-# release with "the scan-record capture  2  FAIL (want 1)" -- because the capture for 0.6.1
-# was still there, renamed once and never renamed away.
+# SCAN-RECORD captures -- the files under `_verify/fixtures/` whose name starts with
+# `lunaflow_scan_` -- and it wants EXACTLY ONE. THE RULE IS A PATTERN AND NOT THE
+# DIRECTORY, because that directory also holds the published self-scan's own two `.out`
+# fixtures, which are not scan records, so a sentence that says "the captures under
+# `_verify/fixtures/`" is a sentence a reader can check and find false. It went RED on
+# this release with "the scan-record capture  2  FAIL (want 1)": the commit that added
+# the 0.7.0 capture (`940b60c`) carried it BESIDE the 0.6.1 one -- TWO files matching the
+# rule, and the rule wants ONE -- and the 0.6.1 one was deleted (`50689ed`) rather than
+# kept.
 #
 # THE CAPTURE IS `_verify/fixtures/lunaflow_scan_0.7.0_0.1.40.out` (32796 bytes, 430 lines, LF, no BOM, sha256 6d2733b602cad25c4aaec3185963bda453a5807d3ae5954d36772d77724f271d).
 #
