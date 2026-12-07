@@ -913,9 +913,9 @@ numbers with and without the flag.
 
 > **This view is not yet sound, and the flag is opt-in for that reason.** It is measured
 > across **all seven** pinned corpora by `_verify/census_perfunction.ps1`, and the release
-> gate **pins** the number. Today it reports **47** `actionable` findings — 46 of them on
-> `moonbitlang/core` and one on `moonbit_labeler` — where the module view reports 30 and 1.
-> The census classifies them: **26** are constructs this frontend does not read or operators
+> gate **pins** the number. Today it reports **39** `actionable` findings — 38 of them on
+> `moonbitlang/core` and one on `moonbit_labeler` — where the module view reports 22 and 1.
+> The census classifies them: **18** are constructs this frontend does not read or operators
 > it does not model, **20** are dead stores — a value nobody reads, and the lens's own claim
 > about the code — and one — a local assigned and never read in `moonbit_labeler` — is still
 > the first true defect this tool has published on any corpus.
@@ -928,8 +928,8 @@ numbers with and without the flag.
 >
 > | family | n | what the lens claimed |
 > |---|---:|---|
-> | C | 6 | `==` between two arrays |
-> | D | 4 | `Int + Char` and `List + List` |
+> | C | 0 | `==` between two arrays — the row is kept, and it is empty |
+> | D | 2 | `+` the operator table does not have: `Struct + Struct` and `List + List` |
 > | E | 3 | `*` on a struct |
 > | G | 8 | unreachable code — the lens's own claim about the code |
 > | H | 1 | a local assigned and never read — the lens's own claim about the code, and the one finding in the census that is a real defect |
@@ -937,6 +937,17 @@ numbers with and without the flag.
 > | J | 1 | `*` on two function values |
 > | K | 3 | a local call with a named argument |
 > | M | 20 | a dead store — a value nobody reads — the lens's own claim about the code |
+>
+> **TWO OF THE FAMILIES ARE SMALLER, AND THE SMALLER IS THE FIX.** Family C is **empty**:
+> `Array[T] == Array[T]` is legal MoonBit and the operator table says so now, so a `==` between
+> two arrays is no longer reported as an unsupported pair of operands — the row is kept, empty,
+> so that a `==` the table cannot read again is caught rather than reported as something the
+> census could not classify. Family D is down to **two** sites: the character literal is its
+> own node now, so `Int + Char` is no longer "no method matching", and what remains is
+> `Struct + Struct` and `List + List`. The eight that left were **false positives** — findings
+> about code `moon check` accepts — and that is settled with the compiler: on a one-file
+> program that writes `a == b` over two `Array[Int]` and `c + 'z'`, `moon check --target all`
+> exits **0**, and the analyzer's per-function view reports `actionable=0`.
 >
 > **AND 16 MORE ARE DEMOTED.** Since 0.4.38 a finding the analyzer does not stand behind is
 > rendered `notice:` and counted as a notice rather than as actionable, and the census keeps
@@ -948,7 +959,7 @@ numbers with and without the flag.
 > analyses — this one takes every function as an entry point, the module view takes the
 > module — so they do not find the same names: in `moonbit_core` this view reports 16 and
 > the module view 12, and only **8** of those are the same site. That is the same difference
-> as the 46 against the 30 above, and the two views stay separate, not additive.
+> as the 38 against the 22 above, and the two views stay separate, not additive.
 >
 > | demoted family | n | what the lens claimed |
 > |---|---:|---|
@@ -967,8 +978,8 @@ numbers with and without the flag.
 > type-checks interface files, and this version of the core passes that check cleanly. That
 > is only half of it: a file with no diagnostic is indistinguishable from a file nobody
 > opened, so `_verify/control_perfunction_census.ps1` appends a deliberate type error to each
-> of the **seventeen** files that carry a finding **in a copy** and requires the error back —
-> the requirement is **17 of 17**, and the control reads **17 of 17** today.
+> of the **thirteen** files that carry a finding **in a copy** and requires the error back —
+> the requirement is **13 of 13**, and the control reads **13 of 13** today.
 >
 > (That row was **red from 0.4.43 to 0.4.46**, and the reason was the corpus and not the
 > analyzer: the old pin carried one diagnostic of its own — `abort/pkg.mbti:4`, where the

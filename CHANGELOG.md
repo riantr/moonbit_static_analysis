@@ -6089,3 +6089,75 @@ archive IS the server's, 94,716,577 bytes, and the installed `moon.exe` IS the a
 12,554,752 bytes); its NEGATIVE direction was not exercised end to end, because the download link
 currently serves about 4 KB/s (MEASURED: 81,920 bytes in 20 s) and a full re-download would take
 hours. That is stated here rather than implied.
+### THE GATE FOUND A PIN THAT HAD NOT MOVED, AND EVERY DOCUMENT THAT SHIPS WITH IT
+
+The local gate went red on exactly ONE stage, and that stage is about the
+ANALYZER'S OWN OUTPUT -- not about the corpus, not about the toolchain, and not
+about this tree's own source:
+
+    === per-function census vs pinned baseline ===
+      [DRIFT ] moonbit_core     actionable pinned 46, actual 38; demoted pinned 16, actual 16
+      FAIL: total 39, pinned 47.
+      -> FAILED, 94s
+
+    RELEASE GATE FAILED: perfunction-census
+
+THE PIN WAS RIGHT AND THE ANALYZER HAD MOVED. MEASURED on the same corpus
+(`moonbitlang/core` 0.1.20261126+3c0520448), with the same toolchain on this
+machine (`moon version` says `moon 0.1.20261126 (ccd306a 2026-11-26)` -- the
+re-gate of the newer core ran on a COPY, so the local toolchain did NOT move),
+with the analyzer built from this tree:
+
+    the census total            47 -> 39
+    moonbit_core                46 -> 38
+    family C                    6 -> 0     `==` between two arrays
+    family D                    4 -> 2     `+` the operator table does not have
+    every other family          unchanged
+    the demoted set             16 -> 16   unchanged
+
+THE EIGHT THAT LEFT ARE THE ONES THIS RELEASE MADE READABLE, and they were
+FALSE POSITIVES -- findings about code `moon check` accepts. 0664 taught the
+operator table that TWO LISTS ARE COMPARABLE (`src/types/types.mbt`, the `OpEq`
+arm: `list_eq`), so `==` between two arrays is no longer "unsupported operand
+types"; 0665 gave the CHARACTER LITERAL its own node (`Tok.TChar` /
+`EKind.EChar`) and the behavioural lens abstracts it to `AAny`
+(`src/interp/interp.mbt`), so `Int + Char` is no longer "no method matching".
+
+AND THAT IS SETTLED WITH THE COMPILER, not with an opinion. On a one-file
+program that writes `a == b` over two `Array[Int]` and `c + 'z'`:
+`moon check --target all` exits **0**, and the analyzer's per-function view
+reports `actionable=0` -- neither shape is reported. What is left of family D
+is measured, not guessed: the two remaining sites are `no method matching
++(Struct, Struct)` and `no method matching +(List, List)`.
+
+THE CONTROL'S FILE COUNT MOVED WITH THEM, 17 -> 13, because the control counts
+the files that CARRY AN ACTIONABLE FINDING, and eight findings left the corpus
+with four of its files. The control itself did not change: the corpus is still
+CLEAN (`moon check --target all` on a copy of it: exit 0, zero errors), and the
+positive control still reads every file it touches -- **13 of 13** today.
+
+AND EVERY DOCUMENT THAT SHIPS THE NUMBER WAS STALE, and they were stale
+together: `README.md`, `README.zh.md` and `SKILL.md` published 47, 46, 30, 26
+and 17. All of them now say what the pins say. The two READMEs' numbers are
+DERIVED by the gate from the pin table -- `check_readme_links.ps1` derives the
+census total and the control's file count out of `release.ps1` and asks "does
+the README say what the pins say" -- and `SKILL.md` says the same in prose.
+
+### AND WHY NOBODY NOTICED: THE STAGE THAT WOULD HAVE CAUGHT IT NEVER RAN
+
+The census comparison sits AFTER the 89 mutation gates (section 5 of
+`_verify/release.ps1` is the mutation gates; the census comparison is later in
+the file), and the gate's structure is `if ($failed.Count -eq 0) { ... }` -- a
+red stage SKIPS the ones behind it. MEASURED: the last FULL run of this gate
+ended with
+
+    RELEASE GATE FAILED: mutate:0413, mutate:0461
+
+and its log carries NO census stage at all. So the release that moved the
+MODULE VIEW's own pin (`moonbit_core` actionable 30 -> 22, in `940b60c`) left
+the CENSUS pin behind, and nobody was told -- not because the gate was lenient,
+but because the gate never reached the stage that would have said so.
+
+"THE GATE DID NOT SAY" AND "THE GATE CHECKED IT AND IT WAS GREEN" ARE TWO
+DIFFERENT CLAIMS, and this round was the first one. LOOP rule 71 records it,
+and the rule count pin moved to 71 with it.

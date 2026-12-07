@@ -246,17 +246,21 @@ the flag.
 
 > **The view is not yet sound — read this before using the numbers.** Measured
 > across **all seven** pinned corpora by `_verify/census_perfunction.ps1`, and
-> **pinned** by the release gate, it reports **58** `actionable` where the module
-> view reports 33. **Not one of the 58 is a defect in the analysed code.** They
-> are twelve families of the lens's own edges: a hex float literal and a BigInt
-> literal's `N` suffix are not read, `==` between two arrays is not modelled,
-> nine names the analyzer cannot see, and so on. The claim that they are not
-> defects is *measured*: `moon check --target all` reports exactly one error on
-> `moonbitlang/core`, in `json/README.mbt.md`, and it is not one of the
-> twenty-four files that carry a finding — and a positive control appends a
-> deliberate type error to each of those files, in a copy, and requires the
-> error back, **24 of 24**. Two of the 58 are the documented `#doc(hidden)`
-> limit: a cross-package hidden function cannot be indexed from the dependency's
+> **pinned** by the release gate, it reports **39** `actionable` where the module
+> view reports 23. **Thirty-eight of the 39 are the lens's own edges**, in seven
+> families — a dead store (a value nobody reads) twenty times, unreachable code
+> eight times, an operator the table does not have, a struct that is multiplied,
+> and so on — and **one of the 39 is a real defect**: a local that is assigned
+> and never read, in `moonbit_labeler`, the first true defect this tool has
+> published on any corpus. The rest are *measured* to be nothing else:
+> `moon check --target all` on `moonbitlang/core` reports **no diagnostic at
+> all** (exit 0, zero errors), and a positive control appends a deliberate type
+> error to each of the **thirteen** files that carry a finding, in a copy, and
+> requires the error back, **13 of 13** — so the corpus is clean *and* the
+> thirteen files were really read. Sixteen more are **demoted** (rendered
+> `notice:`, not actionable): eight are a BigInt literal's `N` suffix (`0N`) not
+> being read, and eight are the documented `#doc(hidden)` limit — a
+> cross-package hidden function cannot be indexed from the dependency's
 > *source*, only from its `.mbti`. Use the flag to *see* the lens; do not gate a
 > build on it.
 >

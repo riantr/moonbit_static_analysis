@@ -2322,7 +2322,15 @@ $NARRATIVE_CHAPTERS = '205'
 # scope of that rule is EVERY shipped document and not the one that happened to be
 # noticed. MEASURED: three shipped documents showed the scanner's output; all three
 # had drifted; and the gate that held one of them was never pointed at the other two.
-$LOOP_RULES = '70'
+# 0702. AND THE PIN MOVED TO 71 with the rule this increment adds: a pin that
+# only a LATE stage checks is only checked when every stage before it is green,
+# so "the gate did not say" and "the gate checked it and it was green" are two
+# different claims. MEASURED: the last full run of this gate stopped at the
+# mutation stages (mutate:0413, mutate:0461), and the per-function census stage
+# sits AFTER them -- so the stale census pin was never looked at, and it stayed
+# stale through the release that moved the module view's own pin (30 -> 22)
+# without moving this one.
+$LOOP_RULES = '71'
 
 # 0631. THE PIN THAT SAYS WHICH CORE THIS TREE WAS RE-GATED AGAINST. The CI
 # workflows install the toolchain with NO version, so the runner gets the
@@ -5784,6 +5792,39 @@ if ($failed.Count -eq 0) {
 # but for two findings, and the census that produced those two covered SIX
 # corpora. The seventh carries more findings than all six put together. A
 # published number that is not gated is a number that can go missing silently.
+# 0702. THE PER-FUNCTION CENSUS PIN MOVED, and it moved because THIS RELEASE'S
+# OWN SOURCE moved -- not because the corpus moved and not because the toolchain
+# moved.
+#
+# MEASURED, same corpus (`moonbitlang/core` 0.1.20261126+3c0520448), same
+# toolchain (`moon version` on this machine: `moon 0.1.20261126 (ccd306a
+# 2026-11-26)` -- the re-gate of the newer core ran on a COPY, so the local
+# toolchain did NOT move), analyzer built from this tree:
+#
+#     the census             47 -> 39
+#     family C               6 -> 0     `==` between two arrays
+#     family D               4 -> 2     `+` the operator table does not have
+#     every other family     unchanged
+#     the demoted set        16 -> 16    unchanged
+#
+# THE EIGHT THAT LEFT ARE THE ONES TWO INCREMENTS MADE READABLE. 0664 taught
+# the operator table that TWO LISTS ARE COMPARABLE (`src/types/types.mbt`, the
+# `OpEq` arm: `list_eq`), so `==` between two arrays is no longer "unsupported
+# operand types" -- family C is empty, and its row is KEPT, so that a `==` the
+# table cannot read again is caught rather than reported as something the
+# census could not classify. 0665 gave the CHARACTER LITERAL its own node
+# (`Tok.TChar` / `EKind.EChar`), and the behavioural lens abstracts it to
+# `AAny` (`src/interp/interp.mbt`), so `Int + Char` is no longer "no method
+# matching +(int, str)".
+#
+# THEY WERE FALSE POSITIVES, and that is settled with the COMPILER, not with an
+# opinion: on a one-file program that writes `a == b` over two `Array[Int]` and
+# `c + 'z'`, `moon check --target all` exits 0 (the compiler accepts both) and
+# the analyzer's per-function view reports `actionable=0` -- no `unsupported
+# operand types for '=='` and no `no method matching +(`.
+#
+# WHAT IS LEFT OF FAMILY D IS MEASURED, not guessed: the two remaining sites are
+# `no method matching +(Struct, Struct)` and `no method matching +(List, List)`.
 $PERFN = [ordered]@{
   'moui'            = '0'
   'moonbit_labeler' = '1'
@@ -5791,7 +5832,7 @@ $PERFN = [ordered]@{
   'async'           = '0'
   'proton'          = '0'
   'proton_contract' = '0'
-  'moonbit_core'    = '46'
+  'moonbit_core'    = '38'
 }
 # 0542. WAS 37, and the nine that left it were the `MSA-015` false positives
 # that 0532 named and did not fix. The census's own last line says it: every
@@ -5805,7 +5846,11 @@ $PERFN = [ordered]@{
 # and the corpus itself changed under them -- the re-pin to
 # `moonbitlang/core 0.1.20261105+65efd5b93` replaced a corpus the toolchain
 # cannot type-check with one it can.
-$PERFN_TOTAL = '47'
+# 0702. AND THE TOTAL MOVED WITH IT, 47 -> 39, because the total is the sum of
+# the table above and the table above moved. It is the SAME kind of move as
+# 0570's (51 -> 47): findings that were FALSE left the count, and nothing was
+# added.
+$PERFN_TOTAL = '39'
 # 0508. THE DEMOTED SET, pinned beside the actionable one for the same reason.
 # A finding the analyzer does not stand behind is rendered `notice:` and leaves
 # the actionable count -- and a set of findings that leaves the census is a set
@@ -5856,7 +5901,12 @@ $PERFN_DEMOTED_TOTAL = '16'
 # hex float the lexer could not read). The control itself changed shape with
 # the corpus: the OLD pin could not be type-checked by this toolchain at all,
 # so the control read 0 of 18 files and the stage had been RED since 0.4.43.
-$CONTROL_N = '17'
+# 0702. AND THE CONTROL'S FILE COUNT MOVED, 17 -> 13, because the control counts
+# the files that CARRY AN ACTIONABLE FINDING, and eight findings left the corpus
+# with four of its files. The control itself did not change: the corpus is still
+# CLEAN (`moon check --target all` on a copy of it: exit 0, zero errors), and the
+# positive control still reads every file it touches -- 13 of 13 today.
+$CONTROL_N = '13'
 
 if ($failed.Count -eq 0) {
   $CS = Join-Path $root '_verify\census_perfunction.ps1'
