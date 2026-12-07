@@ -5770,7 +5770,10 @@ SURFACE: it BROKE. Measured against the bytes `v0.6.1` shipped, file by file:
 NO public symbol was removed, and 0.6.1's rule ("a broken public surface is a MINOR, an
 only-wider one is a PATCH") would have read this as a PATCH -- and that reading would have
 been WRONG. "Nothing was removed" is not the same claim as "nothing broke": a consumer that
-matched `EKind`'s ten variants EXHAUSTIVELY stops compiling the moment an eleventh exists.
+matched `EKind`'s twenty-seven variants EXHAUSTIVELY stops compiling the moment a
+twenty-eighth exists. MEASURED, in the interface file a consumer imports
+(`src/ast/pkg.generated.mbti`): `EKind` published 27 variants at `v0.6.1` and publishes 28
+at this commit -- `EChar(String)` is the one that was added, and nothing was removed.
 
 MEASURED, with the toolchain as the oracle -- two packages, one `pub(all) enum`, one
 consumer in the other package:
@@ -6195,3 +6198,13 @@ shape of this whole release. MEASURED from git, not remembered: the commit that 
 the 0.7.0 capture (`940b60c`) carried it BESIDE the 0.6.1 one -- TWO files matching the
 rule, and the rule wants ONE, which is where "the scan-record capture  2  FAIL (want
 1)" came from -- and the 0.6.1 one was deleted (`50689ed`) rather than kept.
+AND A COUNT IN THIS SECTION WAS WRONG, and it was the kind of wrong a reader can check. It
+said "a consumer that matched `EKind`'s ten variants EXHAUSTIVELY stops compiling the
+moment an eleventh exists". MEASURED, in the interface file a consumer imports
+(`src/ast/pkg.generated.mbti`): `EKind` published **27** variants at `v0.6.1` and publishes
+**28** at this commit, so the sentence means the twenty-seventh and the twenty-eighth.
+`Tok` is the same shape: **53** at `v0.6.1`, **54** at this commit, for `TChar(String)`.
+The ARGUMENT the sentence makes does not depend on the number -- a consumer that matched
+EKind EXHAUSTIVELY stops compiling the moment the enum grows -- but a number a reader can
+check and find wrong is a number that has to be right, and this section is about that.
+
