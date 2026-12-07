@@ -6089,9 +6089,10 @@ archive IS the server's, 94,716,577 bytes, and the installed `moon.exe` IS the a
 12,554,752 bytes); its NEGATIVE direction was not exercised end to end, because the download link
 currently serves about 4 KB/s (MEASURED: 81,920 bytes in 20 s) and a full re-download would take
 hours. That is stated here rather than implied.
+
 ### THE GATE FOUND A PIN THAT HAD NOT MOVED, AND EVERY DOCUMENT THAT SHIPS WITH IT
 
-The local gate went red on exactly ONE stage, and that stage is about the
+A run of the gate went red on exactly ONE stage, and that stage is about the
 ANALYZER'S OWN OUTPUT -- not about the corpus, not about the toolchain, and not
 about this tree's own source:
 
@@ -6115,13 +6116,15 @@ with the analyzer built from this tree:
     every other family          unchanged
     the demoted set             16 -> 16   unchanged
 
-THE EIGHT THAT LEFT ARE THE ONES THIS RELEASE MADE READABLE, and they were
-FALSE POSITIVES -- findings about code `moon check` accepts. 0664 taught the
-operator table that TWO LISTS ARE COMPARABLE (`src/types/types.mbt`, the `OpEq`
-arm: `list_eq`), so `==` between two arrays is no longer "unsupported operand
-types"; 0665 gave the CHARACTER LITERAL its own node (`Tok.TChar` /
-`EKind.EChar`) and the behavioural lens abstracts it to `AAny`
-(`src/interp/interp.mbt`), so `Int + Char` is no longer "no method matching".
+THE EIGHT THAT LEFT THE CENSUS ARE SIX `==`-ON-ARRAYS AND TWO `Int + Char` -- THE
+SAME SHAPES THE MODULE VIEW LOST ABOVE, COUNTED THROUGH THE OTHER LENS -- and
+they are THE ONES THIS RELEASE MADE READABLE, and they were FALSE POSITIVES:
+findings about code `moon check` accepts. 0664 taught the operator table that TWO
+LISTS ARE COMPARABLE (`src/types/types.mbt`, the `OpEq` arm: `list_eq`), so `==`
+between two arrays is no longer "unsupported operand types"; 0665 gave the
+CHARACTER LITERAL its own node (`Tok.TChar` / `EKind.EChar`) and the behavioural
+lens abstracts it to `AAny` (`src/interp/interp.mbt`), so `Int + Char` is no longer
+"no method matching".
 
 AND THAT IS SETTLED WITH THE COMPILER, not with an opinion. On a one-file
 program that writes `a == b` over two `Array[Int]` and `c + 'z'`:
@@ -6137,23 +6140,28 @@ CLEAN (`moon check --target all` on a copy of it: exit 0, zero errors), and the
 positive control still reads every file it touches -- **13 of 13** today.
 
 AND EVERY DOCUMENT THAT SHIPS THE NUMBER WAS STALE, and they were stale
-together: `README.md`, `README.zh.md` and `SKILL.md` published 47, 46, 30, 26
-and 17. All of them now say what the pins say. The two READMEs' numbers are
-DERIVED by the gate from the pin table -- `check_readme_links.ps1` derives the
-census total and the control's file count out of `release.ps1` and asks "does
-the README say what the pins say" -- and `SKILL.md` says the same in prose.
+together: the two READMEs published 47 (the census total), 46 (`moonbit_core`),
+30 and 1 (the module view's two numbers), 26 (the first of the three buckets their
+prose named) and 17 (the control's file count), and `SKILL.md` published an even
+OLDER census -- 58, 33 and 24 -- that had not been re-measured since 0.4.32. All of
+them now say what the pins say: 39, 38, 22 and 1, and 13 -- and the prose's own
+buckets now name the families the census printed (10 lens edges, 8 unreachable
+code, 20 dead stores and 1 real defect) instead of lumping the 8 unreachable-code
+findings in with the constructs the frontend does not read. The two READMEs'
+numbers are DERIVED by the gate from the pin table -- `check_readme_links.ps1`
+derives the census total and the control's file count out of `release.ps1` and asks
+"does the README say what the pins say" -- and `SKILL.md` says the same in prose.
 
 ### AND WHY NOBODY NOTICED: THE STAGE THAT WOULD HAVE CAUGHT IT NEVER RAN
 
 The census comparison sits AFTER the 89 mutation gates (section 5 of
 `_verify/release.ps1` is the mutation gates; the census comparison is later in
 the file), and the gate's structure is `if ($failed.Count -eq 0) { ... }` -- a
-red stage SKIPS the ones behind it. MEASURED: the last FULL run of this gate
-ended with
+red stage SKIPS the ones behind it. MEASURED: the full run that ended with
 
     RELEASE GATE FAILED: mutate:0413, mutate:0461
 
-and its log carries NO census stage at all. So the release that moved the
+carried NO census stage at all. So the release that moved the
 MODULE VIEW's own pin (`moonbit_core` actionable 30 -> 22, in `940b60c`) left
 the CENSUS pin behind, and nobody was told -- not because the gate was lenient,
 but because the gate never reached the stage that would have said so.
@@ -6161,3 +6169,11 @@ but because the gate never reached the stage that would have said so.
 "THE GATE DID NOT SAY" AND "THE GATE CHECKED IT AND IT WAS GREEN" ARE TWO
 DIFFERENT CLAIMS, and this round was the first one. LOOP rule 71 records it,
 and the rule count pin moved to 71 with it.
+
+AND THIS RELEASE'S OWN TEXT WAS RE-ANCHORED BEFORE IT WAS CUT, because a sentence
+that says "the last run" is a sentence that ages, and this section is about
+sentences that age: "the last FULL run of this gate" became "the full run that
+ended with `RELEASE GATE FAILED: mutate:0413, mutate:0461`", and LOOP rule 71 said
+the same in the same words. The two READMEs' census prose was corrected with it --
+their own family table says what each bucket is, and the prose now agrees with
+the table.

@@ -915,10 +915,12 @@ numbers with and without the flag.
 > across **all seven** pinned corpora by `_verify/census_perfunction.ps1`, and the release
 > gate **pins** the number. Today it reports **39** `actionable` findings — 38 of them on
 > `moonbitlang/core` and one on `moonbit_labeler` — where the module view reports 22 and 1.
-> The census classifies them: **18** are constructs this frontend does not read or operators
-> it does not model, **20** are dead stores — a value nobody reads, and the lens's own claim
-> about the code — and one — a local assigned and never read in `moonbit_labeler` — is still
-> the first true defect this tool has published on any corpus.
+> The census classifies them: **10** are constructs this frontend does not read, operators it
+> does not model, or operands it mis-infers (families C, D, E, I, J and K — C is empty now),
+> **8** are unreachable code — the lens's own claim about the code — **20** are dead stores
+> — a value nobody reads, and the lens's own claim about the code — and one — a local assigned
+> and never read in `moonbit_labeler` — is still the first true defect this tool has
+> published on any corpus.
 >
 > **Every one of them is in a NAMED family.** The census keeps a bucket for findings it
 > cannot classify, and that bucket held nine `MSA-015` dead stores until 0.4.45 — a family
