@@ -29250,6 +29250,16 @@ the package exactly as the two READMEs do.
     published 0.7.0  wasm 2CB8074610B96DBC79969615FCFE2A164AD0BF302C6C1F088FD3876C8B675451  756356 bytes  checksum c914bfbad4784cf1dd5e303cdaf2bf1e6a0d31cb38cea1c73a9b4c379d2a8d7f  2026-12-07T23:45:08.966833+00:00
 
 ⇒ ⇒ 两路到同一个数，所以这一行是**真的**，不只是**在了**。
+
+⇒ ⇒ **而 0.7.1 发布之后，同一件事又做了一遍，两路同样到同一个数：**
+
+    published 0.7.1  wasm 8399AB048A6A068E909D22CA5B97975593D64AC075B2703C6B0B6D06A7F2E27E  758089 bytes  checksum a749c483b447999f64b3f454baf638c7460d2bfcce0cbeb71cdf57107967a6d7  2026-12-12T08:05:12.914130+00:00
+
+⇒ ⇒ 而这一条现在有了一个**更强的校验**：0.7.0 的 prebuild 工件重算出来**正好**是记录里那个值
+⇒ ⇒ 2CB807…（756,356 bytes）⇒ ⇒ ⇒ ⇒ 所以「注册表提供的字节」与「记录里那一份」**是同一份**
+⇒ ⇒ ⇒ ⇒ ⇒ ⇒ 于是 0.7.1 这一行可以按**下载到的那份工件**写，而它同时就是读者拿到的那份
+⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ 再加上注册表的 `checksum` 与 `created_at` 两列，行里的四个数**两路一致**。
+
   ⇒ ⇒ ⇒ ⇒ 而它只能在发布**之后**写：hash 在注册表编出字节之前**不存在** ——
        ⇒ ⇒ 顺序写在仓库里：cut the version -> run the gate -> tag ->
        ⇒ ⇒ CI publishes -> add the row。
