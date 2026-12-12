@@ -7,7 +7,7 @@
 // riantr/pyroduct audit package); we never import them.
 name = "riantr/moonbit_static_analysis"
 
-version = "0.7.0"
+version = "0.7.1"
 
 readme = "README.md"
 

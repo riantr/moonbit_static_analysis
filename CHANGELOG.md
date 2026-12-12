@@ -6208,3 +6208,139 @@ The ARGUMENT the sentence makes does not depend on the number -- a consumer that
 EKind EXHAUSTIVELY stops compiling the moment the enum grows -- but a number a reader can
 check and find wrong is a number that has to be right, and this section is about that.
 
+
+## 0.7.1 -- a lookahead that read past the end of the interpolation, and a count that counted a directory that was not there
+
+**WHAT THIS RELEASE IS.** A PATCH, and the number is a property of the PUBLIC SURFACE:
+nothing was removed and nothing was added, so nothing broke and nothing grew.
+MEASURED against the bytes `v0.7.0` shipped, over the sixteen interface files a
+consumer imports:
+
+    interface files              : 16
+    public declarations added    : 0
+    public declarations removed  : 0
+    `EKind` (pub(all) enum)      : 28 -> 28   (unchanged)
+    `Tok`   (pub(all) enum)      : 54 -> 54   (unchanged)
+
+`EKind`'s twenty-eight variants and `Tok`'s fifty-four are the two exhaustive matches a
+consumer writes, and both are exactly as wide as they were at `v0.7.0`. A MINOR would
+have been a number the implementation had not earned.
+
+### THE CORPUS, AND THE FACT THAT IT WAS NOT TOUCHED
+
+    70 directories, 70 MoonBit projects (no exclusion)
+    1,140 .mbt   305 .mbti   34 .mbt.md   =  1,479 files the scanner reads
+    2,946 files in the trees   305 packages   70 with a moon.mod
+
+The corpus was READ-ONLY for the whole round, and that is a measured claim and not a
+promise: every project was copied before the compiler was run on it, and every copy was
+compared before and after (`corpus_moved` is false for all 70 of them).
+
+The compiler is the ground truth for the corpus as well: `moon check --no-mbti` over each
+copy gives exit 0 for 66 of them and exit 1 for 4 (`moonbit_ExploitProtection`,
+`moonbit_Themida`, `moonbit_WireShark`, `moonbit_pydbg`). There is no `exit -1` column
+this time, and that is worth naming: the 12-06 round had two, and both were "not
+in a Moon project" -- the cause was that the compiler was run at the project ROOT of two
+projects whose `moon.mod` sits one level down (`moonbit_ACG` has it in `acg/`,
+`moonbit_KuiwanCodeSecurity` in `sast-mbt/`). This round found the level first and ran
+the compiler there, so two projects are adjudicated for the first time.
+
+### TWO DEFECTS, AND THE COMPILER ADJUDICATED BOTH
+
+**A LOOKAHEAD READ PAST THE END OF THE INTERPOLATION.** The interpolation's name is
+flushed on the character that closes it (`}` / `"` / `'`), and the two lookaheads
+(`at_lambda_head_after`, `at_labelled_arg_after`) read the RAW character stream FORWARD
+from the cursor -- but `copy_interp` had already pushed that cursor past the end of the
+interpolation at three flush points. So a `=` in string CONTENT was read as the label
+separator of `f(name = value)`, and the name was dropped: a name that really is a READ
+was dropped, so the finding was "a local variable assigned but may not be used".
+
+The oracle is the compiler, not the analyzer's own opinion: `moon check --no-mbti` takes
+`moonbit_BurpSuiteProfessional/message/url.mbt` with exit 0 and ZERO warnings, and the
+POSITIVE CONTROL beside it shows the compiler does warn about an unused local
+(`Warning (unused_value): Unused variable 'v'`) -- so its silence there means something.
+The analyzer was stricter than the compiler, and it was WRONG.
+
+The fix is the CURSOR, not the rule: `Lexer::flush_interp_name_at` moves the cursor onto
+the closing character so the lookaheads see it, and that character is neither `=` nor
+`=>`, so the lookahead stops. The rule itself did not move: a bare `=` INSIDE an
+interpolation is still a label and is still not a read (0488), and `=>` still binds (0496).
+
+**A COUNT COUNTED A DIRECTORY THAT WAS NOT THERE.** The `IFACE` line prints
+`types=N values=M (dirs=K)`, and `K` was the length of the list of interface roots the
+scanner was TOLD about -- so a root that could not be found was counted anyway. The
+analyzer's own rule, written above that function, says the opposite: when the directory
+cannot be found, nothing is indexed and nothing is said. The count broke the rule the
+report stands on. The function now counts what it READ (a root counts only when `readdir`
+succeeded) and prints that.
+
+### THE MEASUREMENT: THE SAME TREE, BEFORE AND AFTER
+
+Both sides of this comparison are the SAME tree over the SAME corpus, with the increment
+as the only difference -- the local build before the two fixes against the local build
+after them -- and the published `v0.7.0` scan over the same corpus agrees with the
+"before" side on every number below. So the comparison carries no version difference,
+and what moved is attributable to the increment.
+
+    the files the scanner read      1,479 -> 1,479      (the scanned path list: 0 changed)
+    files understood                1,442 -> 1,442
+    `SUMMARY.actionable` (the HIGH findings)   14 -> 12
+    actionable findings, high + low            16 -> 14
+    `METRICS findings.low`                       2 -> 2
+    `METRICS findings.undecided`             6,516 -> 6,516
+    notices / unreliable / withheld    6,518 / 349 / 90   (unchanged)
+    unchecked                          23,942          (unchanged)
+    `IFACE (dirs=K)`     70 projects print 3  ->  66 print 2, 4 print 3
+    `IFACE types` / `values`                  unchanged in every project
+
+The two findings that disappeared are the two `encoded_key` false positives in
+`moonbit_BurpSuiteProfessional` (2 -> 0), and nothing was added anywhere: REMOVED 2,
+ADDED 0, and the only project whose metrics moved at all is that one. The family
+distribution is back at the 12-06 baseline:
+
+    before   UnusedLocal 7   UnusedParam 4   UndefinedName 2   DeadStore 3
+    after    UnusedLocal 5   UnusedParam 4   UndefinedName 2   DeadStore 3
+
+### THE BLAST RADIUS, MEASURED BY A RULE WRITTEN DOWN
+
+The criterion is written into a script, so the list can be re-measured: the sites where
+the interpolation closes and the very next character is `=`. MEASURED: **19 sites in 8
+projects**.
+
+    moonbit_Acunetix                     3
+    moonbit_BurpSuiteProfessional        6
+    moonbit_CIG                          1
+    moonbit_CrowdStrike                  4
+    moonbit_KuiwanCodeSecurity           1
+    moonbit_QiAnXin                      2
+    moonbit_TCPDump                      1
+    moonbit_checksec                     1
+
+9 of the 19 are in the three projects that are NEW to this round's corpus
+(`moonbit_Acunetix`, `moonbit_BurpSuiteProfessional`, `moonbit_Checkmarx`); the other 10
+are in projects the corpus carried before. Those 10 were in the corpus, and nobody had
+measured them: "I looked and it is only those" is not a measurement.
+
+### THE GUARDS
+
+    src/lexer/lexer_0670_test.mbt        10 test blocks, 12 assertions
+    _verify/settle_0670_interp_label_lookahead.ps1   338 lines, 12 rows, 12/12 OK, exit 0
+    the test suite                       1,908 -> 1,918 assertions, red = 0
+
+The test file asserts on the NAME LIST itself -- four defect shapes (`=` suffix, nested
+string, nested character, `=>` suffix) and six controls (a bare interpolation, a
+non-label suffix, `==`, a real labelled argument, a spaced spelling, a lambda head that
+still binds) -- because a control beside each row is what makes a green row mean
+something. The settle script asks the TOOLCHAIN about every shape (one shape, one file:
+the corpus shape ACCEPTs with exit 0 and no warning, a genuinely unused local is warned
+about, the arrow shape ACCEPTs, the nested string and the nested character are REJECTED
+with Parse error 3002 -- so they are NOT corpus shapes, and the settle script says so
+instead of pretending they are), and then asks the ANALYZER about the same shapes, which
+is a different claim: "the compiler accepts it" and "the analyzer agrees" are two
+sentences. It is registered as a stage of the release gate, and its stage name appears in
+both READMEs, because a stage nobody can find is a stage nobody runs.
+
+### THE VERSION NUMBER
+
+0.7.0 -> 0.7.1. A PATCH: the public surface is unchanged (added 0, removed 0), two false
+positives are gone, and no public symbol moved.

@@ -1132,15 +1132,27 @@ fn Lexer::copy_interp(self : Lexer, buf : StringBuilder) -> Unit {
     } else if c == '}' {
       depth -= 1
       if depth == 0 {
-        self.flush_interp_name(cur, cur_is_member, cur_is_alias)
+        // 0670 -- THE LOOKAHEAD MUST NOT LEAVE THE INTERPOLATION.  The flush
+        // happens with the cursor ON the closing brace, so the lookaheads see
+        // the brace and stop -- the characters after it are string content.
+        // See `flush_interp_name_at`.
+        self.flush_interp_name_at(
+          cur,
+          cur_is_member,
+          cur_is_alias,
+          self.pos - 1,
+        )
         return
       }
     } else if c == '"' {
-      self.flush_interp_name(cur, cur_is_member, cur_is_alias)
+      // 0670 -- THE SAME BOUNDARY, AT A NESTED LITERAL.  The cursor is past
+      // the opening quote, and the nested literal's characters are content.
+      self.flush_interp_name_at(cur, cur_is_member, cur_is_alias, self.pos - 1)
       cur = ""
       self.copy_nested_string(buf)
     } else if c == '\'' {
-      self.flush_interp_name(cur, cur_is_member, cur_is_alias)
+      // 0670 -- AND AT A NESTED CHARACTER LITERAL.
+      self.flush_interp_name_at(cur, cur_is_member, cur_is_alias, self.pos - 1)
       cur = ""
       self.copy_nested_char(buf)
     } else if c == '@' {
@@ -1453,6 +1465,54 @@ fn Lexer::collect_lambda_params(self : Lexer, buf : StringBuilder) -> Unit {
       name = ""
     }
   }
+}
+
+///|
+/// 0670 -- Flush a pending interpolation name with the cursor ON the character
+/// that ended it.
+///
+/// The two lookaheads -- `at_lambda_head_after` and `at_labelled_arg_after` --
+/// answer their questions by reading the RAW CHARACTERS that follow the
+/// cursor.  Inside an interpolation those characters are CODE; the moment the
+/// cursor steps past the interpolation's own `}`, or past a nested literal's
+/// opening quote, they are STRING CONTENT again -- and a `=` in string content
+/// is a character of a string, not an argument label.
+///
+/// MEASURED, moonbit_BurpSuiteProfessional `message/url.mbt:128,175` -- a
+/// project that entered the corpus on 2026-12-10 and had never been scanned:
+///
+///     let encoded_key = @percent.encode(key)
+///     let new_pair = "\{encoded_key}=\{@percent.encode(value)}"
+///
+/// `encoded_key` IS read -- inside the interpolation -- and `moon check
+/// --no-mbti` takes the file (exit 0, no warning, with a control that proves
+/// the compiler warns about an unused local), while the analyzer said
+/// `local variable 'encoded_key' assigned but may not be used` (UnusedLocal,
+/// MSA-003).  Two false positives in that one file, and 19 occurrences of the
+/// shape across the corpus.
+///
+/// THE FIX IS THE CURSOR, NOT THE RULE.  The flush is done with the cursor on
+/// the character that ended the name, so the lookahead sees that character --
+/// a brace, a quote -- which is neither `=` nor `=>`, and stops.  The rules
+/// themselves, and the names they drop, are untouched: a name followed by a
+/// bare `=` INSIDE the interpolation is still a label, and still not a read.
+///
+/// A name flushed AT the closing brace could never be a label anyway: a label
+/// needs a `=` between the name and the brace, and a name followed by `=` was
+/// flushed EARLIER, at that `=`.
+fn Lexer::flush_interp_name_at(
+  self : Lexer,
+  name : String,
+  is_member : Bool,
+  is_alias : Bool,
+  at : Int32,
+) -> Unit {
+  let saved_pos = self.pos
+  let saved_col = self.col
+  self.pos = at
+  self.flush_interp_name(name, is_member, is_alias)
+  self.pos = saved_pos
+  self.col = saved_col
 }
 
 ///|

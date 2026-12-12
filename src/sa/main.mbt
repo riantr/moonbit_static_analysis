@@ -1055,13 +1055,13 @@ pub async fn scan_to(
       "IFACE\tindexed the toolchain's own core interfaces: \{core_dir}",
     )
   }
-  let (iface_tab, own_iface_tab, skipped_dot) = collect_iface_symtabs(
+  let (iface_tab, own_iface_tab, skipped_dot, iface_dirs_read) = collect_iface_symtabs(
     iface_dirs,
   )
   if iface_tab.n_types() + iface_tab.n_values() > 0 {
     emit(
       lines,
-      "IFACE\ttypes=\{iface_tab.n_types()}\tvalues=\{iface_tab.n_values()}\t(dirs=\{iface_dirs.length()})",
+      "IFACE\ttypes=\{iface_tab.n_types()}\tvalues=\{iface_tab.n_values()}\t(dirs=\{iface_dirs_read})",
     )
   }
   if skipped_dot > 0 {
@@ -2353,7 +2353,7 @@ fn ok_segment(chars : Array[Char], from : Int32, to : Int32) -> Bool {
 /// "never looked".
 async fn collect_iface_symtabs(
   roots : Array[String],
-) -> (@core.IfaceSymTab, @core.IfaceSymTab, Int32) {
+) -> (@core.IfaceSymTab, @core.IfaceSymTab, Int32, Int32) {
   let tab = @core.IfaceSymTab::empty()
   // 0604. THE TARGET'S OWN INTERFACES, accumulated SEPARATELY and in the SAME
   // walk.
@@ -2364,16 +2364,40 @@ async fn collect_iface_symtabs(
   // target's own tree.
   let own = @core.IfaceSymTab::empty()
   let mut skipped_dot = 0
+  // 0670 -- THE ROOTS THAT WERE ACTUALLY READ.  The count the report prints
+  // as `(dirs=N)` used to be the LENGTH of the list of roots, and a root that
+  // cannot be found was counted anyway -- so a run that named a directory
+  // which does not exist reported one more interface tree than it indexed.
+  //
+  // The analyzer's own rule says what the right answer is, and it is written
+  // a few lines above the core directory: "The one thing it is allowed to be
+  // is INVISIBLE: when the directory cannot be found, nothing is indexed and
+  // nothing is said, because there is nothing to say."  The COUNT said
+  // something about a directory that was never found, so the count broke the
+  // rule the report is built on.
+  //
+  // MEASURED, the WorkBuddy corpus, 2026-12-10: a scan that passes
+  // `--extern-iface-dir <project>\.mooncakes` for every project -- the shape
+  // the documentation shows -- printed `(dirs=3)` for all 70, while only 4
+  // projects HAVE a `.mooncakes` and only those 4 were indexed.  The two
+  // numbers that the count is there to reconcile -- `types` and `values` --
+  // were IDENTICAL either way (ACG: 332 / 3277 both ways), which is the
+  // proof that the extra root contributed nothing at all.
+  let mut roots_read = 0
   for ri, root in roots {
     // the target is roots[0]; anything else was named by the user
     let user_named = ri > 0
     let stack : Array[String] = [root]
+    let mut root_read = false
     while stack.length() > 0 {
       let dir = match stack.pop() {
         Some(d) => d
         None => break
       }
       let entries = @fs.readdir(dir) catch { _ => continue }
+      if dir == root {
+        root_read = true
+      }
       for e in entries {
         if e == "_build" {
           continue
@@ -2402,8 +2426,11 @@ async fn collect_iface_symtabs(
         }
       }
     }
+    if root_read {
+      roots_read += 1
+    }
   }
-  (tab, own, skipped_dot)
+  (tab, own, skipped_dot, roots_read)
 }
 
 ///|

@@ -1489,7 +1489,10 @@ $NOTICE_SPLIT_AGGREGATED = '20105'
 # so the analyzer's own reading of itself did not move.
 # 0648. AND AGAIN: 284 -> 288. Four new files under src/ -- the type graph and
 # its test, the parser's test and the pipeline's test.
-$SELF_FILES = '295'
+# 0670. AND AGAIN: 295 -> 296. One new file under `src/`: the ten tests of
+# this increment's own guard, `src/lexer/lexer_0670_test.mbt`.
+# MEASURED with the gate's own command against the tree's own build.
+$SELF_FILES = '296'
 # 0648. AND THE TABLE GREW A KIND. The type lens's own notice is a scope limit
 # with its own wording, so it is counted under its own kind: `recursive type
 # declaration`, SIX of them -- the recursive types in this tree's own source
@@ -1497,12 +1500,27 @@ $SELF_FILES = '295'
 # src/types/types.mbt). The six scope-limit notices the type lens REPLACED are
 # gone from their old kinds, which is why `enum declaration` reads 33 and not
 # 35 and `struct declaration` reads 121 and not 121+2.
-$SELF_NOTICES = 'anonymous function literal=48|const declaration=7|enum declaration=33|if expression=102|recursive type declaration=6|short lambda=8|struct declaration=121|test declaration=1908|try expression=1|type declaration=7'
+# 0670. AND THE TABLE'S ONE MOVING ROW. `test declaration` 1908 -> 1918:
+# the TEN tests this increment added, each one a `test` declaration the
+# frontend reads and does not analyse -- so each one is a scope-limit
+# notice, and the notice table counts them by kind.
+# THE OTHER NINE ROWS ARE BYTE-IDENTICAL, and the kind SET did not change
+# either (`anonymous function literal` 48, `if expression` 102, `short
+# lambda` 8, `try expression` 1, `struct declaration` 121, `enum
+# declaration` 33, `type declaration` 7, `const declaration` 7,
+# `recursive type declaration` 6) -- so the fix changed no notice in this
+# tree but the one the new tests are.
+$SELF_NOTICES = 'anonymous function literal=48|const declaration=7|enum declaration=33|if expression=102|recursive type declaration=6|short lambda=8|struct declaration=121|test declaration=1918|try expression=1|type declaration=7'
 # 0648. AND AGAIN: 158 -> 159 printed, 1996 -> 2022 aggregated. The printed one
 # is the `if expression` in the new src/types/typegraph.mbt, which sits inside
 # a function's extent and can therefore hide a finding.
 $SELF_PRINTED = '159'
-$SELF_AGGREGATED = '2082'
+# 0670. AND WITH IT: 2082 -> 2092 aggregated. The ten `test declaration`
+# notices are aggregated ones -- a test body lies outside every function's
+# extent, so they hide nothing and are counted by shape rather than
+# printed. The PRINTED half did not move (159): a notice is printed only
+# when it sits inside a function's extent, and the ten new ones are not.
+$SELF_AGGREGATED = '2092'
 #   $SELF_SAMPLES  the embedded sample set the CLI demo runs over: the entries of
 #                  `src/samples/samples.mbt`'s `all()` array.
 #
@@ -1546,7 +1564,10 @@ $SELF_SAMPLES = '6'
 # 0648. AND AGAIN: sites 5625 -> 5677, checked 1122 -> 1131, not-verified
 # 4503 -> 4546. The new call sites are the type graph's own calls plus the
 # parser's new readers; the checked share is unchanged at 19.9%.
-$SELF_CALLS = 'sites=5797|checked=1245|not-verified=4552|checked-share=21.4%'
+# 0670. AND AGAIN: 5797 -> 5798 sites, 4552 -> 4553 not verified. ONE new
+# call site, in the new test file, and it is one the lens could not type.
+# The checked share did not move (21.4%), and the row still adds up.
+$SELF_CALLS = 'sites=5798|checked=1245|not-verified=4553|checked-share=21.4%'
 #   $SELF_UNCHECKED  the `unchecked=` on this tree's own SUMMARY: the number of call
 #                   VISITS the lens could not type, counted before de-duplication.
 #
@@ -1566,7 +1587,9 @@ $SELF_CALLS = 'sites=5797|checked=1245|not-verified=4552|checked-share=21.4%'
 # visited by the lens even though its body is outside the analyzed subset.
 # 0648. AND AGAIN: 4605 -> 4649. The visits the type lens could not type grew
 # with the four new files.
-$SELF_UNCHECKED = '4748'
+# 0670. AND AGAIN: 4748 -> 4749. One more VISIT the lens could not type --
+# the same one call site, counted in the other unit.
+$SELF_UNCHECKED = '4749'
 #   $SELF_SURFACE   the deck's p.57 question over this repository's own source:
 #                   the hand-modelled native surface measured against the
 #                   DECLARED one.
@@ -1949,7 +1972,15 @@ $SUPPOFF_PARAM = '1350'
 # 1186, versions 2808 -> 2825, phis 975 -> 976, copies 2408 -> 2410,
 # dead_blocks 470 -> 475, undef_uses 1295 -> 1313. undef_operands is unchanged
 # at 202, and converted is unchanged at 5.
-$SSA_COST = 'files=277|unreadable=0|functions=1478|converted=5|partial=1473|declined=6792|instructions=9569|variables=1204|versions=2879|phis=993|copies=2489|undef_operands=204|dead_blocks=486|undef_uses=1361'
+# 0670. AND THE SSA COST MOVED WITH THE FILE: 277 -> 278 files, 1478 ->
+# 1479 functions, 1473 -> 1474 partial, 6792 -> 6798 declined, 9569 ->
+# 9570 instructions, 1204 -> 1205 variables, 2879 -> 2880 versions.
+# MEASURED with the gate's own `--ssa-cost` walk over the tree's own build,
+# after this increment's guard file was added -- one new file and what it
+# carries. The row's units are the row's own; the rest of it did not move:
+# phis 993, copies 2489, undef_operands 204, dead_blocks 486,
+# undef_uses 1361.
+$SSA_COST = 'files=278|unreadable=0|functions=1479|converted=5|partial=1474|declined=6798|instructions=9570|variables=1205|versions=2880|phis=993|copies=2489|undef_operands=204|dead_blocks=486|undef_uses=1361'
 
 #   $NARRATIVE_CHAPTERS  the number of chapter headings in `_verify/NARRATIVE.md`,
 #                   counted by section 9 of `_verify/check_readme_links.ps1`. It is
@@ -2187,7 +2218,15 @@ $SSA_COST = 'files=277|unreadable=0|functions=1478|converted=5|partial=1473|decl
 # them said they were one, and the gate that now re-scans the pinned corpus and holds
 # every one of those lines to the scanner's own output. It moved no analyzer behaviour
 # and no public interface, and it moved no other pin.
-$NARRATIVE_CHAPTERS = '205'
+# 0670. AND AGAIN: 205 -> 206, with chapter 0670, which is the NARRATIVE's
+# account of THIS round: the lookahead that walked past the end of the
+# interpolation and lost a READ, the count that counted a directory that
+# was not there, the compiler as the oracle for both, the blast radius
+# measured by a rule written down, and the increment number itself --
+# 0664-0669 were ALREADY USED by 0.7.0, so this round is 0670 and not
+# 0664. It moved no analyzer behaviour and no public interface, and it
+# moved no other pin.
+$NARRATIVE_CHAPTERS = '206'
 
 # 0628. THE PIN THAT HOLDS THE LOOP'S OWN RULE LIST. The goal this repository
 # is written against is "compile the LOOP, and complete every task in
@@ -2330,7 +2369,19 @@ $NARRATIVE_CHAPTERS = '205'
 # sits AFTER them -- so the stale census pin was never looked at, and it stayed
 # stale through the release that moved the module view's own pin (30 -> 22)
 # without moving this one.
-$LOOP_RULES = '71'
+# 0670. AND AGAIN: 71 -> 72, with the rule this increment adds: a criterion's
+# INPUT must sit in the same construct as the thing it serves -- a lookahead
+# that reads past the end of an interpolation reads another piece of code, and
+# a count of the NAMED interface roots is not a count of the roots that were
+# read -- and "was the boundary crossed or not" is adjudicated by the OTHER
+# grammar at that boundary, never by the analyzer's own intuition.
+# MEASURED: the lookahead dropped a READ, so a used local was reported as
+# unused -- the compiler takes that file with exit 0 and zero warnings, beside
+# a positive control where a genuinely unused local IS warned about; and the
+# IFACE line counted a root that was never found, which the analyzer's own
+# rule forbids -- after the fix 66 projects print (dirs=2) and the 4 with a
+# real .mooncakes print (dirs=3), with types and values unchanged.
+$LOOP_RULES = '72'
 
 # 0631. THE PIN THAT SAYS WHICH CORE THIS TREE WAS RE-GATED AGAINST. The CI
 # workflows install the toolchain with NO version, so the runner gets the
@@ -2535,7 +2586,20 @@ $CORE_REGATED = '1.0.0-rc2+ca74ebe6d'
 # SKIPPED rather than green; the remedy the header names (`-SkipMutations`) then ran the corpus
 # comparison that the abort had left UNMEASURED, and it agreed with the pins.
 
-$LUNAFLOW_SCAN = 'analyzer=0.7.0|corpus=0.1.40|files=78|parsed=75|pct=96.1|actionable=3|notices=689|unreliable=39|withheld=0|unchecked=3023|total=731|notparse=3|src_actionable=0|defects_in=fixtures/eva_demo/lib.mbt|top_file=src/app/model.mbt|top_findings=47'
+# 0670. AND THE PIN MOVED THE ANALYZER'S VERSION, AND NOT ONE NUMBER ELSE. The
+# capture was re-taken with THIS TREE'S OWN BUILD over the pinned corpus, at the
+# BYTE LEVEL, and it was CALIBRATED against the PUBLISHED 0.7.0 artifact -- which
+# exists now, so it did not exist last time. MEASURED: the report body of three
+# runs -- this tree's own build, the published 0.7.0 artifact, and the committed
+# 0.7.0 capture -- is BYTE-IDENTICAL (0 differing lines), the capture's own
+# invariants hold, and the two builds of this tree (release and debug) give the
+# same body too. So NEITHER of the two shapes this increment fixed is in this
+# corpus, and the `(dirs=2)` it prints is the same number -- which is what the
+# fix predicts when every root it names is really there. The capture is
+# `_verify/fixtures/lunaflow_scan_0.7.1_0.1.40.out` (32,796 bytes, 430 lines, LF,
+# no BOM) and the old one was RENAMED, not kept beside it: the file name carries
+# both versions, and two captures are two records for one pin.
+$LUNAFLOW_SCAN = 'analyzer=0.7.1|corpus=0.1.40|files=78|parsed=75|pct=96.1|actionable=3|notices=689|unreliable=39|withheld=0|unchecked=3023|total=731|notparse=3|src_actionable=0|defects_in=fixtures/eva_demo/lib.mbt|top_file=src/app/model.mbt|top_findings=47'
 
 # 0650. AND THE COMPILER'S ROW, which is a DIFFERENT tool's measurement and is
 # pinned separately so that the two are never confused for each other: `moon
@@ -6385,6 +6449,58 @@ if (-not (Test-Path -LiteralPath $S0642 -PathType Leaf)) {
     Write-Output ''
     Write-Output ('MISSING STAGE: "' + $stageName + '" ran ' + $seen + ' time(s); it must run once.')
     $failed += 'exit-code-aggregation'
+  }
+}
+
+# --- the 0670 stage ------------------------------------------------------------
+# 0670. THE LOOKAHEAD MUST NOT LEAVE THE INTERPOLATION, AND THE DIRECTORY COUNT
+# MUST NOT COUNT A DIRECTORY THAT IS NOT THERE.
+#
+# The 2026-12-10 WorkBuddy round found a false positive that only a NEW corpus
+# project could expose: moonbit_BurpSuiteProfessional `message/url.mbt:128,175`
+# binds `encoded_key` and reads it INSIDE a string interpolation, and the
+# analyzer reported it as an unused local -- twice, in one file.
+#
+# The root cause is in the lexer.  The two lookaheads -- "is this a lambda
+# head?" and "is this an argument label?" -- ask their questions of the RAW
+# CHARACTERS after the name, and at three places the cursor had already left
+# the interpolation, so a `=` in string content was read as an argument label
+# and the name was dropped.  A name that is really a READ looked unread.
+#
+# The settle asks the TOOLCHAIN about every shape -- it is the oracle -- and
+# then asks the ANALYZER about the same shapes, because "the compiler accepts
+# it" and "the analyzer agrees" are different claims.  Every row has a control
+# beside it, and the controls are the rows that carry the weight.
+#
+# The stage carries the same guard the 0505 / 0506 / 0642 stages carry, for the
+# same reason: the stage must APPEAR in the summary, and both READMEs must
+# name it -- a stage that runs and is not named is a stage a reader cannot
+# find.
+$S0670 = Join-Path $root '_verify\settle_0670_interp_label_lookahead.ps1'
+if (-not (Test-Path -LiteralPath $S0670 -PathType Leaf)) {
+  Write-Output ''
+  Write-Output 'MISSING: _verify\settle_0670_interp_label_lookahead.ps1'
+  $failed += 'interp-lookahead'
+} else {
+  Stage 'the interpolation lookahead and the directory count, measured against the toolchain' {
+    $prev = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+    $o = & powershell -NoProfile -ExecutionPolicy Bypass -File $S0670 2>&1 | Out-String
+    $code = $LASTEXITCODE
+    $ErrorActionPreference = $prev
+    foreach ($ln in ($o -split "`r?`n")) {
+      if ($ln -match '(MISMATCH|MISSING|GATE OK|ABORT)' -or $ln -match '^\s+[AB]\d+\s') {
+        Write-Output ('  ' + $ln.Trim())
+      }
+    }
+    if ($code -ne 0) { $script:stageOk = $false }
+  }
+  if (-not $script:lastOk) { $failed += 'interp-lookahead' }
+  $stageName = 'the interpolation lookahead and the directory count, measured against the toolchain'
+  $seen = @($script:results | Where-Object { $_.Stage -eq $stageName }).Count
+  if ($seen -ne 1) {
+    Write-Output ''
+    Write-Output ('MISSING STAGE: "' + $stageName + '" ran ' + $seen + ' time(s); it must run once.')
+    $failed += 'interp-lookahead'
   }
 }
 
