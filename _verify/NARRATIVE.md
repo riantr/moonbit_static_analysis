@@ -29357,3 +29357,32 @@ the package exactly as the two READMEs do.
 ⇒ ⇒ **会坑掉用户**的那几个。
 ⇒ ⇒ 「这一轮没改代码」**不是**「这一轮没有账要补」的理由：账会自己变旧，
 ⇒ ⇒ 而旧的那一份**不会自己响**。
+
+### 9. THE FULL GATE, RUN AFTER THE PUBLISH: ONE RED, AND IT IS SOMEBODY ELSE'S PACKAGE
+
+⇒ ⇒ 完整门禁（含 **89** 道变异门禁）在发布之后跑了一遍，**154** 段里只有 **1** 段失败：
+
+    stage                          result
+    the published scan record, re-measured against the registry    FAILED (34s)
+    everything else                                                ok
+
+⇒ ⇒ 而它自己的话是：
+
+    the latest of riantr/LunaFlow     0.1.40  FAIL (the registry now serves 0.1.44)
+                                      -- the record is stale and must be re-measured
+
+  ⇒ ⇒ ⇒ ⇒ 记录里那一行钉的是 `corpus=0.1.40`（**78** 个文件），注册表现在服务 **0.1.44**（**88** 个文件）
+  ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ 这不是这一轮引入的，也不是这个仓库拦得住的：**那是别人的包往前走了**
+       ⇒ ⇒ 而门禁**没有**放松判据 —— 它把**候选行**打了出来，`analyzer=0.7.1`、`corpus=0.1.44`、
+       ⇒ ⇒ `files=88`、`parsed=85`、`pct=96.5`、`notices=777`
+
+⇒ ⇒ 注意候选行里的 `analyzer=0.7.1`：这一行要用**刚发布的那一版**去量 ⇒ ⇒ 所以修法是
+⇒ ⇒ **按 0.7.1 + 0.1.44 重扫、重捕获、重钉、两份 README 跟上** —— 那是**一整个增量**
+⇒ ⇒ （0650 / 0653 各做过一次同一件事），不是一个版本号 ⇒ ⇒ ⇒ ⇒ 所以这一轮**如实留红**，
+⇒ ⇒ 并把它写成下一轮的第一件事。
+
+⇒ ⇒ **而 89 道变异门禁这一次全跑了，且全绿**：**477** 个变异被杀、**41** 个存活，
+⇒ ⇒ 其中 **40** 个声明为等价变异（`[expected survivor]`）、**意外存活 0**
+  ⇒ ⇒ ⇒ ⇒ 这一条值得写下来：这一轮改的是**账**，而 89 道变异量的是**分析器行为**
+       ⇒ ⇒ 两者都绿，才说明「只动了账」这句话**是真的**，而不只是一句自我描述。
+

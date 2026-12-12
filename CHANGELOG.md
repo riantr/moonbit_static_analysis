@@ -6495,6 +6495,25 @@ would have called the contract contradictory. It was measured before it ran (pin
 The stage is registered in `_verify/release.ps1`, its name appears in both
 READMEs, and no mutation gate was added: the roster stays at 89.
 
+### THE FULL GATE, RUN AFTER THE PUBLISH
+
+The complete gate -- mutation gates included -- was run after the publish. It
+listed 154 stages and exactly 1 failed: the published scan record, because the
+registry's `riantr/LunaFlow` moved from 0.1.40 (78 files) to 0.1.44 (88 files)
+under it.
+
+That is upstream drift, not a defect this release introduced, and the gate did
+not loosen anything to make it go away: it printed the candidate row, with
+`analyzer=0.7.1` and `corpus=0.1.44` in it. Because that row has to be measured
+with the version that was just published, the fix is a whole increment --
+re-scan, re-capture, re-pin, and both READMEs -- not a version number.
+
+And the 89 mutation gates DID run this time, and they are green: 477 mutations
+killed, 41 survived with 40 declared equivalent and 0 unexpected. That matters
+for one reason: this increment changed the BOOKS, and the mutation gates measure
+the ANALYZER. Both green is what makes "only the books moved" a measurement
+rather than a claim.
+
 ### THE VERSION NUMBER
 
 0.7.0 -> 0.7.1 stays a PATCH: no `src/` line changed for this increment, the
