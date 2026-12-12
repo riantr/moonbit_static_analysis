@@ -1,0 +1,447 @@
+Registry index updated successfully
+Fetching riantr/LunaFlow@0.1.44 to C:\Users\31379\AppData\Local\Temp\lunaflow_rescan_0672\.repos\riantr\LunaFlow\0.1.44
+Using cached riantr/LunaFlow@0.1.44
+Success: Successfully fetched riantr/LunaFlow@0.1.44 to C:\Users\31379\AppData\Local\Temp\lunaflow_rescan_0672\.repos\riantr\LunaFlow\0.1.44
+TARGET	riantr/LunaFlow@0.1.44	.repos/riantr/LunaFlow/0.1.44
+SCANNED	88 files under .repos/riantr/LunaFlow/0.1.44
+IFACE	indexed the toolchain's own core interfaces: C:\Users\31379/.moon/lib/core
+IFACE	types=414	values=3662	(dirs=2)
+PRIVTAB	packages=10	names=1359	(package-private top-level names, sibling files only)
+CLEAN	.mbt	unchecked=4	.repos/riantr/LunaFlow/0.1.44/main.mbt
+CLEAN	.mbti	unchecked=0	.repos/riantr/LunaFlow/0.1.44/pkg.generated.mbti
+PARTIAL	.mbt	defects=0	notices=1	unchecked=358	read up to line 169, 19 after it not shown	.repos/riantr/LunaFlow/0.1.44/src/command/command.mbt
+CLEAN	.mbti	unchecked=0	.repos/riantr/LunaFlow/0.1.44/src/command/pkg.generated.mbti
+CLEAN	.mbt	unchecked=4	.repos/riantr/LunaFlow/0.1.44/src/cli/main.mbt
+CLEAN	.mbti	unchecked=0	.repos/riantr/LunaFlow/0.1.44/src/cli/pkg.generated.mbti
+FOUND	.mbt	defects=0	notices=27	unchecked=51	.repos/riantr/LunaFlow/0.1.44/src/app/abs.mbt
+107:20 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+147:12 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+149:15 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+169:9 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+174:9 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+263:24 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+264:24 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+549:28 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+713:11 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+714:11 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+743:17 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+1294:32 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+1333:19 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+1338:19 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+1670:16 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+1691:16 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+1786:23 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+1848:23 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+1889:26 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+1948:27 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+1977:27 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+FOUND	.mbt	defects=0	notices=8	unchecked=6	.repos/riantr/LunaFlow/0.1.44/src/app/alloc_rules_wbtest.mbt
+FOUND	.mbt	defects=0	notices=9	unchecked=35	.repos/riantr/LunaFlow/0.1.44/src/app/analyze.mbt
+155:21 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+224:10 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+287:13 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+421:18 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+436:21 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+441:19 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+FOUND	.mbt	defects=0	notices=7	unchecked=2	.repos/riantr/LunaFlow/0.1.44/src/app/block_string_test.mbt
+FOUND	.mbt	defects=0	notices=6	unchecked=4	.repos/riantr/LunaFlow/0.1.44/src/app/bool_literal_wbtest.mbt
+FOUND	.mbt	defects=0	notices=22	unchecked=5	.repos/riantr/LunaFlow/0.1.44/src/app/boundary_test.mbt
+FOUND	.mbt	defects=0	notices=5	unchecked=25	.repos/riantr/LunaFlow/0.1.44/src/app/cfg.mbt
+143:24 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+145:22 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+150:24 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+158:23 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+FOUND	.mbt	defects=0	notices=7	unchecked=3	.repos/riantr/LunaFlow/0.1.44/src/app/cfg_test.mbt
+FOUND	.mbt	defects=0	notices=18	unchecked=93	.repos/riantr/LunaFlow/0.1.44/src/app/conc.mbt
+462:28 - notice: anonymous function literal is outside the analyzed subset; its parameters were read but the body was not analysed (ParseError) [structural, MSA-001, undecided]
+
+463:26 - notice: anonymous function literal is outside the analyzed subset; its parameters were read but the body was not analysed (ParseError) [structural, MSA-001, undecided]
+
+544:32 - notice: anonymous function literal is outside the analyzed subset; its parameters were read but the body was not analysed (ParseError) [structural, MSA-001, undecided]
+
+728:37 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+1032:18 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+1473:19 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+1546:17 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+1828:16 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+FOUND	.mbt	defects=0	notices=19	unchecked=7	.repos/riantr/LunaFlow/0.1.44/src/app/conc_test.mbt
+FOUND	.mbt	defects=0	notices=11	unchecked=90	.repos/riantr/LunaFlow/0.1.44/src/app/contract.mbt
+435:19 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+457:12 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+458:12 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+468:12 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+469:12 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+FOUND	.mbt	defects=0	notices=6	unchecked=2	.repos/riantr/LunaFlow/0.1.44/src/app/contract_edges_test.mbt
+CLEAN	.mbt	unchecked=7	.repos/riantr/LunaFlow/0.1.44/src/app/coverage.mbt
+FOUND	.mbt	defects=0	notices=9	unchecked=0	.repos/riantr/LunaFlow/0.1.44/src/app/crosscheck_test.mbt
+FOUND	.mbt	defects=0	notices=17	unchecked=74	.repos/riantr/LunaFlow/0.1.44/src/app/eva.mbt
+180:20 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+641:11 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+680:5 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+685:5 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+712:11 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+719:11 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+732:11 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+733:11 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+744:11 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+745:11 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+775:5 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+780:5 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+858:23 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+929:5 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+934:5 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+966:22 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+FOUND	.mbt	defects=0	notices=27	unchecked=4	.repos/riantr/LunaFlow/0.1.44/src/app/eva_test.mbt
+CLEAN	.mbt	unchecked=29	.repos/riantr/LunaFlow/0.1.44/src/app/family.mbt
+PARTIAL	.mbt	defects=0	notices=17	unchecked=152	read up to line 1210, 18 after it not shown	.repos/riantr/LunaFlow/0.1.44/src/app/ffi.mbt
+372:14 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+422:24 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+462:15 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+FOUND	.mbt	defects=0	notices=24	unchecked=4	.repos/riantr/LunaFlow/0.1.44/src/app/ffi_test.mbt
+FOUND	.mbt	defects=0	notices=1	unchecked=16	.repos/riantr/LunaFlow/0.1.44/src/app/funnel.mbt
+FOUND	.mbt	defects=0	notices=3	unchecked=14	.repos/riantr/LunaFlow/0.1.44/src/app/hardening_test.mbt
+FOUND	.mbt	defects=0	notices=17	unchecked=120	.repos/riantr/LunaFlow/0.1.44/src/app/ifds_spike_wbtest.mbt
+418:14 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+CLEAN	.mbt	unchecked=17	.repos/riantr/LunaFlow/0.1.44/src/app/ignore.mbt
+FOUND	.mbt	defects=0	notices=24	unchecked=101	.repos/riantr/LunaFlow/0.1.44/src/app/interp.mbt
+154:17 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+270:13 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+610:20 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+611:20 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+625:20 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+771:15 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+782:15 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+863:16 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+868:16 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+938:13 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+965:13 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+975:13 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+1452:18 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+1600:16 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+1611:13 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+1672:20 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+1844:31 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+1849:43 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+1956:24 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+PARTIAL	.mbt	defects=0	notices=9	unchecked=38	read up to line 1121, 2 after it not shown	.repos/riantr/LunaFlow/0.1.44/src/app/ipc.mbt
+694:33 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+FOUND	.mbt	defects=0	notices=43	unchecked=7	.repos/riantr/LunaFlow/0.1.44/src/app/ipc_test.mbt
+FOUND	.mbt	defects=0	notices=6	unchecked=0	.repos/riantr/LunaFlow/0.1.44/src/app/levels_test.mbt
+FOUND	.mbt	defects=0	notices=8	unchecked=111	.repos/riantr/LunaFlow/0.1.44/src/app/lexer.mbt
+254:26 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+263:17 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+332:17 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+333:16 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+346:15 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+FOUND	.mbt	defects=0	notices=16	unchecked=10	.repos/riantr/LunaFlow/0.1.44/src/app/lexer_test.mbt
+FOUND	.mbt	defects=0	notices=1	unchecked=7	.repos/riantr/LunaFlow/0.1.44/src/app/lockstep.mbt
+FOUND	.mbt	defects=0	notices=5	unchecked=4	.repos/riantr/LunaFlow/0.1.44/src/app/lockstep_wbtest.mbt
+FOUND	.mbt	defects=0	notices=3	unchecked=3	.repos/riantr/LunaFlow/0.1.44/src/app/loop_gap_test.mbt
+FOUND	.mbt	defects=0	notices=5	unchecked=9	.repos/riantr/LunaFlow/0.1.44/src/app/loop_taint_wbtest.mbt
+FOUND	.mbt	defects=0	notices=10	unchecked=73	.repos/riantr/LunaFlow/0.1.44/src/app/memory.mbt
+288:20 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+866:18 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+FOUND	.mbt	defects=0	notices=14	unchecked=8	.repos/riantr/LunaFlow/0.1.44/src/app/memory_test.mbt
+FOUND	.mbt	defects=0	notices=6	unchecked=41	.repos/riantr/LunaFlow/0.1.44/src/app/minimize.mbt
+288:19 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+293:22 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+374:18 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+FOUND	.mbt	defects=0	notices=12	unchecked=14	.repos/riantr/LunaFlow/0.1.44/src/app/minimize_wbtest.mbt
+FOUND	.mbt	defects=0	notices=47	unchecked=26	.repos/riantr/LunaFlow/0.1.44/src/app/model.mbt
+37:18 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+42:17 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+211:21 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+FOUND	.mbt	defects=0	notices=1	unchecked=3	.repos/riantr/LunaFlow/0.1.44/src/app/package.mbt
+FOUND	.mbt	defects=0	notices=7	unchecked=2	.repos/riantr/LunaFlow/0.1.44/src/app/package_wbtest.mbt
+FOUND	.mbt	defects=0	notices=17	unchecked=503	.repos/riantr/LunaFlow/0.1.44/src/app/parser.mbt
+193:11 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+222:15 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+227:18 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+315:15 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+463:14 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+512:13 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+638:21 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+1353:25 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+1366:13 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+1433:16 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+1771:16 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+1893:18 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+2211:14 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+2268:17 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+2455:19 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+FOUND	.mbt	defects=0	notices=8	unchecked=0	.repos/riantr/LunaFlow/0.1.44/src/app/parser_test.mbt
+FOUND	.mbt	defects=0	notices=7	unchecked=6	.repos/riantr/LunaFlow/0.1.44/src/app/peer_findings_test.mbt
+FOUND	.mbt	defects=0	notices=8	unchecked=6	.repos/riantr/LunaFlow/0.1.44/src/app/pipeline_test.mbt
+CLEAN	.mbti	unchecked=0	.repos/riantr/LunaFlow/0.1.44/src/app/pkg.generated.mbti
+FOUND	.mbt	defects=0	notices=1	unchecked=18	.repos/riantr/LunaFlow/0.1.44/src/app/pkgscope.mbt
+157:9 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+FOUND	.mbt	defects=0	notices=18	unchecked=4	.repos/riantr/LunaFlow/0.1.44/src/app/pkgscope_test.mbt
+FOUND	.mbt	defects=0	notices=13	unchecked=18	.repos/riantr/LunaFlow/0.1.44/src/app/plus_size_wbtest.mbt
+CLEAN	.mbt	unchecked=4	.repos/riantr/LunaFlow/0.1.44/src/app/policy.mbt
+FOUND	.mbt	defects=0	notices=3	unchecked=11	.repos/riantr/LunaFlow/0.1.44/src/app/property_test.mbt
+FOUND	.mbt	defects=0	notices=19	unchecked=13	.repos/riantr/LunaFlow/0.1.44/src/app/qoder_round_wbtest.mbt
+FOUND	.mbt	defects=0	notices=12	unchecked=5	.repos/riantr/LunaFlow/0.1.44/src/app/range_test.mbt
+FOUND	.mbt	defects=0	notices=6	unchecked=4	.repos/riantr/LunaFlow/0.1.44/src/app/recursion_test.mbt
+FOUND	.mbt	defects=0	notices=6	unchecked=2	.repos/riantr/LunaFlow/0.1.44/src/app/recursion_wbtest.mbt
+FOUND	.mbt	defects=0	notices=2	unchecked=44	.repos/riantr/LunaFlow/0.1.44/src/app/relation.mbt
+FOUND	.mbt	defects=0	notices=16	unchecked=3	.repos/riantr/LunaFlow/0.1.44/src/app/relation_test.mbt
+FOUND	.mbt	defects=0	notices=16	unchecked=11	.repos/riantr/LunaFlow/0.1.44/src/app/repair_test.mbt
+FOUND	.mbt	defects=0	notices=25	unchecked=690	.repos/riantr/LunaFlow/0.1.44/src/app/report.mbt
+112:17 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+194:18 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+781:15 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+1067:8 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+1133:20 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+1140:20 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+1222:8 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+1224:8 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+1226:8 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+1329:8 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+1333:8 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+1387:8 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+1428:8 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+1608:31 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+1874:7 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+1941:6 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+2021:10 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+2030:21 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+2070:8 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+2248:10 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+2353:12 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+2363:10 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+2366:12 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+FOUND	.mbt	defects=0	notices=14	unchecked=7	.repos/riantr/LunaFlow/0.1.44/src/app/report_wbtest.mbt
+FOUND	.mbt	defects=0	notices=17	unchecked=75	.repos/riantr/LunaFlow/0.1.44/src/app/scan.mbt
+98:11 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+126:11 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+129:13 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+130:13 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+245:17 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+283:21 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+287:14 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+289:14 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+392:14 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+419:22 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+451:20 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+528:18 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+FOUND	.mbt	defects=0	notices=7	unchecked=0	.repos/riantr/LunaFlow/0.1.44/src/app/scan_test.mbt
+CLEAN	.mbt	unchecked=6	.repos/riantr/LunaFlow/0.1.44/src/app/scope.mbt
+FOUND	.mbt	defects=0	notices=5	unchecked=0	.repos/riantr/LunaFlow/0.1.44/src/app/scope_test.mbt
+FOUND	.mbt	defects=0	notices=18	unchecked=0	.repos/riantr/LunaFlow/0.1.44/src/app/selfscan_guards_wbtest.mbt
+FOUND	.mbt	defects=0	notices=10	unchecked=5	.repos/riantr/LunaFlow/0.1.44/src/app/size_taint_wbtest.mbt
+FOUND	.mbt	defects=0	notices=10	unchecked=4	.repos/riantr/LunaFlow/0.1.44/src/app/taint_labels_wbtest.mbt
+FOUND	.mbt	defects=0	notices=1	unchecked=121	.repos/riantr/LunaFlow/0.1.44/src/app/util.mbt
+19:17 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+FOUND	.mbt	defects=0	notices=8	unchecked=31	.repos/riantr/LunaFlow/0.1.44/src/app/value.mbt
+51:22 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+141:15 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+150:12 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+151:12 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+201:18 - notice: if expression is outside the analyzed subset; it was read but not analysed (ParseError) [structural, MSA-001, undecided]
+
+FOUND	.mbt	defects=0	notices=9	unchecked=3	.repos/riantr/LunaFlow/0.1.44/src/app/verdict_wbtest.mbt
+FOUND	.mbt	defects=0	notices=11	unchecked=4	.repos/riantr/LunaFlow/0.1.44/src/app/workbuddy_round_wbtest.mbt
+CLEAN	.mbt	unchecked=1	.repos/riantr/LunaFlow/0.1.44/fixtures/vuln_demo/lib.mbt
+CLEAN	.mbti	unchecked=0	.repos/riantr/LunaFlow/0.1.44/fixtures/vuln_demo/pkg.generated.mbti
+FOUND	.mbt	defects=0	notices=1	unchecked=12	.repos/riantr/LunaFlow/0.1.44/fixtures/memory_demo/lib.mbt
+CLEAN	.mbti	unchecked=0	.repos/riantr/LunaFlow/0.1.44/fixtures/memory_demo/pkg.generated.mbti
+FOUND	.mbt	defects=0	notices=4	unchecked=25	.repos/riantr/LunaFlow/0.1.44/fixtures/ipc_demo/lib.mbt
+180:14 - notice: anonymous function literal is outside the analyzed subset; its parameters were read but the body was not analysed (ParseError) [structural, MSA-001, undecided]
+
+193:14 - notice: anonymous function literal is outside the analyzed subset; its parameters were read but the body was not analysed (ParseError) [structural, MSA-001, undecided]
+
+CLEAN	.mbti	unchecked=0	.repos/riantr/LunaFlow/0.1.44/fixtures/ipc_demo/pkg.generated.mbti
+FOUND	.mbt	defects=0	notices=1	unchecked=2	.repos/riantr/LunaFlow/0.1.44/fixtures/ffi_demo/lib.mbt
+CLEAN	.mbti	unchecked=0	.repos/riantr/LunaFlow/0.1.44/fixtures/ffi_demo/pkg.generated.mbti
+FOUND	.mbt	defects=3	notices=0	unchecked=13	.repos/riantr/LunaFlow/0.1.44/fixtures/eva_demo/lib.mbt
+44:9 - error: the divisor is definitely zero: this division fails at run time (DivisionByZero) [structural, MSA-016, high]
+
+65:5 - error: the index is definitely negative: this subscript is out of bounds at run time (NegativeIndex) [structural, MSA-017, high]
+
+138:3 - warning: the value bound to 'x' is read on no path before the name is written again (DeadStore) [structural, MSA-015, high]
+
+CLEAN	.mbti	unchecked=0	.repos/riantr/LunaFlow/0.1.44/fixtures/eva_demo/pkg.generated.mbti
+FOUND	.mbt	defects=0	notices=6	unchecked=23	.repos/riantr/LunaFlow/0.1.44/fixtures/conc_demo/lib.mbt
+31:16 - notice: anonymous function literal is outside the analyzed subset; its parameters were read but the body was not analysed (ParseError) [structural, MSA-001, undecided]
+
+49:16 - notice: anonymous function literal is outside the analyzed subset; its parameters were read but the body was not analysed (ParseError) [structural, MSA-001, undecided]
+
+74:14 - notice: anonymous function literal is outside the analyzed subset; its parameters were read but the body was not analysed (ParseError) [structural, MSA-001, undecided]
+
+81:14 - notice: anonymous function literal is outside the analyzed subset; its parameters were read but the body was not analysed (ParseError) [structural, MSA-001, undecided]
+
+97:14 - notice: anonymous function literal is outside the analyzed subset; its parameters were read but the body was not analysed (ParseError) [structural, MSA-001, undecided]
+
+110:14 - notice: anonymous function literal is outside the analyzed subset; its parameters were read but the body was not analysed (ParseError) [structural, MSA-001, undecided]
+
+CLEAN	.mbti	unchecked=0	.repos/riantr/LunaFlow/0.1.44/fixtures/conc_demo/pkg.generated.mbti
+NOTICES	TOTAL	notices=777	printed=162	aggregated=615	162 of them are printed per line: the ones that can hide a finding, and the low-confidence ones, which name a place. The other 615 are counted by shape below
+NOTICES	count=438	test declaration is outside the analyzed subset; its body was not analyzed
+NOTICES	count=95	struct declaration is outside the analyzed subset; its body was not analyzed
+NOTICES	count=42	const declaration is outside the analyzed subset
+NOTICES	count=17	enum declaration is outside the analyzed subset; its body was not analyzed
+NOTICES	count=15	extend declaration is outside the analyzed subset; its body was not analyzed
+NOTICES	count=6	recursive type declaration is outside the analyzed subset; its body was not analyzed and the type lens does not model recursive types
+NOTICES	count=2	type declaration is outside the analyzed subset
+PARSED	85/88 files understood (96.5%); 3 more read only up to their first parse error
+BYKIND	.mbt	files=78	parsed=75	defects=3	notices=777
+BYKIND	.mbti	files=10	parsed=10	defects=0	notices=0
+NOTPARSE	3 files, 0 finding(s) withheld — they measure what this analyzer does not understand, not what your code does
+  1x  expected ')'
+      e.g. .repos/riantr/LunaFlow/0.1.44/src/command/command.mbt
+  1x  unexpected token `,`
+      e.g. .repos/riantr/LunaFlow/0.1.44/src/app/ffi.mbt
+  1x  expected loop variable
+      e.g. .repos/riantr/LunaFlow/0.1.44/src/app/ipc.mbt
+SUMMARY	files=88	parsed=85	actionable=3	notices=777	unreliable=39	withheld=0	unchecked=3257	total=819	(actionable+notices+unreliable = total; withheld ⊆ unreliable; unchecked calls are not findings)
+OUT	_build/qa/riantr-LunaFlow_0.1.44_0.1.20261207_20261212T095921Z.md

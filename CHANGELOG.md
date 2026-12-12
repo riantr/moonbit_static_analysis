@@ -6523,3 +6523,32 @@ measurement rather than a claim.
 public surface added 0 and removed 0, and the analyzer behaves exactly as it did
 before. This increment corrected the books, not the artifact -- and that is what
 the books are for.
+
+### THE RECORD WENT STALE ON SOMEBODY ELSE'S PACKAGE, AND IT HELD TWO MEASUREMENTS
+
+The red this record left standing is discharged here: the registry now serves
+`riantr/LunaFlow@0.1.44` where the record named `0.1.40`. The analyzer did not
+move -- it is still the published `0.7.1` -- so the record was re-taken with the
+published artifact over the new corpus, in a scratch directory outside the tree.
+
+TWO ROWS MOVED, AND NOT FOR THE SAME REASON:
+
+    the analyzer's row   78 files / 75 parsed / 689 notices   ->   88 / 85 / 777
+    the compiler's row   93 warnings / 0 errors               ->   100 / 0
+
+The compiler's row moved under the SAME moonc (`1.0.0-rc2+ca74ebe6d`), so what
+moved it was the tree, not the compiler -- and re-pinning the scan row alone would
+have left the live stage red on the second row. What did NOT move is named too, so
+the growth is not read as a regression: 3 actionable findings, still all of them in
+`fixtures/eva_demo/lib.mbt`, still `src/app/model.mbt` at 47 raw findings, still 0
+in `src/`, and the unreliable count held at 39.
+
+The percentage cannot be derived, only read: 85 of 88 is 96.5909 per cent, which
+rounds to 96.6 and truncates to 96.5, and the analyzer prints 96.5.
+
+AND THE NOTE WAS STALE IN A WAY NO GATE COULD SEE. The provenance paragraph carried
+a sha256 for a capture that had been re-taken since -- same size (32,796 bytes),
+same line count (430), different bytes. No gate reads that sentence, so no gate
+went red. The new capture's hash (34,162 bytes, 447 lines) is therefore written
+beside the pin and re-hashed by `settle_0672_lunaflow_remeasured.ps1`, whose 12 rows
+re-derive every field of the pin from the bytes and carry 3 controls.

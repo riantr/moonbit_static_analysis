@@ -16,16 +16,16 @@ It reads every MoonBit toolchain file kind — `.mbt` / `.mbtx` / `.mbti` / `.mb
 this module nor is touched by it.
 
 Measured on the **published** `riantr/moonbit_static_analysis@0.7.1` over the published
-`riantr/LunaFlow@0.1.40` (78 files): **75 parsed (96.1%), 3 actionable** — and all three are in
+`riantr/LunaFlow@0.1.44` (88 files): **85 parsed (96.5%), 3 actionable** — and all three are in
 the package's own `fixtures/eva_demo/lib.mbt`, a demo file whose comments announce the first two
 (`DIVISION BY ZERO, definite`, `OUT OF BOUNDS, negative`); the third is a dead store, the initial
 `None` of a mutable Option that both branches overwrite before anything reads it. On the product
 source (`src/`) there is **no** actionable finding, and the three files the frontend could not
 finish are reported `PARTIAL` with **0** findings withheld from them. `moon check --target all` on
-that same tree reports **93 warnings and no error**: the compiler does not diagnose the two
+that same tree reports **100 warnings and no error**: the compiler does not diagnose the two
 runtime-fatal shapes above (measured with a positive control beside it — it does diagnose a type
 mismatch in the same probe). Reproduce it with
-`moonx riantr/moonbit_static_analysis@0.7.1 riantr/LunaFlow@0.1.40`.
+`moonx riantr/moonbit_static_analysis@0.7.1 riantr/LunaFlow@0.1.44`.
 
 ## Contents
 
@@ -767,9 +767,9 @@ itself; both figures above are pinned by the release gate.
 ### What this tool does not compete with
 
 On `.mbt`, this tool does **not** compete with the toolchain's compiler: `moon check` has a
-real parser and reads the **whole** language. On `riantr/LunaFlow` it reports **93 warnings and
+real parser and reads the **whole** language. On `riantr/LunaFlow` it reports **100 warnings and
 no error**; this tool's `.mbt` frontend reads a **subset**
-and parses **75 of 78** files (96.1%); `.mbti` and `.mbt.md` are 100%.
+and parses **85 of 88** files (96.5%); `.mbti` and `.mbt.md` are 100%.
 
 What this tool can do that the compiler cannot: the three file kinds the compiler does not
 audit at all — `.mbti`, `.mbt.md`, `.mbtp` — plus cross-package semantics.
@@ -2342,6 +2342,7 @@ and is not named here is a stage a reader cannot find:
     the exit code of a chained check: every stage, not the last one, measured
     the interpolation lookahead and the directory count, measured against the toolchain
     the host contract, the symbols the artifact asks for, and a floor that did not move
+    the published scan record, and the pin that has to re-derive from its own bytes
 
 The list is DERIVED from `_verify/release.ps1` and checked by
 `_verify/check_readme_links.ps1`, so a stage added to the gate and not named here makes

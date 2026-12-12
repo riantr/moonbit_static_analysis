@@ -2245,7 +2245,7 @@ $SSA_COST = 'files=278|unreadable=0|functions=1479|converted=5|partial=1474|decl
 # history), the tagged 0.7.0 release that had no published-bytes row, and the
 # two drifts that belonged to the world rather than to the release. It moved no
 # analyzer behaviour and no public interface, and it moved no other pin.
-$NARRATIVE_CHAPTERS = '207'
+$NARRATIVE_CHAPTERS = '208'
 
 # 0628. THE PIN THAT HOLDS THE LOOP'S OWN RULE LIST. The goal this repository
 # is written against is "compile the LOOP, and complete every task in
@@ -2413,7 +2413,7 @@ $NARRATIVE_CHAPTERS = '207'
 # 0153c9d0, both before 2026-11-17). And a TAGGED release (0.7.0) had no
 # published-bytes row; the gate named it by release, and the row was written
 # from a re-hash of the published bytes, not from memory.
-$LOOP_RULES = '73'
+$LOOP_RULES = '74'
 
 # 0631. THE PIN THAT SAYS WHICH CORE THIS TREE WAS RE-GATED AGAINST. The CI
 # workflows install the toolchain with NO version, so the runner gets the
@@ -2631,7 +2631,40 @@ $CORE_REGATED = '1.0.0-rc2+ca74ebe6d'
 # `_verify/fixtures/lunaflow_scan_0.7.1_0.1.40.out` (32,796 bytes, 430 lines, LF,
 # no BOM) and the old one was RENAMED, not kept beside it: the file name carries
 # both versions, and two captures are two records for one pin.
-$LUNAFLOW_SCAN = 'analyzer=0.7.1|corpus=0.1.40|files=78|parsed=75|pct=96.1|actionable=3|notices=689|unreliable=39|withheld=0|unchecked=3023|total=731|notparse=3|src_actionable=0|defects_in=fixtures/eva_demo/lib.mbt|top_file=src/app/model.mbt|top_findings=47'
+# 0672. AND THE RECORD WENT STALE AGAIN, THIS TIME BECAUSE SOMEBODY ELSE'S PACKAGE
+# MOVED FORWARD. The registry serves `riantr/LunaFlow@0.1.44` (88 files) while the
+# record named `0.1.40` (78). The analyzer did NOT move: the pin names the version
+# this repository published, `0.7.1`. So the record was re-taken with the PUBLISHED
+# artifact over the NEW corpus, in a scratch directory OUTSIDE this tree -- `moonx`
+# creates `.repos/` under the current directory, and this repository's corpus A/B
+# reads `.repos/`, so a scan run here would write the fetched package into the very
+# tree the measurements are taken against.
+#
+# BOTH ROWS MOVED, AND THEY MOVED FOR DIFFERENT REASONS:
+#
+#     the analyzer's row   78 files / 75 parsed / 689 notices   ->   88 / 85 / 777
+#     the compiler's row   93 warnings / 0 errors               ->   100 / 0
+#
+# The compiler's row moved under the SAME moonc -- `1.0.0-rc2+ca74ebe6d`, which is
+# the core `$CORE_REGATED` names and the core the live stage measures with. So the
+# TREE moved that row, not the compiler. Re-pinning only the scan row would have
+# left the live stage red on the OTHER row: a stale record is not one number, and
+# this one held TWO measurements that both had to be taken again.
+#
+# THE CAPTURE IS `_verify/fixtures/lunaflow_scan_0.7.1_0.1.44.out` (34162 bytes, 447
+# lines, LF, no BOM), and the `0.1.40` capture was RENAMED AWAY rather than kept
+# beside it: the name carries both versions, and two captures are two records for
+# one pin.
+#
+# THE HASH IS WRITTEN BELOW AND RE-HASHED THERE, by `_verify/settle_0672_...ps1`
+# row C2. The provenance paragraph this increment found still carried the sha256 of
+# a capture that had been RE-TAKEN since -- same size (32,796 bytes), same line
+# count (430), DIFFERENT bytes (recorded `6d2733b6...`, on disk `7A830AF2...`). A
+# size and a line count are not identity; a hash inherited from the previous record
+# is a claim about bytes that nobody re-read.
+#
+# the capture's sha256 8d27637e207e0928ec17c82b07e0586ffade80fedf8d763c93a631d33473ea8a
+$LUNAFLOW_SCAN = 'analyzer=0.7.1|corpus=0.1.44|files=88|parsed=85|pct=96.5|actionable=3|notices=777|unreliable=39|withheld=0|unchecked=3257|total=819|notparse=3|src_actionable=0|defects_in=fixtures/eva_demo/lib.mbt|top_file=src/app/model.mbt|top_findings=47'
 
 # 0650. AND THE COMPILER'S ROW, which is a DIFFERENT tool's measurement and is
 # pinned separately so that the two are never confused for each other: `moon
@@ -2654,7 +2687,16 @@ $LUNAFLOW_SCAN = 'analyzer=0.7.1|corpus=0.1.40|files=78|parsed=75|pct=96.1|actio
 # 1.0.0-rc1+3c0520448. The compiler's row is about a TREE, and the tree moved AGAIN, so
 # the row was taken again over the tree the pin now names.
 
-$LUNAFLOW_MOONCHECK = 'warnings=93|errors=0'
+# 0672. RE-MEASURED OVER 0.1.44, AND THIS TIME THE NUMBER DID MOVE. `moon check
+# --target all` over `riantr/LunaFlow@0.1.44` reports 100 warnings and 0 errors
+# under moonc `1.0.0-rc2+ca74ebe6d` -- the core `$CORE_REGATED` names, so the live
+# stage COMPARES this row instead of calling it UNKNOWN. The same core over the
+# 0.1.40 tree reported 93, measured twice: 0657's run, and this release's full-gate
+# run on 2026-12-12 printed `the compiler's row  93/0  OK`. So the seven warnings
+# that arrived belong to the new tree, not to the compiler: the compiler did not
+# change, the corpus did -- which is why this row had to be taken again rather than
+# carried over from 0657.
+$LUNAFLOW_MOONCHECK = 'warnings=100|errors=0'
 
 #   $SOUNDINESS_SOUND    the deck's three-way verdict, DERIVED per family by
 #   $SOUNDINESS_SOUNDY   `_verify/check_family_roster.ps1` from the SOURCE, and
@@ -6583,6 +6625,53 @@ if (-not (Test-Path -LiteralPath $S0671 -PathType Leaf)) {
     Write-Output ''
     Write-Output ('MISSING STAGE: "' + $stageName + '" ran ' + $seen + ' time(s); it must run once.')
     $failed += 'host-contract'
+  }
+}
+
+# --- the 0672 stage ------------------------------------------------------------
+# 0672. A RE-MEASURED RECORD HAS TO RE-DERIVE FROM THE BYTES IT SUMMARISES.
+#
+# The live stage found the record naming a corpus the registry had moved past, and
+# the remedy was a re-measurement -- which leaves the question this settle answers:
+# is the new pin a READING of the new capture, or a transcription of the candidate
+# line the gate printed? This stage reads the capture with its OWN readers -- its
+# own SUMMARY parser, its own row walk, its own percentage arithmetic -- and
+# requires every field of the pin to come back out of the bytes on disk.
+#
+# It also holds the two things this increment learned. The compiler's row is a
+# SECOND measurement that the capture CANNOT contain -- the shape `(N warnings, M
+# errors)` is printed by `moon check`, and `moon check` never ran inside the scan --
+# so the settle requires the two pins to share no field name. And the sha256 written
+# beside the pin must be the hash of the file that is actually committed, because
+# the note this increment inherited was stale in exactly that way.
+#
+# The stage carries the same guard the 0505 / 0506 / 0642 / 0670 / 0671 stages
+# carry: it must APPEAR in the summary exactly once, and both READMEs must name it.
+$S0672 = Join-Path $root '_verify\settle_0672_lunaflow_remeasured.ps1'
+if (-not (Test-Path -LiteralPath $S0672 -PathType Leaf)) {
+  Write-Output ''
+  Write-Output 'MISSING: _verify\settle_0672_lunaflow_remeasured.ps1'
+  $failed += 'scan-record-remeasured'
+} else {
+  Stage 'the published scan record, and the pin that has to re-derive from its own bytes' {
+    $prev = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+    $o = & powershell -NoProfile -ExecutionPolicy Bypass -File $S0672 2>&1 | Out-String
+    $code = $LASTEXITCODE
+    $ErrorActionPreference = $prev
+    foreach ($ln in ($o -split "`r?`n")) {
+      if ($ln -match '(MISMATCH|MISSING|GATE OK|ABORT)' -or $ln -match '^\s+[ABC]\d+\s') {
+        Write-Output ('  ' + $ln.Trim())
+      }
+    }
+    if ($code -ne 0) { $script:stageOk = $false }
+  }
+  if (-not $script:lastOk) { $failed += 'scan-record-remeasured' }
+  $stageName = 'the published scan record, and the pin that has to re-derive from its own bytes'
+  $seen = @($script:results | Where-Object { $_.Stage -eq $stageName }).Count
+  if ($seen -ne 1) {
+    Write-Output ''
+    Write-Output ('MISSING STAGE: "' + $stageName + '" ran ' + $seen + ' time(s); it must run once.')
+    $failed += 'scan-record-remeasured'
   }
 }
 
