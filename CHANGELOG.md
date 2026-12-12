@@ -6509,10 +6509,13 @@ with the version that was just published, the fix is a whole increment --
 re-scan, re-capture, re-pin, and both READMEs -- not a version number.
 
 And the 89 mutation gates DID run this time, and they are green: 477 mutations
-killed, 41 survived with 40 declared equivalent and 0 unexpected. That matters
-for one reason: this increment changed the BOOKS, and the mutation gates measure
-the ANALYZER. Both green is what makes "only the books moved" a measurement
-rather than a claim.
+killed, 41 survived with 40 declared equivalent and 0 unexpected. The 41st
+SURVIVED line belongs to the harness's OWN self-test (`selftest-inconclusive`),
+which manufactures an INCONCLUSIVE verdict on purpose and requires the gate to
+FAIL on it -- so it is the verdict being checked, not a mutation that escaped.
+That matters for one reason: this increment changed the BOOKS, and the mutation
+gates measure the ANALYZER. Both green is what makes "only the books moved" a
+measurement rather than a claim.
 
 ### THE VERSION NUMBER
 
