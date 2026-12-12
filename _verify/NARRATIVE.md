@@ -29290,7 +29290,33 @@ the package exactly as the two READMEs do.
        ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ 要它永远对，判据就必须**再量一次**，而且**带上日期** ——
             ⇒ ⇒ 一个没有日期的「现在的」数字，就是一条会在没人注意时**过期**的账。
 
-### 6. WHAT THIS INCREMENT DID NOT MOVE, AND THE SETTLE THAT PROVES IT
+### 6. THE LAST STAGE SAID WHAT THE EARLIER ONES COULD NOT: THE EIGHT-TREE PINS HAD TO MOVE
+
+⇒ ⇒ 门禁跑到最后一段才红：`corpus SUMMARY vs pinned baseline`，三行 `[DRIFT ]`：
+
+    the eight trees carry        24170 notices      pinned 24160
+    the split                   4055 printed / 20115 aggregated   pinned 4055 / 20105
+    the remainder split         method=25681, not-verified=33851   pinned 25680 / 33850
+
+⇒ ⇒ **这 +10 与 +1 不是这一轮引入的，是 0670 自己的测试文件**：
+⇒ ⇒ `src/lexer/lexer_0670_test.mbt` 的十个 `test` 声明（十条 notice，且全部**在函数体之外**，
+⇒ ⇒ 所以进的是**汇总**那一半：20105 -> 20115，而打印那一半仍是 4055），加上一个**未验证的方法调用**。
+  ⇒ ⇒ ⇒ ⇒ 而 pin 从来没有跟着那次增量移动过
+  ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ 所以「门禁没报」与「门禁查了、是绿的」在这里**又是两句话** —— 而这正是
+       ⇒ ⇒ **规则 71** 写下的那一条：一段 pin 只有在它**前面每一段都绿**的时候才会被读到
+       ⇒ ⇒ ⇒ ⇒ 而 `corpus` 段排在**指针段之后**，指针段那一轮是**红的**
+       ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ 于是这一轮的红项**不是新缺陷**，是**上一个红项把后面那道检查挡住了**
+
+⇒ ⇒ 修法是按**实测**前移 4 个数（`$NOTICE_TOTAL` 24160 -> 24170、
+⇒ ⇒ `$NOTICE_SPLIT_AGGREGATED` 20105 -> 20115、
+⇒ ⇒ `$UNVERIFIED_SPLIT_EIGHT` 的 method 25680 -> 25681 与 not-verified 33850 -> 33851），
+⇒ ⇒ 再让**由 pin 派生**的那 14 处文档跟着走（每个替换恰好命中一次）⇒ ⇒ ⇒ ⇒
+⇒ ⇒ 而派生量自己会算：树的那一份 = 八棵树 − 七个语料 ⇒ ⇒ method **3,938**、not-verified **4,553**。
+
+⇒ ⇒ 这一条值得单列，因为它和这一轮的主线是**同一个形状**：
+⇒ ⇒ 账会自己变旧，而**旧的那一份不会自己响** —— 更糟的是，**一个红项会让后面的账整段失声**。
+
+### 7. WHAT THIS INCREMENT DID NOT MOVE, AND THE SETTLE THAT PROVES IT
 
 ⇒ ⇒ 这一轮**没有**动的：`src/` 一行；公开表面（新增 0、移除 0）；测试断言 **1,918**；
 ⇒ ⇒ 变异门禁 **89** 道（没有新增）；版本号仍是 **0.7.1**（一个 PATCH）。
@@ -29315,7 +29341,7 @@ the package exactly as the two READMEs do.
        ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ 一个探针**数了它没读到的东西**，和它**数了它被告知的东西**，
             ⇒ ⇒ 是同一种错 ⇒ ⇒ 所以 settle 的第一行必须是「契约的 pin 与清单是**一个事实**」。
 
-### 7. THE RULE THIS INCREMENT WRITES DOWN
+### 8. THE RULE THIS INCREMENT WRITES DOWN
 
 ⇒ ⇒ 一条下限必须点名产物**真正要的东西** —— 而「少写的那几个」恰好是
 ⇒ ⇒ **会坑掉用户**的那几个。

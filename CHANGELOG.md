@@ -6462,6 +6462,24 @@ have to land EXACTLY once: a loose replace would move one of two identical old
 numbers and leave the other, which is the same defect as two scans side by
 side.
 
+THE LAST STAGE SAID WHAT THE EARLIER ONES COULD NOT. With the pointer stage
+green, the corpus stage ran for the first time on this tree and named three
+drifts: the eight trees carry 24170 notices (pinned 24160), the split is 4055
+printed / 20115 aggregated (pinned 4055 / 20105), and the remainder is
+method=25681, not-verified=33851 (pinned 25680 / 33850).
+
+None of it is new. The ten notices and the one unverified call are increment
+0670's own test file: ten `test` declarations, all outside every function's
+extent, which is why the AGGREGATED half moved by ten and the printed half did
+not. The pins simply never moved with that increment -- and LOOP rule 71 says
+why nothing noticed: this stage sits AFTER the pointer stage, and the pointer
+stage was red, so the corpus pins were never read. A red stage does not only
+hide itself; it silences every stage behind it.
+
+The fix is four numbers, moved to what the corpus stage measured, and the 14
+places in the documents that derive from them. The derived tree remainder then
+computes itself: method 3938, not-verified 4553.
+
 ### THE GUARD, AND THE CONTROL BESIDE EVERY ROW
 
 `_verify/settle_0671_host_contract.ps1` is a release-gate stage with 11 rows

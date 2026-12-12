@@ -280,7 +280,7 @@ that carries the scale:
 ```
 METRICS	read	files=296	parsed=296	partial=0	understood=100.0%
 METRICS	calls	sites=5798	checked=1245	not-verified=4553	checked-share=21.4%	(...)
-METRICS	unverified-split	sig-unknown=202	not-callable=413	unresolved=0	method=3937	dotdot=0	sum=4552	not-verified=4552	(...)
+METRICS	unverified-split	sig-unknown=202	not-callable=413	unresolved=0	method=3938	dotdot=0	sum=4553	not-verified=4553	(...)
 METRICS	findings	total=2251	high=0	low=0	undecided=2251	(...)
 METRICS	family	MSA-001	ParseError	severity=error	high=0	low=0	undecided=2251	total=2251
 ```
@@ -299,7 +299,7 @@ finding a declared scope limit, and a call-argument adequacy of 21.4%.)*
     **2** sites and not 3 (measured). ⇒ the share is an **upper bound** on what
     was verified; it can overstate and cannot understate.
     `not-verified` has **FIVE** reasons, and the analyzer prints them in its own
-    `METRICS unverified-split` row: a method call (**3,937** on this tree), a callee
+    `METRICS unverified-split` row: a method call (**3,938** on this tree), a callee
     that is not callable (**413**, reported as `MSA-008`), a cross-file value whose
     signature was never read (**202**), a `..` chain link (**0**), and a name that
     did not resolve at all (**0**, reported as `MSA-002`). Only **two** of the five

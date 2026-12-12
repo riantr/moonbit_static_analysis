@@ -745,17 +745,17 @@ the sentence named are the only two that **report** anything. The other three ar
 
 | reason | this tree | the seven corpora | reports? |
 |---|---:|---:|---|
-| a method call — the lens has no signature for a method | **3,937** | **21,743** | silent |
+| a method call — the lens has no signature for a method | **3,938** | **21,743** | silent |
 | a callee that is not callable | **413** | **5,491** | reports (`MSA-008`) |
 | a cross-file value whose signature was never read | **202** | **1,938** | silent |
 | a `..` chain link — the lens has no signature for it | **0** | **107** | silent |
 | a name that did not resolve at all | **0** | **19** | reports (`MSA-002`) |
-| **the remainder** | **4,552** | **29,298** | |
+| **the remainder** | **4,553** | **29,298** | |
 
-So **90.9 %** of this tree's 4,552 unverified call sites are silent, **81.2 %** of the
+So **90.9 %** of this tree's 4,553 unverified call sites are silent, **81.2 %** of the
 corpora's 29,298 are, and **86.5 %** of this tree's remainder is one reason the old
 sentence never named — a method call. Across the seven corpora and this repository's own
-source together: **33,850** unverified call sites, of which **25,680** are method calls.
+source together: **33,851** unverified call sites, of which **25,681** are method calls.
 The old sentence was not wrong about the two classes it named — those are the two that
 report — but it was wrong about the **whole**, and a reader could not tell which part of
 the remainder was which. The split is printed by the analyzer as its own
@@ -872,10 +872,10 @@ line.
 | a genuine defect in the file | `error:` | actionable |
 
 Measured across the seven pinned corpora and this repository's own source, with the
-per-file printing cap lifted so the count is the whole finding set: **24,160** notices —
+per-file printing cap lifted so the count is the whole finding set: **24,170** notices —
 every declared scope limit, plus the low-confidence findings demoted in 0.4.38. The scan
 says so itself: its `NOTICES` table counts **4,055** of them as printed per line and
-**20,105** as aggregated — which is 4,055 + 20,105 = 24,160, the same number — and the 4,055
+**20,115** as aggregated — which is 4,055 + 20,115 = 24,170, the same number — and the 4,055
 is exactly the number of rendered notice lines, the scope limits and the demoted findings
 together. A genuine defect of this family would
 render `error:`, and the release gate counts those separately and requires zero — and there

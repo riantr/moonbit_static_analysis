@@ -1142,7 +1142,14 @@ Write-Output ('  version : ' + (((Select-String -Path (Join-Path $root 'moon.mod
 # files under src/lexer, src/parser and src/pipeline carry `test` declarations
 # that sit outside every function's extent and are therefore COUNTED). The
 # corpus stage re-measures the sum on every run, so this is checked, not trusted.
-$NOTICE_TOTAL = '24160'
+# 0671. AND THE EIGHT-TREE NOTICE TOTAL MOVED WITH INCREMENT 0670: 24160 -> 24170.
+# The ten are the ten `test` declarations of `src/lexer/lexer_0670_test.mbt`,
+# which 0670 added and whose pin was never carried along. Nothing said so, and
+# LOOP rule 71 names the reason: this stage sits AFTER the pointer stage, and the
+# pointer stage was red -- so "the gate did not say" was not "the gate checked".
+# 0671 moved it, on the corpus stage's own measurement (24170 measured, not
+# derived from the ten).
+$NOTICE_TOTAL = '24170'
 # 0550. THE EIGHT-TREE SPLIT, and the gap it closes. 0547 recorded the gap in
 # these words: "the EIGHT-TREE split is not -- `check_readme_links.ps1` checks
 # the total and the own-source pair, and the '3,402 + 16,214' sentence is prose
@@ -1312,7 +1319,11 @@ $NOTICE_SPLIT_PRINTED = '4055'
 # 0700. AND THE AGGREGATED HALF MOVED WITH IT: 20051 -> 20105. The PRINTED half
 # did not move (4055): a notice is printed only when it sits inside a function's
 # extent, and the notices this increment added are all outside one.
-$NOTICE_SPLIT_AGGREGATED = '20105'
+# 0671. The ten new notices are AGGREGATED, not printed: 20105 -> 20115, and the
+# printed half stays at 4055. That is the geometry 0506 pinned -- a `test`
+# declaration at module level is outside every function's extent, so it hides
+# nothing and is counted by shape instead of printed.
+$NOTICE_SPLIT_AGGREGATED = '20115'
 # 0542. THE OWN-SOURCE PINS, and the CONVENTION they were measured under.
 #
 # The count is the number of files the self-scan READS, and the self-scan now
@@ -1688,7 +1699,9 @@ $UNVERIFIED_SPLIT_CORPORA = 'sig-unknown=1938|not-callable=5491|unresolved=19|me
 # method 3868 -> 3937, sig-unknown 193 -> 202, not-verified 4538 -> 4552; the
 # eight trees together: sig-unknown 2140, not-callable 5904, unresolved 19,
 # method 25680, dotdot 107, not-verified 33850.
-$UNVERIFIED_SPLIT_EIGHT = 'sig-unknown=2140|not-callable=5904|unresolved=19|method=25680|dotdot=107|not-verified=33850'
+# 0671. And one unverified METHOD call came with that test file: method
+# 25680 -> 25681, not-verified 33850 -> 33851, measured by the corpus stage.
+$UNVERIFIED_SPLIT_EIGHT = 'sig-unknown=2140|not-callable=5904|unresolved=19|method=25681|dotdot=107|not-verified=33851'
 #   $SUPPOFF_LOCAL   what the region suppression hides, measured by
 #   $SUPPOFF_PARAM   `_verify/measure_suppression_off.ps1` with the
 #                    suppression switched OFF.
