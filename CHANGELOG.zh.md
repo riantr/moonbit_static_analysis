@@ -5484,3 +5484,126 @@ core 索引、八处 per-file `unchecked` 数，以及 SUMMARY 里那一个字�
 
 0.7.0 → 0.7.1。一个 **PATCH**：公开表面**不变**（新增 0、移除 0），两个假阳性**没了**，
 而**没有任何公开符号移动过**。
+
+### 契约比产物窄，而且窄的是「坑掉用户」的那个方向
+
+0.7.1 的发布门禁红了四个阶段，而分析器一行都没动：`src/` 移动 0 bytes，
+公开表面新增 0、移除 0，测试套件仍是 1,918 条断言，变异门禁仍是 89 道。
+门禁读的是**账**。
+
+实测，从产物**自己的 import 段**读，两个读取器一致：
+
+    the artifact asks for            95 symbols from `moonbitlang/async`
+    the contract named               93 of them
+    in the contract, build skips it  `thread_pool/make_fsync_job`
+    outside the contract             `c_buffer/blit_from_c`, `c_buffer/length`
+
+方向决定严重程度：**契约窄于产物**时，宿主必须提供一个契约**没承诺**的符号，
+而那正是**坑掉用户**的方向。反方向 —— 契约宽于某一次构建 —— 才是地板存在的意义。
+
+**已发布的 0.7.0 产物要的也是同一组 95 个**：两个集合**双向差集都为空**，
+所以这不是 registry 的构建器跑偏了，清单本身**少写了两个名字**。
+
+两个名字是从 `@env.get_env_var` 进来的（commit `dbfd95a`，0.7.0 那个周期）：
+它走 core 的 `EnvSnapshot`，而它的 `length` 与 `copy` 就是那两个
+`moonbitlang/async` extern —— `c_buffer/length` 与 `c_buffer/blit_from_c`。
+所以欠这笔账的增量是 0.7.0，不是 0670。
+
+**契约现在是 96。** 产物仍然只要 95，契约比它**宽一个**，而那**一个**是
+`thread_pool/make_fsync_job`：一个**旧产物**要过、而今天的工具链**仍然提供**的符号。
+一条与构建恰好相等的清单是一面**镜子**，而镜子是下限的反面（0606）。
+
+### 地板没有动，而这是量出来的
+
+实测，在 core 自己的历史里读（按 commit SHA 读文件本身 —— `git fetch
+--depth 1` 被网络重置，所以走 URL）：
+
+    symbol                declared at                                   core commit   date
+    c_buffer/length       async/tls/tls.wasm.mbt                        9bc14cb       2026-11-10
+    c_buffer/blit_from_c  async/internal/c_buffer/c_buffer.wasm.mbt     0153c9d0      2026-10-29
+
+地板点名的那个 core 是 `0.10.21+06da1ed44`，由 2026-11-17 的
+`moon 0.1.20261117` 工具链带着 —— 而两条声明**都早于**这个日期。
+所以是**清单长大、地板不动**。
+
+**而地板在这台机器上仍然可满足，分两层量过：**
+
+    the bundled core declares        213 host externs, and declares all 96
+    the runtime implements           289 `moonbit_rt_*` names
+    the standalone async 0.22.5      223 ABI externs, covers only 91 of the 96
+                                     (missing: five `thread_pool/*` symbols)
+
+第三行就是为什么下限是**工具链**：只自带独立模块的工具链**实例化不了**这个产物。
+
+**同一次测量推翻了随包文档里的三句话**，三处都按实测改写并**带上日期**：
+
+  * 契约头部说运行时提供 `thread_pool/make_openat_job`、而**没有任何 core 声明它** —— 实测：core 声明了它，位置是 `core/async/internal/event_loop/thread_pool.wasm.mbt:286`，运行时实现为 `moonbit_rt_make_openat_job`（`fs.c`）；
+  * 两份 README 说运行时实现 **288** 个 `moonbit_rt_*` 名字 —— 实测 **289**；
+  * `moon.mod` 重复了同一句「no core declares it」。
+
+一个「现在的」数字是会动的数字；**日期**才让它仍然是一个**记录**。
+
+### 一条被 tag 过的发布在记录里没有行
+
+`v0.7.0` 打过 tag、发布过、也被安装过，而**已发布字节的记录里没有它那一行**。
+门禁说的不是「记录写错了」，而是**少了哪一行**：
+
+    FAIL: a TAGGED release has no published-bytes row: 0.7.0
+
+这一行是**从东西本身量出来**的，两路量到同一个数：
+
+    the local registry copy     re-hashed SHA-256: 2CB8074610B96DBC79969615FCFE2A164AD0BF302C6C1F088FD3876C8B675451
+                                size: 756356 bytes
+    the registry's API          checksum: c914bfbad4784cf1dd5e303cdaf2bf1e6a0d31cb38cea1c73a9b4c379d2a8d7f
+                                created_at: 2026-12-07T23:45:08.966833+00:00
+
+这一行只能在发布**之后**写，因为 hash 在注册表编出字节之前**不存在**：
+cut the version -> run the gate -> tag -> CI publishes -> add the row。
+0.7.0 的生命周期漏了最后一步；这一轮补上，而**不是**把它写进 0.7.1 的名下。
+
+### 漂移属于世界，不属于这次发布
+
+**output-examples。** 随包文档里那行扫描器输出说 `IFACE types=1623 values=12532
+(dirs=3)`；今天同一棵树印 **12536**，而 `types` 与 `dirs` **一个都没变**。
+`~/.moon/lib/core` 今天是**刷新过**的（core `1.0.0-rc2+ca74ebe6d`），
+而那一行是分析器**读那台核心**的结果。
+
+**checklist。** `_verify/QA_TODO.md` 引用 `files=295 parsed=295 actionable=0
+notices=2241`，而 pin 说 296 和 2251。根因是增量 **0670** 自己：
+它加了 `src/lexer/lexer_0670_test.mbt` —— 一个文件、十个测试、十条 notice。
+清单跟着加了文件的那个增量一起漂了，而**当时没有人重读它**。
+
+两处是同一类账：数字**跟着世界走**，而修法是**重新测量并带日期重写**，
+不是**放松判据**。
+
+**而同一个增量还留下了六份没跟上的副本。** 0670 把测试套件从 1908 推到 1918
+（wasm；js 与 wasm-gc 从 1737 到 1747），自有源码从 295 个文件到 296 个，聚合 notice
+从 2082 到 2092，notice 总数从 2241 到 2251，调用点从 5797 到 5798（未验证 4552 到
+4553），SSA 代价从 files 277 / functions 1478 / partial 1473 / declined 6792 到
+278 / 1479 / 1474 / 6798 —— 而六份随包/随工作区文档**都还印着旧数**：`README.md`、
+`README.zh.md`、`SKILL.md`、`EXTENSIONS.md`、`_verify/QA_TODO.md`，以及 `.dsh` 下的
+工作区技能。
+
+readme-links 门禁一共点名 29 处，一处一份旧副本。修法是按它复制的那条 pin 重写每一份，
+而那是 27 个替换、每一个都必须在它命名的位置**恰好命中一次**：宽松的替换会把两个相同的
+旧数只改一处，那和第二份扫描并排放着是同一个缺陷。
+
+### 守卫，以及每一行旁边的对照
+
+`_verify/settle_0671_host_contract.ps1` 是发布门禁的一个阶段，**11** 行
+（A1-A6、B1-B3、C1-C2）。它用**自己的读取器**读 wasm 的 import 段，
+所以不引用门禁的判词；A5 是「契约比构建宽一个」的**对照**，C1 是「记录的那一行
+**重算**得回来」的**对照**。
+
+settle 的**第一版解析器**把符号表停在了第一个空行上 —— 而 pin `symbols: 96`
+后面**紧跟一个空行**，于是它读到 **0** 个符号，会报告契约自相矛盾。
+**跑之前就被量出来**（pin 96、清单 0），并改成按门禁的解析法读。
+
+这个阶段登记进了 `_verify/release.ps1`，它的阶段名**出现在两份 README 里**，
+而没有新增变异门禁：名单仍是 **89**。
+
+### 版本号
+
+0.7.0 -> 0.7.1 仍然是一个 **PATCH**：这一轮 `src/` 一行没改，公开表面
+新增 0、移除 0，分析器的行为与之前**一模一样**。
+这一轮纠正的是**账**，不是**产物** —— 而账本来就是为这个存在的。

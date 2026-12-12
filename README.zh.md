@@ -112,13 +112,13 @@ import {
 **你的** MoonBit 工具链自带的那个异步运行时。
 
 **这个集合是量出来的，不是一句声明，而且它是下限而不是镜像。** 发布出去的 0.7.0 产物导入了
-**93** 个符号；**同一份源码**在本机构建出来（对着本机现在的工具链、带着 `--out`）的也是 **93** 个
-——而契约是 **94**，比两者各宽一个，因为一条下限必须同时罩住「旧构建产出的那份产物」和「这次构建产出的
+**95** 个符号；**同一份源码**在本机构建出来（对着本机现在的工具链、带着 `--out`）的也是 **95** 个
+——而契约是 **96**，比两者各宽一个，因为一条下限必须同时罩住「旧构建产出的那份产物」和「这次构建产出的
 那一份」。原因是 `moon publish` 上传的是**源码**，wasm 由 mooncakes **在服务端**编译，所以产物
 那一份确切的导入集合属于 registry 的构建器工具链，而不属于这个仓库——而两个构建器并不是总是
 一致：对着 core 0.10.20，本地那份要的是 `thread_pool/make_open_stat_job`，而发布出去的那份要的是
 `thread_pool/make_openat_job`。**而现在两个构建器一致了**——发布出去的那份和本地那份要的是同一组
-**93** 个符号——下限比两者多出来的那一个符号是 `thread_pool/make_fsync_job`：更老的产物需要它，
+**95** 个符号——下限比两者多出来的那一个符号是 `thread_pool/make_fsync_job`：更老的产物需要它，
 而工具链现在仍然提供它。门禁检查的是产物的导入集合是契约的**子集**——契约**之外**的符号
 是失败（那才是会坑掉用户的方向），契约**之内**而某一次构建没有要的符号只是一条注记。
 
@@ -138,23 +138,25 @@ import {
 **宿主 ABI 的模块名没变，变的是符号集合，而且变大了。** wasm 导入的模块名来自源码里的
 FFI 声明，而 `moonbitlang/core/async` 仍然用 `moonbitlang/async` 这个名字声明它的宿主
 extern——所以宿主提供的还是同一个模块。变的是集合：2026-11-09 是 **90 → 93**，2026-11-28 是
-**93 → 94**（0655，工具开始把报告写成文件），而契约现在是 **94**——那个同时伺候本地构建和
-发布构建的**下限**。
+**93 → 94**（0655，工具开始把报告写成文件），2026-12-12 是 **94 → 96**（0671，工具开始读环境
+变量），而契约现在是 **96**——那个同时伺候本地构建和发布构建的**下限**。
 
 | | 符号 |
 |---|---|
 | **新增** | `stdio/get_stdio_handle`、`thread_pool/get_read_console_result`、`thread_pool/make_read_console_job`、`thread_pool/make_write_console_job`、`thread_pool/run_job` |
 | **消失** | `io/errno_is_read_EOF/windows`、`thread_pool/errno_is_cancelled` |
 | **新增（0655）** | `thread_pool/make_mkdir_job` |
+| **新增（0671）** | `c_buffer/blit_from_c`、`c_buffer/length` |
 
 **而下限也跟着抬高了，这一条值得读两遍。** 实测：独立的 `moonbitlang/async` 0.22.5 只能覆盖
-94 个里的 **89** 个——它有 `stdio/get_stdio_handle`，但四个 `thread_pool` 新增的一个都没有。
-工具链自带的 `moonbitlang/core` **0.10.21+06da1ed44** 声明了 213 个 extern，94 个全覆盖。
+96 个里的 **91** 个——它有 `stdio/get_stdio_handle`，但契约点名的那五个 `thread_pool` 符号一个都没有。
+工具链自带的 `moonbitlang/core` **0.10.21+06da1ed44** 声明了 213 个 extern，96 个全覆盖。
 
 **而这条下限是拿工具链的**两层**一起量的**：工具链自带的 `moonbitlang/core` 声明 **213** 个
-宿主 extern，而工具链的 C 运行时实现 **288** 个 `moonbit_rt_*` 名字——其中
-`moonbit_rt_make_openat_job` 是 registry 的构建器发出来的那个文件 IO job，**没有任何 core
-声明它**。两层合起来覆盖全部 **94** 个。所以：
+宿主 extern，而工具链的 C 运行时实现 **289** 个 `moonbit_rt_*` 名字——其中
+`moonbit_rt_make_openat_job` 是 registry 的构建器发出来的那个文件 IO job。core 这一层声明了
+全部 **96** 个，而运行时的实现让这些 extern 可以被调用；两层都要核，因为这两个数会跟着
+工具链动（实测于 2026-12-12）。所以：
 
 > **0.4.45 及以后需要自带 `moonbitlang/core` 0.10.21+06da1ed44（或更新）的 MoonBit 工具链**——
 > 也就是 moon 0.1.20261117 或更新。还在自带独立 `moonbitlang/async` 的工具链无法实例化
@@ -172,6 +174,21 @@ extern——所以宿主提供的还是同一个模块。变的是集合：2026-
 带 `--out` 的那份构建多要一个符号，`thread_pool/make_mkdir_job`——建报告文件所在目录的那个 job。
 于是契约又是 **94** 个符号，而本来就是下限的那个工具链仍然全覆盖：它自带的 core 声明了这个符号。
 一条**不**点名产物需要的符号的下限，会在每个提供了它的宿主上失败——那是同一个失败的另一个方向。
+
+**而清单在 2026-12-12 又长了一次，因为工具开始读环境变量了。** 实测（从产物自己的 import 段读）：
+发布出去的 0.7.0 产物导入 **95** 个符号，这棵树自己的 release 构建导入的是**同一组** 95 个
+（两个集合完全相同），而其中**两个**在契约之外：`c_buffer/blit_from_c` 与 `c_buffer/length`。
+它们是被 `@env.get_env_var` 带进来的——它走的是 core 的 `EnvSnapshot`，而
+`EnvSnapshot::length` 与 `EnvSnapshot::copy` 正是它需要的两个 `moonbitlang/async` extern。
+契约**之外**的符号是**会坑掉用户**的那个方向，所以契约必须点名它们：现在是 **96** 个符号。
+
+**而地板没有动，这一条值得读两遍。** 实测（读 core 自己的历史）：`c_buffer/length` 在 core commit
+`9bc14cb`（2026-11-10）的 `async/tls/tls.wasm.mbt` 里被声明，`c_buffer/blit_from_c` 在
+`0153c9d0`（2026-10-29）的 `async/internal/c_buffer/c_buffer.wasm.mbt` 里被声明 —— 而地板点名的
+那个 core（0.10.21+06da1ed44，由 2026-11-17 的 `moon 0.1.20261117` 工具链带着）**两个都早就
+声明了**。所以是清单长大、地板不动，和 2026-11-28 那一次一样。实测：独立的
+`moonbitlang/async` 0.22.5 覆盖 96 个里的 **91** 个，它自己声明了 223 个 ABI extern —— 它仍然
+是一个**实例化不了**这个产物的宿主。
 
 错误在分析器一行都还没跑的时候就到了：
 
@@ -668,12 +685,12 @@ notice 都写明工具没读懂什么。
 
 每一个它读过去**却没有分析**的声明或表达式形式都会报成一条 notice，而那条 notice 说的是
 **工具**，不是你的代码——所以它渲染成 **`notice:`**，一个自己的标签，而不是借来的 `error:`。
-在本项目自己的源码上实测（295 个文件，把每个文件 40 条的打印上限放开，所以数的是全部
+在本项目自己的源码上实测（296 个文件，把每个文件 40 条的打印上限放开，所以数的是全部
 发现而不是每份文件的前 40 条）：
 
 | notice | 条数 | | notice | 条数 |
 |---|---:|---|---|---:|
-| `test` 声明 | 1908 | | `const` 声明 | 7 |
+| `test` 声明 | 1918 | | `const` 声明 | 7 |
 | `if` 表达式 | 102 | | 短 lambda | 8 |
 | `struct` 声明 | 121 | | `type` 声明 | 7 |
 | 匿名函数字面量 | 48 | | `try` 表达式 | 1 |
@@ -681,7 +698,7 @@ notice 都写明工具没读懂什么。
 
 去掉其中任何一行，都需要为那个形式做一个 AST 节点，所以它们是**功能**，不是措辞问题。
 真正要紧的区别不在措辞，而在**位置**：**159** 条落在某个函数体的范围内，会把那个函数体的
-审计整个关掉，所以它们逐行打印；其余 **2082** 条在所有函数体之外，什么也藏不住，于是在
+审计整个关掉，所以它们逐行打印；其余 **2092** 条在所有函数体之外，什么也藏不住，于是在
 扫描结束时按形状汇总成一张表。
 
 **这个划分来自分析器自己的几何，而不是来自措辞。** 落在函数体范围内的区域在那个函数的洞
@@ -742,7 +759,7 @@ notice 都写明工具没读懂什么。
 
 这是实测的，数字值得一读。把「区域关掉」那个开关拿掉之后（`Walker::holes_in` 里的一行，
 再和发布版对拍），在七个固定语料和本项目自己的源码上，工具会产出 **707** 条 `UnusedLocal`
-和 **1,350** 条 `UnusedParam`（这里的「自己的源码」就是上面那张通知表数的同一个 295 个文件；
+和 **1,350** 条 `UnusedParam`（这里的「自己的源码」就是上面那张通知表数的同一个 296 个文件；
 `_verify/` 里没有任何被跟踪的源码，所以被排除在外，这一对数字在干净检出上可复现）；
 开着的时候，也就是发布版，它只产出其中**一条**：
 `moonbit_labeler` 里一个赋值之后从未被读取的局部变量。所以被区域抑制藏起来的是
@@ -1772,24 +1789,24 @@ y = x₂ + 7
 
 **讲义自己那条代价说法，实测。** 《Intermediate Representation》（`2_IR.pdf`）那一讲的 p.37 说「SSA 可能引入太多变量和 φ 函数」「在翻译成机器码时可能引入效率
 问题（因为拷贝操作）」——两条说法都不带数字。在讲义自己那个十二条指令的程序上：**8** 个变量变成 **16**
-个版本，出现 **8** 个 φ 函数，去掉它们需要 **16** 条拷贝。在本项目自己的源码上——277 个文件、1,478 个
-函数、9,569 条三地址码指令——同一个测量给出 **1,204** 个变量变成 **2,879** 个版本、**993** 个 φ 函数、
+个版本，出现 **8** 个 φ 函数，去掉它们需要 **16** 条拷贝。在本项目自己的源码上——278 个文件、1,479 个
+函数、9,570 条三地址码指令——同一个测量给出 **1,205** 个变量变成 **2,880** 个版本、**993** 个 φ 函数、
 **2,489** 条拷贝。这条说法不是修辞。
 
 这个测量是扫描器的一个模式，`--ssa-cost`，它打印一行：
 
 ```
-SSA-COST	files=277	unreadable=0	functions=1478	converted=5	partial=1473	declined=6792	…
+SSA-COST	files=278	unreadable=0	functions=1479	converted=5	partial=1474	declined=6798	…
 ```
 
 它把**覆盖率**和数字印在一起，因为没有覆盖率的数字只是一半个数字：读了哪些文件、量了多少个函数、
-以及 lowering 放弃了多少条语句（6,792 条——三地址码那层把它懂的语句转掉，其余的计数）。发布门禁把这一行
+以及 lowering 放弃了多少条语句（6,798 条——三地址码那层把它懂的语句转掉，其余的计数）。发布门禁把这一行
 钉住，所以下一个动它的增量必须**故意**去动那个钉子。
 ## 验证
 
 ```bash
 moon check --target all --deny-warn   # 0 错 0 警（js / native / wasm / wasm-gc）
-moon test --deny-warn                # wasm 1908/1908；js 与 wasm-gc 1737/1737
+moon test --deny-warn                # wasm 1918/1918；js 与 wasm-gc 1747/1747
 moon run src/cli                     # 程序 demo + 文件种类 demo + 样例机器审计
 ```
 
@@ -1925,6 +1942,7 @@ stage，就是读者找不到的 stage：
     the let pattern annotation: the three paths that never asked, measured
     the exit code of a chained check: every stage, not the last one, measured
     the interpolation lookahead and the directory count, measured against the toolchain
+    the host contract, the symbols the artifact asks for, and a floor that did not move
 
 这份名单是从 `_verify/release.ps1` **推出来的**，并由 `_verify/check_readme_links.ps1`
 检查：所以一个加了门禁、却没在这里点名的 stage，会让那道门禁变红，而不是悄悄地让门禁做的事

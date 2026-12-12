@@ -2226,7 +2226,13 @@ $SSA_COST = 'files=278|unreadable=0|functions=1479|converted=5|partial=1474|decl
 # 0664-0669 were ALREADY USED by 0.7.0, so this round is 0670 and not
 # 0664. It moved no analyzer behaviour and no public interface, and it
 # moved no other pin.
-$NARRATIVE_CHAPTERS = '206'
+# 0671. AND AGAIN: 206 -> 207, with chapter 0671, which is the NARRATIVE's
+# account of THIS round: the contract that named 93 of the 95 symbols the
+# artifact asks for, the floor that did not move (measured in the core's own
+# history), the tagged 0.7.0 release that had no published-bytes row, and the
+# two drifts that belonged to the world rather than to the release. It moved no
+# analyzer behaviour and no public interface, and it moved no other pin.
+$NARRATIVE_CHAPTERS = '207'
 
 # 0628. THE PIN THAT HOLDS THE LOOP'S OWN RULE LIST. The goal this repository
 # is written against is "compile the LOOP, and complete every task in
@@ -2381,7 +2387,20 @@ $NARRATIVE_CHAPTERS = '206'
 # IFACE line counted a root that was never found, which the analyzer's own
 # rule forbids -- after the fix 66 projects print (dirs=2) and the 4 with a
 # real .mooncakes print (dirs=3), with types and values unchanged.
-$LOOP_RULES = '72'
+# 0671. AND AGAIN: 72 -> 73, with the rule this increment adds: a floor must
+# name every symbol the artifact actually asks for -- the two it omitted were
+# the direction that DROPS USERS -- and "this round changed no code" is not a
+# reason the books need no audit, because books age on their own and the stale
+# one does not ring.
+# MEASURED: the artifact asked for 95 symbols and the contract named 93; the
+# PUBLISHED 0.7.0 asks for the SAME 95 (both set differences empty); the
+# contract is 96 now, one wider than the build (`thread_pool/make_fsync_job`
+# stays, as a floor should), and the floor did NOT move -- both new symbols are
+# declared by the core the floor names, in the core's own history (9bc14cb,
+# 0153c9d0, both before 2026-11-17). And a TAGGED release (0.7.0) had no
+# published-bytes row; the gate named it by release, and the row was written
+# from a re-hash of the published bytes, not from memory.
+$LOOP_RULES = '73'
 
 # 0631. THE PIN THAT SAYS WHICH CORE THIS TREE WAS RE-GATED AGAINST. The CI
 # workflows install the toolchain with NO version, so the runner gets the
@@ -6501,6 +6520,56 @@ if (-not (Test-Path -LiteralPath $S0670 -PathType Leaf)) {
     Write-Output ''
     Write-Output ('MISSING STAGE: "' + $stageName + '" ran ' + $seen + ' time(s); it must run once.')
     $failed += 'interp-lookahead'
+  }
+}
+
+# --- the 0671 stage ------------------------------------------------------------
+# 0671. THE CONTRACT MUST NAME EVERY SYMBOL THE ARTIFACT ASKS FOR, AND A FLOOR
+# THAT MOVES IS NOT A FLOOR.
+#
+# The 0.7.1 release gate found the artifact asking for two symbols the contract
+# did not name -- `c_buffer/blit_from_c` and `c_buffer/length` -- and the
+# direction is the one that DROPS USERS: the host has to supply a symbol the
+# contract never promised. `check_host_requirements` found it; THIS stage is the
+# SETTLE, and a settle has to measure on its own or it proves nothing about the
+# gate it sits beside.
+#
+# The settle reads the wasm import section itself (its own LEB128 reader, not a
+# copy of the gate's verdict), reads the contract the way the gate reads it,
+# checks the floor against the core's own HISTORY, and re-hashes the published
+# 0.7.0 bytes against the row the record now carries. Every row has a control
+# beside it: A5 says the contract is ONE wider than the build (a mirror is a
+# floor's opposite), and C1 says the row re-hashes (a row has to be TRUE, not
+# merely PRESENT).
+#
+# The stage carries the same guard the 0505 / 0506 / 0642 / 0670 stages carry:
+# the stage must APPEAR in the summary, and both READMEs must name it -- a
+# stage that runs and is not named is a stage a reader cannot find.
+$S0671 = Join-Path $root '_verify\settle_0671_host_contract.ps1'
+if (-not (Test-Path -LiteralPath $S0671 -PathType Leaf)) {
+  Write-Output ''
+  Write-Output 'MISSING: _verify\settle_0671_host_contract.ps1'
+  $failed += 'host-contract'
+} else {
+  Stage 'the host contract, the symbols the artifact asks for, and a floor that did not move' {
+    $prev = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+    $o = & powershell -NoProfile -ExecutionPolicy Bypass -File $S0671 2>&1 | Out-String
+    $code = $LASTEXITCODE
+    $ErrorActionPreference = $prev
+    foreach ($ln in ($o -split "`r?`n")) {
+      if ($ln -match '(MISMATCH|MISSING|GATE OK|ABORT)' -or $ln -match '^\s+[AB]\d+\s') {
+        Write-Output ('  ' + $ln.Trim())
+      }
+    }
+    if ($code -ne 0) { $script:stageOk = $false }
+  }
+  if (-not $script:lastOk) { $failed += 'host-contract' }
+  $stageName = 'the host contract, the symbols the artifact asks for, and a floor that did not move'
+  $seen = @($script:results | Where-Object { $_.Stage -eq $stageName }).Count
+  if ($seen -ne 1) {
+    Write-Output ''
+    Write-Output ('MISSING STAGE: "' + $stageName + '" ran ' + $seen + ' time(s); it must run once.')
+    $failed += 'host-contract'
   }
 }
 

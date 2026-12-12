@@ -6344,3 +6344,142 @@ both READMEs, because a stage nobody can find is a stage nobody runs.
 
 0.7.0 -> 0.7.1. A PATCH: the public surface is unchanged (added 0, removed 0), two false
 positives are gone, and no public symbol moved.
+
+### THE CONTRACT WAS NARROWER THAN THE ARTIFACT, IN THE DIRECTION THAT DROPS USERS
+
+The 0.7.1 release gate went red on four stages and not one line of the analyzer
+changed: `src/` moved 0 bytes, the public surface added 0 and removed 0, the
+test suite still holds 1,918 assertions, and the mutation roster still holds 89
+gates. What the gate read was the books.
+
+MEASURED from the artifact's own import section, by two readers that agree:
+
+    the artifact asks for            95 symbols from `moonbitlang/async`
+    the contract named               93 of them
+    in the contract, build skips it  `thread_pool/make_fsync_job`
+    outside the contract             `c_buffer/blit_from_c`, `c_buffer/length`
+
+The direction decides how bad it is: a contract NARROWER than the artifact makes
+the host supply a symbol the contract never promised, and that is the direction
+that DROPS USERS. The other direction -- a contract wider than one build -- is
+what a floor is for.
+
+The PUBLISHED 0.7.0 artifact asks for the SAME 95: both set differences are
+empty, so this was not the registry's builder drifting away from this host.
+
+The two names came in with `@env.get_env_var` (commit `dbfd95a`, the 0.7.0
+cycle): it goes through the core's `EnvSnapshot`, and its `length` and `copy`
+are the two `moonbitlang/async` externs -- `c_buffer/length` and
+`c_buffer/blit_from_c`. The increment that owed the contract two names is 0.7.0,
+not 0670.
+
+The contract is 96 now. The build still asks for 95; the contract is ONE wider,
+and the one is `thread_pool/make_fsync_job`, an older artifact's symbol that the
+toolchain still provides. A list equal to the build is a MIRROR, and a mirror is
+a floor's opposite (0606).
+
+### THE FLOOR DID NOT MOVE, AND THAT IS A MEASUREMENT
+
+MEASURED in the core's own history (read at the commit SHAs; a `git fetch
+--depth 1` was reset by the network, so the files were fetched by URL):
+
+    symbol                declared at                                   core commit   date
+    c_buffer/length       async/tls/tls.wasm.mbt                        9bc14cb       2026-11-10
+    c_buffer/blit_from_c  async/internal/c_buffer/c_buffer.wasm.mbt     0153c9d0      2026-10-29
+
+The core the floor names is `0.10.21+06da1ed44`, carried by the
+`moon 0.1.20261117` toolchain of 2026-11-17 -- and both declarations are OLDER
+than that date. So the list grows and the floor stays.
+
+And the floor is still satisfiable on this host, measured in two layers:
+
+    the bundled core declares        213 host externs, and declares all 96
+    the runtime implements           289 `moonbit_rt_*` names
+    the standalone async 0.22.5      223 ABI externs, covers only 91 of the 96
+                                     (missing: five `thread_pool/*` symbols)
+
+The third line is why the floor is a TOOLCHAIN: a toolchain that still bundles
+the standalone module cannot instantiate this artifact.
+
+THE SAME MEASUREMENT REFUTED THREE SENTENCES IN THE SHIPPED DOCUMENTS, and all
+three are rewritten with the date they were measured:
+
+  * the contract said the runtime supplies `thread_pool/make_openat_job` and that no core declares it -- the core declares it, at `core/async/internal/event_loop/thread_pool.wasm.mbt:286`, and the runtime implements it as `moonbit_rt_make_openat_job` in `fs.c`;
+  * both READMEs said the runtime implements 288 `moonbit_rt_*` names -- it implements 289;
+  * `moon.mod` repeated the same "no core declares it" sentence.
+
+A present-tense number is a number that moves; a date is what keeps it a record.
+
+### A TAGGED RELEASE WITH NO ROW
+
+`v0.7.0` was tagged, published and installed, and the record of the published
+bytes had no row for it. The gate said which release, not just that something
+was wrong:
+
+    FAIL: a TAGGED release has no published-bytes row: 0.7.0
+
+The row is measured from the thing itself, by two paths that agree:
+
+    the local registry copy     re-hashed SHA-256: 2CB8074610B96DBC79969615FCFE2A164AD0BF302C6C1F088FD3876C8B675451
+                                size: 756356 bytes
+    the registry's API          checksum: c914bfbad4784cf1dd5e303cdaf2bf1e6a0d31cb38cea1c73a9b4c379d2a8d7f
+                                created_at: 2026-12-07T23:45:08.966833+00:00
+
+The row is written AFTER the publish, because the hash does not exist before the
+registry has compiled the bytes: cut the version -> run the gate -> tag -> CI
+publishes -> add the row. The 0.7.0 lifecycle missed the last step; this
+increment pays it, and does NOT file it under 0.7.1.
+
+### THE DRIFTS BELONGED TO THE WORLD
+
+`output-examples`: the shipped scan line said `IFACE types=1623 values=12532
+(dirs=3)`; the same tree prints 12536 today, with `types` and `dirs` unchanged.
+`~/.moon/lib/core` was refreshed (core `1.0.0-rc2+ca74ebe6d`), and that line is
+the analyzer reading whatever core is installed.
+
+`checklist`: `_verify/QA_TODO.md` quoted `files=295 parsed=295 actionable=0
+notices=2241`, while the pin said 296 and 2251. The cause was increment 0670
+itself: it added `src/lexer/lexer_0670_test.mbt` -- one file, ten tests, ten
+notices. The checklist drifted with the increment that added it, and nobody
+re-read it.
+
+Both are the same kind of bookkeeping: the numbers follow the world, and the fix
+is to re-measure and rewrite with a date, not to loosen the criterion.
+
+AND THE SAME INCREMENT LEFT SIX COPIES OF ITS NUMBERS BEHIND. 0670 moved the
+suite from 1908 to 1918 on wasm (1737 to 1747 on js and wasm-gc), the
+own-source count from 295 to 296 files, the aggregated notices from 2082 to
+2092, the notice total from 2241 to 2251, the call sites from 5797 to 5798
+(not-verified 4552 to 4553), and the SSA cost from files 277 / functions 1478
+/ partial 1473 / declined 6792 to 278 / 1479 / 1474 / 6798 -- and six shipped
+documents still quoted the old numbers: `README.md`, `README.zh.md`,
+`SKILL.md`, `EXTENSIONS.md`, `_verify/QA_TODO.md` and the workspace skill
+under `.dsh`.
+
+The readme-links gate named it 29 times, one per stale copy. The fix is to
+rewrite each copy from the pin it duplicates, with 27 replacements that each
+have to land EXACTLY once: a loose replace would move one of two identical old
+numbers and leave the other, which is the same defect as two scans side by
+side.
+
+### THE GUARD, AND THE CONTROL BESIDE EVERY ROW
+
+`_verify/settle_0671_host_contract.ps1` is a release-gate stage with 11 rows
+(A1-A6, B1-B3, C1-C2). It reads the wasm import section with its own reader, so
+it does not quote the gate's verdict; A5 is the control that the contract is ONE
+wider than the build, and C1 is the control that the recorded row RE-HASHES.
+
+The settle's own first draft stopped the symbol list at the first blank line --
+and the pin `symbols: 96` is followed by a blank line, so it read 0 symbols and
+would have called the contract contradictory. It was measured before it ran (pin
+96, list 0), and fixed to parse the way the gate parses.
+
+The stage is registered in `_verify/release.ps1`, its name appears in both
+READMEs, and no mutation gate was added: the roster stays at 89.
+
+### THE VERSION NUMBER
+
+0.7.0 -> 0.7.1 stays a PATCH: no `src/` line changed for this increment, the
+public surface added 0 and removed 0, and the analyzer behaves exactly as it did
+before. This increment corrected the books, not the artifact -- and that is what
+the books are for.

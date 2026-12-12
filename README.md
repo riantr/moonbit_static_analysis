@@ -122,16 +122,16 @@ supply every one of them when the module is instantiated. `moonx` supplies them 
 async runtime that ships with **your** MoonBit toolchain.
 
 **The set is measured, not stated, and it is a FLOOR rather than a mirror.** The published
-0.7.0 artifact imports **93** symbols; this tree's own release build of the *same source* —
-rebuilt against the toolchain this host now has, and carrying `--out` — imports **93** as well — and
-the contract is **94**, one wider than either, because a floor has to cover the artifact an older build
+0.7.0 artifact imports **95** symbols; this tree's own release build of the *same source* —
+rebuilt against the toolchain this host now has, and carrying `--out` — imports **95** as well — and
+the contract is **96**, one wider than either, because a floor has to cover the artifact an older build
 produced as well as the one this build produces. `moon publish` uploads the **source** and
 mooncakes compiles it **server-side**, so the artifact's exact import set belongs to the
 registry's builder toolchain rather than to this repository, and the two builders have not
 always agreed: against core 0.10.20 this tree's build asked for
 `thread_pool/make_open_stat_job` where the published one asked for
 `thread_pool/make_openat_job`. **They agree now** — the published artifact and this tree's own
-build ask for the same **93** symbols — and the symbol the floor still carries beyond both is
+build ask for the same **95** symbols — and the symbol the floor still carries beyond both is
 `thread_pool/make_fsync_job`, which an older artifact needed and the toolchain still provides.
 The gate checks that the artifact's imports are a **subset** of the contract — a symbol *outside*
 it is a failure (that is the direction that drops users), and a symbol *inside* it that one build
@@ -148,8 +148,10 @@ published *bytes* have to fit inside it:
 
 The floor is checked against the **toolchain**, and the toolchain has two layers: the bundled
 `moonbitlang/core` declares **213** host externs, and the toolchain's C runtime implements
-**288** `moonbit_rt_*` names — one of them, `moonbit_rt_make_openat_job`, is the file-IO job
-the registry's builder emitted and **no core declares it**. Together they cover all **94**.
+**289** `moonbit_rt_*` names — one of them, `moonbit_rt_make_openat_job`, is the file-IO job
+the registry's builder emitted. The core layer declares **every** one of the **96**, and the
+runtime is what makes those externs callable; both layers are checked, because these counts
+move with the toolchain (MEASURED 2026-12-12).
 
 **Since 0.4.45 the runtime comes from `moonbitlang/core/async` — the copy bundled with
 your toolchain — and this package depends on nothing at all.** No `moon.mod` import
@@ -160,20 +162,22 @@ toolchain has" is what broke 0.4.38.
 **THE HOST ABI NAME DID NOT CHANGE, AND THE SYMBOL SET GOT BIGGER.** A wasm import's
 module name comes from the FFI declaration in the source, and `moonbitlang/core/async`
 still declares its host externs under the name `moonbitlang/async` — so the host
-supplies the same module as before. What changed is the set: **90 → 93** on 2026-11-09 and
-**93 → 94** on 2026-11-28 (0655, when the tool began writing the report file), and the
-contract is now **94** — the floor that serves both the local build and the published one.
+supplies the same module as before. What changed is the set: **90 → 93** on 2026-11-09,
+**93 → 94** on 2026-11-28 (0655, when the tool began writing the report file) and
+**94 → 96** on 2026-12-12 (0671, when the tool began reading an environment variable), and the
+contract is now **96** — the floor that serves both the local build and the published one.
 
 | | symbols |
 |---|---|
 | **new** | `stdio/get_stdio_handle`, `thread_pool/get_read_console_result`, `thread_pool/make_read_console_job`, `thread_pool/make_write_console_job`, `thread_pool/run_job` |
 | **gone** | `io/errno_is_read_EOF/windows`, `thread_pool/errno_is_cancelled` |
 | **new (0655)** | `thread_pool/make_mkdir_job` |
+| **new (0671)** | `c_buffer/blit_from_c`, `c_buffer/length` |
 
 **AND THE FLOOR WENT UP WITH IT, WHICH IS THE PART TO READ TWICE.** MEASURED: the
-standalone `moonbitlang/async` 0.22.5 covers only **89** of the 94 — it has
-`stdio/get_stdio_handle` and none of the four `thread_pool` additions. The bundled
-`moonbitlang/core` **0.10.21+06da1ed44** declares 213 externs and covers all 94. So:
+standalone `moonbitlang/async` 0.22.5 covers only **91** of the 96 — it has
+`stdio/get_stdio_handle` and none of the five `thread_pool` symbols the contract names. The bundled
+`moonbitlang/core` **0.10.21+06da1ed44** declares 213 externs and covers all 96. So:
 
 > **0.4.45 and later need a MoonBit toolchain bundling `moonbitlang/core` 0.10.21+06da1ed44
 > or later** — moon 0.1.20261117 or later. A toolchain that still bundles the standalone
@@ -198,6 +202,26 @@ file goes into. So the contract is **94** symbols again, and the toolchain that 
 floor still covers every one of them: its bundled core declares the symbol. A floor that does
 not name a symbol the artifact needs fails on every host that has it, which is the other
 direction of the same failure.
+
+**AND THE LIST GREW AGAIN, ON 2026-12-12, BECAUSE THE TOOL NOW READS AN ENVIRONMENT
+VARIABLE.** MEASURED, from the artifacts' own import sections: the published 0.7.0
+artifact imports **95** symbols, this tree's own release build imports the **same** 95 —
+the two sets are identical — and **two** of them were outside the contract:
+`c_buffer/blit_from_c` and `c_buffer/length`. They got there through
+`@env.get_env_var`, which goes through the core's `EnvSnapshot`; `EnvSnapshot::length`
+and `EnvSnapshot::copy` are the two `moonbitlang/async` externs it needs. A symbol
+outside the contract is the direction that **drops users**, so the contract has to
+name them: it is **96** symbols now.
+
+**AND THE FLOOR DID NOT MOVE, WHICH IS THE PART TO READ TWICE.** MEASURED, in the
+core's own history: `c_buffer/length` is declared in `async/tls/tls.wasm.mbt` at core
+commit `9bc14cb` (2026-11-10) and `c_buffer/blit_from_c` in
+`async/internal/c_buffer/c_buffer.wasm.mbt` at `0153c9d0` (2026-10-29) — so the core the
+floor names (0.10.21+06da1ed44, carried by the `moon 0.1.20261117` toolchain of
+2026-11-17) already declared **both**. The list grows and the floor stays, exactly as
+it did on 2026-11-28. MEASURED too: the standalone `moonbitlang/async` 0.22.5 covers
+**91** of the 96 and declares 223 ABI externs of its own — it is still a host that
+cannot instantiate this artifact.
 
 The failure arrives before the analyzer runs a single line:
 
@@ -781,12 +805,12 @@ implements, and the one place where the framework and this tree disagree — are
 Every declaration or expression form it reads past **without analysing** is reported as a
 notice, and the notice is a statement about the tool, not about your code — so it is
 rendered **`notice:`**, a label of its own rather than a borrowed `error:`. Measured on this
-project's own source (295 files), with the per-file printing cap lifted so the count is the
+project's own source (296 files), with the per-file printing cap lifted so the count is the
 whole finding set:
 
 | notice | n | | notice | n |
 |---|---:|---|---|---:|
-| `test` declaration | 1908 | | `const` declaration | 7 |
+| `test` declaration | 1918 | | `const` declaration | 7 |
 | `if` expression | 102 | | `short lambda` | 8 |
 | `struct` declaration | 121 | | `type` declaration | 7 |
 | `anonymous function literal` | 48 | | `try` expression | 1 |
@@ -795,7 +819,7 @@ whole finding set:
 Removing one of those rows needs an AST node for that form, which is why they are features
 and not notices to be reworded. The distinction that matters is not the wording but the
 **position**: **159** of them sit inside a function's extent and can switch that body's
-audit off, so they are printed one per line; the other **2082** sit outside every function's
+audit off, so they are printed one per line; the other **2092** sit outside every function's
 extent, hide nothing, and are counted by shape in one table at the end of the scan.
 
 **The split is the analyzer's own geometry, and it is a position rather than a wording.**
@@ -875,7 +899,7 @@ false positive on correct code.
 Measured, and the number is the reason this is worth reading. With the region suppression
 switched off — one line in `Walker::holes_in`, and the diff against the shipped build —
 the tool produces **707** `UnusedLocal` and **1,350** `UnusedParam` findings across the
-seven pinned corpora and this repository's own source — the same 295 files the notice table
+seven pinned corpora and this repository's own source — the same 296 files the notice table
 above counts, with `_verify/` excluded because it holds no tracked source, so the pair is
 reproducible from a clean checkout. With it on, as it ships, it
 produces **one** of them: a local assigned and never read, in `moonbit_labeler`. So the
@@ -2147,25 +2171,25 @@ subscript while `x` has three, so a variable with exactly one definition keeps i
 phi-functions"* and *"May introduce inefficiency problem when translating to machine code (due to
 copy operations)"* — and neither claim carries a number. On the lecture's own twelve-instruction
 program: **8** variables become **16** versions, **8** phi-functions appear, and taking them away
-would need **16** copies. Over this project's own source — 277 files, 1,478 functions, 9,569
-instructions of 3AC — the same measurement gives **1,204** variables becoming **2,879** versions,
+would need **16** copies. Over this project's own source — 278 files, 1,479 functions, 9,570
+instructions of 3AC — the same measurement gives **1,205** variables becoming **2,880** versions,
 **993** phi-functions and **2,489** copies. The claim is not a figure of speech.
 
 The measurement is a mode of the scanner, `--ssa-cost`, and it prints one line:
 
 ```
-SSA-COST	files=277	unreadable=0	functions=1478	converted=5	partial=1473	declined=6792	…
+SSA-COST	files=278	unreadable=0	functions=1479	converted=5	partial=1474	declined=6798	…
 ```
 
 It reports its **coverage** beside the numbers, because a number without its coverage is half a
-number: the files read, the functions measured, and the statements the lowering declined (6,792
+number: the files read, the functions measured, and the statements the lowering declined (6,798
 of them — the 3AC layer converts the statements it understands and counts the rest). The release
 gate pins the line, so the next increment that moves it has to move the pin on purpose.
 ## Verification
 
 ```bash
 moon check --target all --deny-warn   # 0 errors, 0 warnings (js / native / wasm / wasm-gc)
-moon test --deny-warn                # 1908/1908 on wasm; 1737/1737 on js and wasm-gc
+moon test --deny-warn                # 1918/1918 on wasm; 1747/1747 on js and wasm-gc
 moon run src/cli                     # program demo + file-kind demo + sample machine audit
 ```
 
@@ -2317,6 +2341,7 @@ and is not named here is a stage a reader cannot find:
     the let pattern annotation: the three paths that never asked, measured
     the exit code of a chained check: every stage, not the last one, measured
     the interpolation lookahead and the directory count, measured against the toolchain
+    the host contract, the symbols the artifact asks for, and a floor that did not move
 
 The list is DERIVED from `_verify/release.ps1` and checked by
 `_verify/check_readme_links.ps1`, so a stage added to the gate and not named here makes

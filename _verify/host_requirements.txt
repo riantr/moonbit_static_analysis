@@ -86,22 +86,27 @@
 #
 # `min-host-core` is the bundled `moonbitlang/core` whose `core/async` declares
 # an extern set covering the symbols below. It was MEASURED, not guessed:
-# the standalone `moonbitlang/async` 0.22.5 covers only 89 of the 93 (it has
-# `stdio/get_stdio_handle` and neither of the four thread_pool additions), so a
+# the standalone `moonbitlang/async` 0.22.5 covers only 91 of the 96 (it has
+# `stdio/get_stdio_handle` and none of the five `thread_pool` symbols the
+# contract names -- `get_read_console_result`, `make_openat_job`,
+# `make_read_console_job`, `make_write_console_job` and `run_job`), so a
 # toolchain still bundling the standalone module CANNOT instantiate this
 # artifact. The bundled core 0.10.21+06da1ed44 -- the one the `moon 0.1.20261117`
-# toolchain carries -- and that toolchain's runtime together cover all 93: the
-# runtime supplies the one symbol (`thread_pool/make_openat_job`) that no core
-# declares.
+# toolchain carries -- declares every one of the symbols below. MEASURED 0671:
+# `thread_pool/make_openat_job` included, at
+# `core/async/internal/event_loop/thread_pool.wasm.mbt:286`.
 #
-# `min-host-toolchain` is NEW (0606), and it exists because ONE symbol is not
-# the core's to provide. `thread_pool/make_openat_job` -- the file-IO job the
-# registry's builder emitted -- is declared by no core, and the toolchain's
-# RUNTIME implements it, as `moonbit_rt_make_openat_job` in
-# `~/.moon/lib/runtime/fs.c`. So the floor is the TOOLCHAIN (`moon
-# 0.1.20261117`), and the gate checks the toolchain's core AND its runtime.
+# `min-host-toolchain` is NEW (0606), and it exists because the FLOOR is the
+# toolchain that carries that core. When 0.10.21 replaced 0.10.20, ONE symbol
+# was not the core's to declare: `thread_pool/make_openat_job` -- the file-IO
+# job the registry's builder emitted -- had no declaring core, and the
+# toolchain's RUNTIME implements it as `moonbit_rt_make_openat_job` in
+# `~/.moon/lib/runtime/fs.c`. 0.10.21 declares it, so what the floor needs is a
+# toolchain with BOTH layers: a core that declares the extern and a runtime
+# that implements it. The gate checks the toolchain's core AND its runtime.
 # MEASURED on this host: the core declares 213 externs, the runtime implements
-# 288 `moonbit_rt_*` names, and the UNION of the two covers all 94 symbols below.
+# 289 `moonbit_rt_*` names, and the UNION of the two covers all 96 symbols below
+# (counts measured 2026-12-12; they move with the toolchain).
 #
 # The floor is a TOOLCHAIN now, not a pin: `moon.mod` no longer depends on
 # `moonbitlang/async` at all, so there is nothing in the source tree that
@@ -168,7 +173,7 @@
 min-host-core: 0.10.21+06da1ed44
 min-host-toolchain: 0.1.20261117
 host-abi-module: moonbitlang/async
-symbols: 94
+symbols: 96
 
 # --- the symbols the artifact requires from the `moonbitlang/async` HOST ABI ---
 # --------------------------------------------------------------------------
@@ -183,10 +188,28 @@ symbols: 94
 # that needed it.
 # widened to 94 on 2026-11-28 (0655): the tool writes the report file, and
 # `@fs.mkdir` needs the host's mkdir job -- `thread_pool/make_mkdir_job`.
+# widened to 96 on 2026-12-12 (0671): the artifact asks for TWO symbols this
+# contract did not name -- `c_buffer/blit_from_c` and `c_buffer/length` -- and
+# the direction is the one that DROPS USERS.  MEASURED, from the artifacts'
+# own import sections: the PUBLISHED 0.7.0 artifact imports 95 symbols, this
+# tree's own release build imports the SAME 95 (the two sets are identical),
+# and the two symbols outside the contract are exactly those.  The source
+# that reached them is `@env.get_env_var`, added in the 0.7.0 cycle: it goes
+# through the core's `EnvSnapshot`, and `EnvSnapshot::length` and
+# `EnvSnapshot::copy` are the two `moonbitlang/async` externs it needs.
+# THE FLOOR DOES NOT MOVE.  MEASURED, in the core's own history:
+# `c_buffer/length` is declared in `async/tls/tls.wasm.mbt` at core commit
+# 9bc14cb (2026-11-10) and `c_buffer/blit_from_c` in
+# `async/internal/c_buffer/c_buffer.wasm.mbt` at 0153c9d0 (2026-10-29) -- so
+# the core that the floor names (0.10.21+06da1ed44, carried by the
+# `moon 0.1.20261117` toolchain of 2026-11-17) already declared BOTH.  So
+# the LIST grows and the floor stays, exactly as 0655 did.
 # --------------------------------------------------------------------------
 
+c_buffer/blit_from_c
 c_buffer/free
 c_buffer/is_null
+c_buffer/length
 c_buffer/new
 event_bus/create
 event_bus/destroy

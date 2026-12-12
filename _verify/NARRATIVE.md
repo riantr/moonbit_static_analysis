@@ -29135,3 +29135,189 @@ the package exactly as the two READMEs do.
 ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ 
 ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ 
 ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ 
+
+## 0671 -- THE CONTRACT NAMED 93 OF THE 95 SYMBOLS THE ARTIFACT ASKS FOR, AND A TAGGED RELEASE HAD NO ROW (INCREMENT 0671)
+
+⇒ ⇒ 这一章覆盖 **0671** 一个增量，而它**没有改一行分析器代码**：改的是**账**。
+⇒ ⇒ 而账的错法有四种，门禁把四种**各自点名**，因为它们是**四件事**：
+  ⇒ ⇒ ⇒ ⇒ 契约窄了（产物要的符号有两个没被点名）；契约窄了的**自测对照**跟着红；
+⇒ ⇒ 一份随包文档贴的是**另一台核心**印出来的扫描输出；一条**被 tag 过的发布**
+⇒ ⇒ 在记录里**没有那一行**。
+  ⇒ ⇒ ⇒ ⇒ 把它们当成一个缺陷去修，会修错三个方向。
+
+### 1. FOUR RED STAGES, AND NOT ONE LINE OF THE ANALYZER CHANGED
+
+⇒ ⇒ 0.7.1 的发布门禁跑在这棵树上，红了**四个**阶段，而每一个都是门禁**自己**的名字：
+
+    host-requirements
+    host-requirements-selftest
+    output-examples
+    transfer-scope
+
+⇒ ⇒ 而这一轮 `src/` **一个字节都没动**：公开表面新增 **0**、移除 **0**，
+⇒ ⇒ 测试断言仍是 **1,918**，变异门禁仍是 **89** 道（没有新增）。
+  ⇒ ⇒ ⇒ ⇒ 所以四个红项**不是分析器的行为**，是分析器**记账**的方式：
+       ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ 一条下限必须点名产物**真正要的东西**；而**「这一轮没改代码」**
+       ⇒ ⇒ 不是「这一轮没有账要补」的理由 —— 账会自己变旧，
+       ⇒ ⇒ 而旧的那一份**不会自己响**。
+
+### 2. THE CONTRACT WAS NARROWER THAN THE ARTIFACT, IN THE DIRECTION THAT DROPS USERS
+
+⇒ ⇒ 实测，从产物**自己的 import 段**读（门禁的读取器与本轮的独立读取器一致）：
+
+    the artifact asks for            95 symbols from `moonbitlang/async`
+    the contract named               93 of them
+    in the contract, build skips it  `thread_pool/make_fsync_job`
+    outside the contract             `c_buffer/blit_from_c`, `c_buffer/length`
+
+⇒ ⇒ 方向决定严重程度：**契约窄于产物**时，宿主必须提供一个契约**没承诺**的符号
+  ⇒ ⇒ ⇒ ⇒ 那是**坑掉用户**的方向 —— 也是门禁把它当失败的那一个方向
+  ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ 反方向（契约宽于产物）意味着一个**旧构建**要的符号，
+       ⇒ ⇒ 而地板照样提供它 —— 那是**地板的本意**，一条 note，不是失败。
+
+⇒ ⇒ **这不是 registry 的构建器跑偏了。** 实测：**已发布的 0.7.0 产物要的也是同一组
+⇒ ⇒ 95 个**，两个集合**双向差集都为空** ⇒ ⇒ 这棵树与注册表的构建器这一次是**同一份清单**，
+⇒ ⇒ 清单本身**少写了两个名字**。
+
+⇒ ⇒ **两个符号是从哪一行源码进来的。** 是 `@env.get_env_var`（0.7.0 那个周期引入，
+⇒ ⇒ commit `dbfd95a`）：它走 core 的 `EnvSnapshot`，而 `EnvSnapshot::length` 与
+⇒ ⇒ `EnvSnapshot::copy` 就是它需要的两个 `moonbitlang/async` extern，落名
+⇒ ⇒ `c_buffer/length` 与 `c_buffer/blit_from_c`。
+  ⇒ ⇒ ⇒ ⇒ 所以欠这笔账的增量是 **0.7.0**，不是 0670 —— 0670 的 diff
+  ⇒ ⇒ 碰不到这条路径（它只改 lexer 的两个前瞻，见上一章）。
+
+⇒ ⇒ **契约现在是 96。** 产物仍然只要 95，契约比它**宽 1**，而那 1 个是
+⇒ ⇒ `thread_pool/make_fsync_job`：一个**旧产物**要过、而今天的工具链**仍然提供**
+⇒ ⇒ 的符号 ⇒ ⇒ 一条与构建**恰好相等**的清单不是下限，是一面**镜子**
+⇒ ⇒ （0606 的原话：a mirror is a floor's opposite）。
+
+### 3. THE FLOOR DID NOT MOVE, AND THAT IS A MEASUREMENT
+
+⇒ ⇒ 契约长大有两种合法姿势：**抬高地板**，或者**证明**地板已经覆盖了长进来的部分。
+⇒ ⇒ 这一轮是后者，而它是**量**出来的：
+
+    symbol                declared at                                   core commit   date
+    c_buffer/length       async/tls/tls.wasm.mbt                        9bc14cb       2026-11-10
+    c_buffer/blit_from_c  async/internal/c_buffer/c_buffer.wasm.mbt     0153c9d0      2026-10-29
+
+    （core 的 git 对象没能 fetch 下来 —— `git fetch --depth 1` 被网络重置 ——
+     所以是按 commit SHA 从 raw.githubusercontent.com 读的文件本身。）
+
+⇒ ⇒ 而地板点名的那个 core 是 `0.10.21+06da1ed44`，由 2026-11-17 的
+⇒ ⇒ `moon 0.1.20261117` 工具链带着 ⇒ ⇒ 两条声明**都早于**这个日期
+  ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ 所以地板**本来就**提供得了这两个符号
+       ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ 于是这是**清单长大、地板不动** —— 是**量**出来的，
+       ⇒ ⇒ 不是「没动所以不动」的默认值 ⇒ ⇒ 一个默认值**不是**证据。
+
+⇒ ⇒ **而地板的可满足性在这一台机器上被逐符号量了一遍：**
+
+    the bundled core declares        213 host externs, and declares ALL 96
+    the runtime implements           289 `moonbit_rt_*` names
+    the standalone async 0.22.5      223 ABI externs, covers only 91 of 96
+                                     (missing: five `thread_pool/*` symbols)
+
+⇒ ⇒ 第三行是**下限存在的理由**：只自带独立模块的工具链**实例化不了**这个产物。
+  ⇒ ⇒ ⇒ ⇒ 而这一次逐符号测量**推翻了仓库里自己的三句话**：
+       ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ `_verify/host_requirements.txt` 头部说运行时提供「没有任何 core
+            ⇒ ⇒ 声明」的 `thread_pool/make_openat_job`，而那句还写着 `all 93`；
+            ⇒ ⇒ 实测：core **声明了**它（`core/async/internal/event_loop/
+            ⇒ ⇒ thread_pool.wasm.mbt:286`），运行时的实现是
+            ⇒ ⇒ `moonbit_rt_make_openat_job`（`~/.moon/lib/runtime/fs.c`）。
+       ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ 两份 README 说运行时实现 **288** 个 `moonbit_rt_*` 名字 —— 实测 **289**。
+       ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ `moon.mod` 的注释重复了「no core declares it」那一句。
+       ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ 三处都按**这一次的实测**改写，且每一处**带上日期**：
+            ⇒ ⇒ 一个「现在的」数字，是一个会被下一次工具链刷新改掉的账；
+            ⇒ ⇒ 「某处写着呢」不是证据，证据是**这一次**从产物与工具链里读出来的。
+
+### 4. THE TAGGED RELEASE HAD NO ROW, AND THE GATE NAMED IT BY RELEASE
+
+⇒ ⇒ 门禁说的不是「记录写错了」，而是**少了哪一行**：
+
+    FAIL: a TAGGED release has no published-bytes row: 0.7.0
+
+⇒ ⇒ `v0.7.0` 有 tag、注册表在发、字节在盘上，而**记录里没有那一行**。
+  ⇒ ⇒ ⇒ ⇒ 那是读者核对「拿到的字节就是这次发布的字节」用的**唯一**一行。
+  ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ 而少它**没有症状**：发布、安装、扫描全都照常 ——
+       ⇒ ⇒ 所以只有一条**按 release 问「有没有行」**的检查能抓住它。
+
+⇒ ⇒ **这一行是量出来的，不是抄出来的 —— 两路量到同一个数：**
+
+    the local registry copy     re-hashed SHA-256: 2CB8074610B96DBC79969615FCFE2A164AD0BF302C6C1F088FD3876C8B675451
+                                size: 756,356 bytes
+    the registry's API          checksum: c914bfbad4784cf1dd5e303cdaf2bf1e6a0d31cb38cea1c73a9b4c379d2a8d7f
+                                created_at: 2026-12-07T23:45:08.966833+00:00
+
+    published 0.7.0  wasm 2CB8074610B96DBC79969615FCFE2A164AD0BF302C6C1F088FD3876C8B675451  756356 bytes  checksum c914bfbad4784cf1dd5e303cdaf2bf1e6a0d31cb38cea1c73a9b4c379d2a8d7f  2026-12-07T23:45:08.966833+00:00
+
+⇒ ⇒ 两路到同一个数，所以这一行是**真的**，不只是**在了**。
+  ⇒ ⇒ ⇒ ⇒ 而它只能在发布**之后**写：hash 在注册表编出字节之前**不存在** ——
+       ⇒ ⇒ 顺序写在仓库里：cut the version -> run the gate -> tag ->
+       ⇒ ⇒ CI publishes -> add the row。
+       ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ 0.7.0 的生命周期漏了最后一步；这一轮补上，
+            ⇒ ⇒ 而**不是**把它写进 0.7.1 的名下。
+
+### 5. THE DRIFTS WERE THE WORLD, NOT THE RELEASE
+
+⇒ ⇒ **output-examples。** `SKILL.md` 里贴的那行扫描器输出说
+⇒ ⇒ `IFACE types=1623 values=12532 (dirs=3)`；今天同一棵树印的是 **values=12536**，
+⇒ ⇒ 而 `types` 与 `dirs` **一个都没变** ⇒ ⇒ 根因不在源码：`~/.moon/lib/core`
+⇒ ⇒ 今天是**刷新过**的（core `1.0.0-rc2+ca74ebe6d`），而那一行是分析器
+⇒ ⇒ **读那台核心**的结果。
+
+⇒ ⇒ **checklist。** `_verify/QA_TODO.md` 引用了 `files=295 parsed=295 actionable=0
+⇒ ⇒ notices=2241`，而 pin 说 296/2251 ⇒ ⇒ 根因是增量 **0670** 自己：它加了
+⇒ ⇒ `src/lexer/lexer_0670_test.mbt` —— 一个文件、十个测试、十条 notice。
+  ⇒ ⇒ ⇒ ⇒ 清单跟着**加了文件的那个增量**一起漂了，而当时**没有人重读它**。
+
+⇒ ⇒ **而同一个增量还留下了六份没跟上的副本。** 0670 把测试套件从 **1908** 推到
+⇒ ⇒ **1918**（wasm；js 与 wasm-gc 从 **1737** 到 **1747**），自有源码从 **295** 个文件
+⇒ ⇒ 到 **296** 个，聚合 notice 从 **2082** 到 **2092**，notice 总数从 **2241** 到
+⇒ ⇒ **2251**，调用点从 **5797** 到 **5798**（未验证 **4552 -> 4553**），SSA 代价从
+⇒ ⇒ files **277** / functions **1478** / partial **1473** / declined **6792** 到
+⇒ ⇒ **278** / **1479** / **1474** / **6798** —— 而六份随包/随工作区文档**都还印着旧数**：
+⇒ ⇒ `README.md`、`README.zh.md`、`SKILL.md`、`EXTENSIONS.md`、`_verify/QA_TODO.md`，
+⇒ ⇒ 以及 `.dsh` 下的工作区技能。
+  ⇒ ⇒ ⇒ ⇒ readme-links 门禁一共点名 **29** 处，一处一份旧副本
+  ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ 修法是按它复制的那条 pin 重写每一份，而那是 **27** 个替换、
+       ⇒ ⇒ **每一个都必须在它命名的位置恰好命中一次**（实测 27/27）
+       ⇒ ⇒ ⇒ ⇒ 宽松的替换会把两个相同的旧数**只改一处**，那和第二份扫描
+           ⇒ ⇒ 并排放着是**同一个缺陷**。
+
+⇒ ⇒ 三处属于同一类账：**它们跟着世界走**，而世界今天动了两次（一次是核心刷新，
+⇒ ⇒ 一次是 0670 自己）。
+  ⇒ ⇒ ⇒ ⇒ 修法是**按今天实测重写**，不是改判据 ——
+  ⇒ ⇒ 一个贴了工具输出的数字，它的定义域就是「今天的那台机器」；
+       ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ 要它永远对，判据就必须**再量一次**，而且**带上日期** ——
+            ⇒ ⇒ 一个没有日期的「现在的」数字，就是一条会在没人注意时**过期**的账。
+
+### 6. WHAT THIS INCREMENT DID NOT MOVE, AND THE SETTLE THAT PROVES IT
+
+⇒ ⇒ 这一轮**没有**动的：`src/` 一行；公开表面（新增 0、移除 0）；测试断言 **1,918**；
+⇒ ⇒ 变异门禁 **89** 道（没有新增）；版本号仍是 **0.7.1**（一个 PATCH）。
+
+⇒ ⇒ **核对账目的是一条新门禁阶段**：`_verify/settle_0671_host_contract.ps1`，
+⇒ ⇒ **11** 行，A1–A6 / B1–B3 / C1–C2 ⇒ ⇒ 它**自己读** wasm 的 import 段 ——
+⇒ ⇒ 一个引用门禁结论的 settle，对门禁**什么都没证明**。
+
+⇒ ⇒ **每一行旁边都有对照：**
+
+  ⇒ ⇒ ⇒ ⇒ A5 是 A2/A3 的对照：A2/A3 说产物要的**没有**落在契约之外；A5 说契约并不
+       ⇒ ⇒ 等于产物 —— 它**宽 1**，而那一个被**点名**（`thread_pool/make_fsync_job`）。
+       ⇒ ⇒ 一条与产物恰好相等的契约是**镜子**，不是下限。
+  ⇒ ⇒ ⇒ ⇒ C1 是 C2 的对照：C2 说那一**行在**；C1 说本机那份已发布字节**重算**出来
+       ⇒ ⇒ 与行里的值一致 ⇒ ⇒ 行要**真**，不只是**在**。
+
+⇒ ⇒ **还有一个「先量再跑」的实例。** settle 的第一版解析器把符号表停在了
+⇒ ⇒ **第一个空行**上，而契约的 pin `symbols: 96` 后面**紧跟一个空行**，
+⇒ ⇒ 然后才是清单的注释块 ⇒ ⇒ 于是它读到 **0** 个符号，会报告契约自相矛盾。
+  ⇒ ⇒ ⇒ ⇒ **跑之前就被量出来**：pin 96、清单 0。
+  ⇒ ⇒ ⇒ ⇒ 改成按门禁的解析法读（跳过空行与注释），A1 才读到 **96 = 96**。
+       ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ 一个探针**数了它没读到的东西**，和它**数了它被告知的东西**，
+            ⇒ ⇒ 是同一种错 ⇒ ⇒ 所以 settle 的第一行必须是「契约的 pin 与清单是**一个事实**」。
+
+### 7. THE RULE THIS INCREMENT WRITES DOWN
+
+⇒ ⇒ 一条下限必须点名产物**真正要的东西** —— 而「少写的那几个」恰好是
+⇒ ⇒ **会坑掉用户**的那几个。
+⇒ ⇒ 「这一轮没改代码」**不是**「这一轮没有账要补」的理由：账会自己变旧，
+⇒ ⇒ 而旧的那一份**不会自己响**。

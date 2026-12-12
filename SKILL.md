@@ -51,7 +51,7 @@ moonx riantr/moonbit_static_analysis@0.7.1 riantr/moonbit_doubleML
 > the command needs no `/src/sa` suffix.
 >
 > **IF `moonx` SAYS `failed to instantiate … .wasm`, IT IS A TOOLCHAIN FLOOR, NOT A
-> BUG IN THE TARGET.** The host contract requires 94 symbols from
+> BUG IN THE TARGET.** The host contract requires 96 symbols from
 > `moonbitlang/async` — the FLOOR, and the host has to supply every one of them
 > at instantiation time — from the async runtime bundled with the USER's
 > toolchain.
@@ -61,7 +61,7 @@ moonx riantr/moonbit_static_analysis@0.7.1 riantr/moonbit_doubleML
 > toolchain's own `moonbitlang/core/async`, so the floor is a toolchain floor:
 > **moon 0.1.20261117 or later**, whose bundled `moonbitlang/core`
 > 0.10.21+06da1ed44 and the toolchain's runtime together cover every one of the
-> 94. A toolchain still bundling the standalone `moonbitlang/async` cannot
+> 96. A toolchain still bundling the standalone `moonbitlang/async` cannot
 > instantiate this artifact.
 > The fix on the user's side is to upgrade the MoonBit toolchain or to use an
 > older analyzer version — NOT to change the project being scanned.
@@ -74,7 +74,7 @@ understood and what it refused to guess at:
 ```
 TARGET	.repos\moonbitlang\core\0.1.20261126+3c0520448	.repos\moonbitlang\core\0.1.20261126+3c0520448
 SCANNED	1758 files under .repos\moonbitlang\core\0.1.20261126+3c0520448
-IFACE	types=1623	values=12532	(dirs=3)
+IFACE	types=1623	values=12536	(dirs=3)
 PRIVTAB	packages=133	names=12353	(package-private top-level names, sibling files only)
 CLEAN	.mbti	unchecked=0	.repos\moonbitlang\core\0.1.20261126+3c0520448/v128/pkg.generated.mbti
 FOUND	.mbt	defects=0	notices=25	unchecked=25	.repos\moonbitlang\core\0.1.20261126+3c0520448/bigint/bigint_js.mbt
@@ -278,14 +278,14 @@ for one has been told nothing about the scale. `--metrics` appends the block
 that carries the scale:
 
 ```
-METRICS	read	files=295	parsed=295	partial=0	understood=100.0%
-METRICS	calls	sites=5797	checked=1245	not-verified=4552	checked-share=21.4%	(...)
+METRICS	read	files=296	parsed=296	partial=0	understood=100.0%
+METRICS	calls	sites=5798	checked=1245	not-verified=4553	checked-share=21.4%	(...)
 METRICS	unverified-split	sig-unknown=202	not-callable=413	unresolved=0	method=3937	dotdot=0	sum=4552	not-verified=4552	(...)
-METRICS	findings	total=2241	high=0	low=0	undecided=2241	(...)
-METRICS	family	MSA-001	ParseError	severity=error	high=0	low=0	undecided=2241	total=2241
+METRICS	findings	total=2251	high=0	low=0	undecided=2251	(...)
+METRICS	family	MSA-001	ParseError	severity=error	high=0	low=0	undecided=2251	total=2251
 ```
 
-*(those are the analyzer's own tree, scanned by its own build — 295 files, every
+*(those are the analyzer's own tree, scanned by its own build — 296 files, every
 finding a declared scope limit, and a call-argument adequacy of 21.4%.)*
 
   * **read** — `parsed/files`, the same ratio the `PARSED` line prints. A file

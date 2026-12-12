@@ -268,12 +268,15 @@ way a hand-written table rots. **A QA that is not a gate is a comment.**
       actionable count — it has to, it needs the same scan for the notice table and
       the file set — but it no longer TAKES the verdict, because two assertions of
       one claim in two files is a second implementation of that claim. MEASURED:
-      `files=295 parsed=295 actionable=0 notices=2241`; the self-test plants a
+      `files=296 parsed=296 actionable=0 notices=2251`; the self-test plants a
       stale suppression in a copy and the count moves 0 -> 1. **RE-MEASURED 2026-11-21**
       (increment 0633): these counts moved in increment **0616**, which added
       `src/pipeline/pipeline_0616_test.mbt` and `src/sa/sa_0616_test.mbt` — the tree
-      0615 measured had **278** scannable files and **2114** notices, and today's tree
-      has **280** and **2128**. The pins in `_verify/release.ps1` say the same.
+      0615 measured had **278** scannable files and **2114** notices, and the tree
+      0633 measured had **280** and **2128**. **RE-MEASURED 2026-12-12**
+      (increment 0671; the counts moved with increment **0670**, which added
+      `src/lexer/lexer_0670_test.mbt`): the tree of today has **296** and **2251**.
+      The pins in `_verify/release.ps1` say the same.
 
 - [x] **T7. Register both gates.** The gate roster
       (`_verify/check_gate_roster.ps1`) enumerates the gates, and
@@ -466,8 +469,8 @@ fixed and measured.
 
 | # | candidate | the number that would rank it | step |
 |---|---|---|---|
-| C1 | the 1908 test-declaration bodies outside the subset | the largest blind region BY COUNT | 广 |
-| C2 | the 4552 unverified call sites (five reasons, three of them silent) | the largest blind region BY DEFECT RISK | 深 |
+| C1 | the 1918 test-declaration bodies outside the subset | the largest blind region BY COUNT | 广 |
+| C2 | the 4553 unverified call sites (five reasons, three of them silent) | the largest blind region BY DEFECT RISK | 深 |
 | C3 | the merge group `arg-type` hiding MSA-007/MSA-008 | how many corpus findings are merged echoes | 深 (report shape) |
 | C4 | MSA-001 never being actionable | how many corpus files are withheld | 广 |
 

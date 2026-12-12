@@ -54,7 +54,7 @@ warnings = "-0079"
 // `moonbitlang/core/async` still declares its host externs under the name
 // "moonbitlang/async". The host supplies the same MODULE as before. What
 // changed is the SET of symbols, and the set got BIGGER: the artifact now
-// requires 94, not 90.
+// requires 96, not 90.
 //
 //     + stdio/get_stdio_handle
 //     + thread_pool/get_read_console_result
@@ -62,21 +62,27 @@ warnings = "-0079"
 //     + thread_pool/make_write_console_job
 //     + thread_pool/run_job
 //     + thread_pool/make_mkdir_job  (0655: the tool writes the report file)
+//     + c_buffer/blit_from_c        (0671: the tool reads an environment variable)
+//     + c_buffer/length             (0671: the tool reads an environment variable)
 //     - io/errno_is_read_EOF/windows
 //     - thread_pool/errno_is_cancelled
 //
 // (measured from the artifact's own import section, not from a package's
 // declared externs, because the bytes are what a user instantiates -- the
-// first five on 2026-11-09, the sixth on 2026-11-28.)
+// first five on 2026-11-09, the sixth on 2026-11-28, the last two on
+// 2026-12-12.)
 //
 // THE FLOOR IS A TOOLCHAIN NOW, AND IT IS HIGHER THAN IT WAS. MEASURED: the
-// standalone `moonbitlang/async` 0.22.5 covers only 89 of the 94 -- it has
-// `stdio/get_stdio_handle` and none of the four thread_pool additions -- so a
+// standalone `moonbitlang/async` 0.22.5 covers only 91 of the 96 -- it has
+// `stdio/get_stdio_handle` and none of the five thread_pool symbols the
+// contract names -- so a
 // toolchain still bundling the standalone module CANNOT instantiate this
 // artifact. The floor is **moon 0.1.20261117 or later**: its bundled
 // `moonbitlang/core` 0.10.21+06da1ed44 and the toolchain's runtime together
-// cover all 94 -- the runtime supplies the one symbol
-// (`thread_pool/make_openat_job`) that no core declares.
+// cover all 96. The core DECLARES every one of the 96 -- `thread_pool/make_openat_job`
+// included, at `core/async/internal/event_loop/thread_pool.wasm.mbt:286` -- and the
+// runtime implements the callable (`moonbit_rt_make_openat_job` in `fs.c`); the
+// sentence that once said no core declares it is history (measured 2026-12-12).
 //
 // THAT IS THE TRADE, and it is a real one. The dependency is gone, but the
 // minimum host toolchain moved up with it, and a user on an older toolchain
@@ -90,6 +96,17 @@ warnings = "-0079"
 // bundled core AND its runtime against the contract. Raising the floor is
 // allowed -- it is a decision -- but it has to be written down here and in the
 // README.
+//
+// 0671. AND THE LIST GREW WITHOUT MOVING THE FLOOR. The artifact asks for two
+// symbols the contract did not name -- `c_buffer/blit_from_c` and
+// `c_buffer/length` -- because the tool reads an environment variable, and the
+// core's `EnvSnapshot` needs those two `moonbitlang/async` externs. The floor
+// does NOT move: MEASURED in the core's own history, `c_buffer/length` is
+// declared at core commit 9bc14cb (2026-11-10) and `c_buffer/blit_from_c` at
+// 0153c9d0 (2026-10-29), and the core this floor names -- 0.10.21+06da1ed44,
+// carried by the `moon 0.1.20261117` toolchain of 2026-11-17 -- already declared
+// BOTH. So the list is 96 symbols and the floor is still `moon 0.1.20261117 or
+// later`.
 //
 // The packages that use the runtime declare it as an experimental package: see
 // the `options("allow-experimental-packages": ...)` blocks in `moon.pkg`,
