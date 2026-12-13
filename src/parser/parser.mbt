@@ -4187,6 +4187,76 @@ fn Parser::parse_while_stmt(self : Parser, sp : @core.Span) -> @ast.Stmt {
 }
 
 ///|
+/// THE BINDERS OF A `for` HEAD.
+///
+/// Three spellings, and they are the same binders:
+///
+///   for x in xs            one NAME
+///   for k, v in entries    a comma-separated LIST of names
+///   for (a, b) in pairs    a TUPLE PATTERN in parentheses
+///
+/// THE THIRD IS ORDINARY MOONBIT, and the frontend refused to read it.
+/// `expect_name("loop variable")` wants a NAME where the `(` is, so a file
+/// written that way was reported PARTIAL with "expected loop variable" -- and
+/// a file the analyser cannot read is a file it says NOTHING about, which is
+/// the worst outcome an analyser can have. The parser's own comment said "A
+/// tuple-paren pattern `for (a, b) in ...` is not modelled and still reports",
+/// and `src/types/typegraph.mbt` had to be REWRITTEN to avoid the shape in
+/// the analyser's own source, because the self-scan read that file up to the
+/// `for` and no further.
+///
+/// SETTLED AGAINST THE COMPILER, NOT GUESSED. `_verify/settle_0673_tuple_for_binder.ps1`,
+/// 2 controls and 8 rows, GATE OK. The toolchain ACCEPTS
+///
+///   for (a) in xs          for (a, b) in pairs       for (a, b, c) in triples
+///   for (a, _) in pairs    for (a, b) in ps; len = 0 { .. }
+///
+/// and it REJECTS a NESTED pattern -- `for (a, (b, c)) in x` is REJECT(4014) --
+/// and a binder that outlives the loop (4021). So the head is a LIST of names
+/// of ANY length, a nested pattern is NOT read (the same rule `SLetDestruct`
+/// already follows for `let (a, (b, c)) = ..`), and the binder does not
+/// outlive the loop.
+///
+/// THE MODEL IS THE ONE THE COMMA FORM ALREADY HAS, so the lenses keep
+/// knowing ONE binder: a tuple head is desugared into the `$pair` loop and
+/// the destructuring `let` that the comma form uses. The element of the loop
+/// IS the tuple, and `let (a, b) = $pair` takes its two fields -- which the
+/// settle measured directly: the two halves are usable as two separate Ints
+/// (C2).
+///
+/// A ONE-HALF paren head -- `for (a) in xs` -- is the parenthesised NAME and
+/// not a tuple, and the toolchain accepts it; the reader takes the same
+/// answer, so it goes down the single-binder path.
+fn Parser::parse_for_binders(self : Parser) -> (Array[String], @core.Span) {
+  if self.at(TLParen) {
+    let _ = self.bump()
+    let (first, vsp) = self.expect_name("loop variable")
+    let names : Array[String] = [first]
+    // The comma is only another binder when a pattern name follows it, for
+    // the reason the comma form gives: `peek2_is_pattern_name` refuses `in`
+    // and `for`, so a malformed head cannot eat the keyword. A NESTED tuple
+    // is refused here too -- `(` is not a name, so the list ends and the
+    // closing paren is not where it was expected, which is the same refusal
+    // `SLetDestruct` makes for `let (a, (b, c)) = ..`.
+    while self.at(TComma) && self.peek2_is_pattern_name() {
+      let _ = self.bump()
+      let (n, _) = self.expect_name("loop variable")
+      names.push(n)
+    }
+    self.expect(TRParen, "')'")
+    return (names, vsp)
+  }
+  let (first, vsp) = self.expect_name("loop variable")
+  let names : Array[String] = [first]
+  while self.at(TComma) && self.peek2_is_pattern_name() {
+    let _ = self.bump()
+    let (n, _) = self.expect_name("loop variable")
+    names.push(n)
+  }
+  (names, vsp)
+}
+
+///|
 /// `for` as a STATEMENT, in all three of its forms. Extracted from `parse_stmt` in
 /// 0465b for the reason `parse_while_stmt` was.
 fn Parser::parse_for_stmt(self : Parser, sp : @core.Span) -> @ast.Stmt {
@@ -4202,20 +4272,11 @@ fn Parser::parse_for_stmt(self : Parser, sp : @core.Span) -> @ast.Stmt {
     return self.parse_c_for()
   }
   let _ = self.bump()
-  // One binder, or a comma-separated list of them: `for x in xs` is the
-  // common form, `for k, v in entries { ... }` is pair destructuring
-  // (measured blockers: `for k, _ in other.types {`, `for i, _ in
-  // verdicts {`). A tuple-paren pattern `for (a, b) in ...` is not
-  // modelled and still reports. The comma is only another binder when a
-  // pattern name follows it — `peek2_is_pattern_name` also refuses `in`,
-  // so a malformed `for k, in` cannot eat the keyword.
-  let (first, vsp) = self.expect_name("loop variable")
-  let names : Array[String] = [first]
-  while self.at(TComma) && self.peek2_is_pattern_name() {
-    let _ = self.bump()
-    let (n, _) = self.expect_name("loop variable")
-    names.push(n)
-  }
+  // The binders of the head: one NAME, a comma-separated LIST of them, or a
+  // TUPLE PATTERN in parentheses. Three spellings and one model -- see
+  // `parse_for_binders`, which is where the tuple form is read and where the
+  // settle that decided it lives.
+  let (names, vsp) = self.parse_for_binders()
   if !self.at_name("in") {
     self.err("expected 'in'", self.span())
   } else {
@@ -4347,6 +4408,13 @@ fn Parser::parse_for_stmt(self : Parser, sp : @core.Span) -> @ast.Stmt {
   //   for $pair in entries { let (k, v) = $pair; body }
   // `$` never lexes into a name, so the head binder cannot collide with
   // user code; a `_` binder is covered by the audit's discard exemption.
+  //
+  // THE TUPLE-PAREN HEAD COMES THROUGH HERE TOO, and the reason it can is
+  // that the element of the loop IS the tuple: `for (a, b) in pairs` is
+  // `for $pair in pairs { let (a, b) = $pair; body }`, which is the same
+  // desugar with the same nodes. The settle measured that the two halves
+  // are separate bindings (C2), so the destructuring `let` is what the
+  // source says and not a second spelling of it.
   let body2 : Array[@ast.Stmt] = []
   body2.push({
     span: sp,
