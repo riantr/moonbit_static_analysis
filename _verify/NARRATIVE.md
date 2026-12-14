@@ -29716,6 +29716,32 @@ the package exactly as the two READMEs do.
    保持 13 不动。改的是 `$PERFN_DEMOTED['moonbit_core']` 与 `$PERFN_DEMOTED_TOTAL`
    （16 → 18），并附 # 0673. 注记。
 
+### 15. 发布之后：0.7.3 的字节行，以及用发布的那一份重新取的记录
+
+⇒ ⇒ `-SkipMutations` 门禁全绿之后：打 annotated tag `v0.7.3`（指向 `5d12066`），
+   master 与 tag 推到 gitee 和 github（github 的 tag push 触发 publish.yml）。注册表随后
+   把 0.7.3 摆出来（`latest_version` = 0.7.3）⇒ ⇒ 字节行是量出来的，两条独立的路：
+
+    the local registry copy    0.7.3  wasm sha256 F8A09696C50B3CDC1146CCB0A3CECB6C9A1D52762323E045F749885E15CBAC4E
+                                      size 759,244 bytes
+    the registry's index       0.7.3  checksum 2d0bbfb616833b5e55e424ff1bab7c04249c91b39b061f55bad401d45dfc8306
+                                      created_at 2026-12-14T17:24:27.423853+00:00
+    the checksum IS the ZIP    0.7.3.zip sha256 2d0bbfb616833b5e55e424ff1bab7c04249c91b39b061f55bad401d45dfc8306
+
+⇒ ⇒ 行（门禁对每一行重新 hash 本机那一份，对不上就红）：
+
+    published 0.7.3  wasm F8A09696C50B3CDC1146CCB0A3CECB6C9A1D52762323E045F749885E15CBAC4E  759244 bytes  checksum 2d0bbfb616833b5e55e424ff1bab7c04249c91b39b061f55bad401d45dfc8306  2026-12-14T17:24:27.423853+00:00
+
+⇒ ⇒ 发布之后，两个只有注册表到位才跑得了的检查都绿了，而 READMEs 不需要再改：
+   `check_lunaflow_scan.ps1 -Live` —— 用**发布的 0.7.3** 重跑记录（`moonx
+   riantr/moonbit_static_analysis@0.7.3 riantr/LunaFlow@0.1.46`）：files 93 / parsed 91 /
+   actionable 3 / notices 830 / unreliable 24 / withheld 0 / unchecked 3467 / total 857 /
+   notparse 2 全部 OK，`LUNAFLOW SCAN OK`；`selfscan_published.ps1` —— 发布的 0.7.3
+   自扫 298 个文件、parsed 298/298、actionable=0、notices=2265、unchecked=4765，GATE OK。
+   ⇒ ⇒ 发布版取的那一份 capture 与仓库里提交的 fixture 按行多重集比对，**只有三行不同**：
+   两行带临时目录的 `Fetching` / `Success` 路径，以及 `OUT` 行的时间戳（`132403Z` 对
+   `172506Z`）—— 记录本身逐行相同。
+
 ## 0675 -- THREE SHAPES WERE BEING TOLD ONE SENTENCE, AND ONE OF THEM NAMED A DEFECT THE READER DOES NOT HAVE (INCREMENT 0675)
 
 ### 1. WHAT THE MEASUREMENT SAID
