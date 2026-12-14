@@ -67,7 +67,7 @@ pub fn ir_bb(ir : Ir) -> Bb {
     pred: pred_of(succ),
     entry: ir_entry(ir, block_of),
     exits: ir_exits(ir, blocks),
-    skipped: ir.skipped,
+    skipped: ir.skipped_count(),
   }
 }
 

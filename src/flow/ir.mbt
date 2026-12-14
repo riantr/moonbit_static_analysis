@@ -113,25 +113,299 @@ pub(all) enum IrInst {
 }
 
 ///|
-/// A three-address program: a list of instructions, a label table, and a count
-/// of what this lowering did not convert.
+/// WHY this lowering did not convert something.
+///
+/// ONE VARIANT PER AST FORM THIS LOWERING DOES NOT CONVERT, plus the two
+/// refusals that depend on the CONTEXT rather than on the form. Before this
+/// existed the lowering carried one integer and bumped it at nine places, and
+/// five of those nine answered for two or three different forms at once
+/// (`SFunc` with `SLocalFunc`; `SLetDestruct` with `STail` with `SNoBreak`;
+/// `SFor` with `SForUpdate`), while the operand arm answered for EVERY
+/// expression form it did not handle, in a single `_ =>`.
+///
+/// WHY THAT MATTERED, AND IT IS THE WHOLE INCREMENT: that integer reached 6807
+/// on this project's own source, and a reader could not tell whether the
+/// analyzer was too weak or was declining to guess. Those are opposite facts --
+/// a CAPABILITY GAP versus a CORRECT REFUSAL -- and an integer that adds them
+/// together makes them look identical. So the axis is not "a count per reason",
+/// it is "the two facts are told apart", and the class is part of the id.
+///
+/// IT IS AN ENUM AND NOT A STRING ID, and the difference is not cosmetic: a
+/// string misspelt at a call site becomes a new reason that nothing complains
+/// about, while a variant that `@ast.EKind` or `@ast.SKind` gains, and this
+/// file's `parts` does not handle, makes `parts` STOP COMPILING. The compiler
+/// is the gate here, and it is the only gate that can be: the reasons are a
+/// property of the AST, and the AST is a type.
+///
+/// THE IDS ARE STABLE AND ARE NOT RENUMBERED. `id` is `"<class>/<name>"`, the
+/// class is `gap` or `refuse`, and a name is never reused for a different
+/// reason. A table read from two versions can therefore be compared cell by
+/// cell, which is what publishing it is for. `name` is derived from the AST
+/// variant's own name so the two cannot drift apart in a reader's head.
+#derive(Eq)
+pub(all) enum Decline {
+  // --- a STATEMENT this lowering did not convert -------------------------
+  /// A store THROUGH a place: `x.f = e`, `xs[i] = e`, `p.0 = e`.
+  ///
+  /// ONE REASON AND NOT THREE, and this is a decision rather than a shortcut.
+  /// `@ast` says the target of an `SAssign` is one of `EName` / `EField` /
+  /// `EIndex` / `ETupleField` (`ast.mbt:618`), and the three non-name ones are
+  /// declined for ONE reason: this IR has no place model and no address
+  /// arithmetic, so "the destination is a place" is the whole story whatever
+  /// the place is spelled like. Three ids that always move together would be
+  /// three numbers that look like three facts.
+  AssignPlace
+  /// `break` with no loop around it: there is nothing to jump to.
+  DanglingBreak
+  /// `continue` with no loop around it.
+  DanglingContinue
+  /// A top-level `fn` inside a body -- a separate program unit.
+  NestedFunc
+  /// `fn go() { .. }` inside a block. Its own body, like `NestedFunc`.
+  LocalFunc
+  /// `let (a, b) = e`: several names bound at once.
+  LetDestruct
+  /// The body's own trailing expression, whose value is the function's.
+  TailExpr
+  /// `while .. { } nobreak { .. }` -- the block that runs on a non-break exit.
+  NoBreak
+  /// `for pat in e { .. }`.
+  ForLoop
+  /// A C-style `for`'s update clause: `for i = 0; ..; i = i + 1`.
+  ForUpdate
+  // --- an EXPRESSION this lowering did not convert -----------------------
+  /// An integer literal past this analyzer's fixed bound, or one carrying an
+  /// `L` / `U` / `UL` suffix for a wider type.
+  OperandBigInt
+  /// A float literal. This IR's constants are text, and no float text is built.
+  OperandFloat
+  /// A string literal, plus the names its `\{..}` interpolations reference.
+  OperandStr
+  /// A character literal `'x'`.
+  OperandChar
+  /// A list literal `[a, b]`.
+  OperandList
+  /// A field read `b.f` -- an address computation this IR does not have.
+  OperandField
+  /// An index read `xs[i]` -- the same missing address computation.
+  OperandIndex
+  /// A method call `recv.name(args)`.
+  OperandMethodCall
+  /// A `..` chain link `recv..name(args)`.
+  OperandDotDot
+  /// A comprehension `[ for x in xs => e ]`.
+  OperandComp
+  /// A struct literal `T::{ f: e }`.
+  OperandStruct
+  /// A block used as an expression, `let x = { .. }`.
+  OperandBlock
+  /// A tuple expression, and the unit value `()` with it.
+  OperandTuple
+  /// A range `a..<b`.
+  OperandRange
+  /// A regex literal `re".."`.
+  OperandRegex
+  /// A regex capture `re".." as name`.
+  OperandAsBind
+  /// A tuple field read `pair.0`.
+  OperandTupleField
+  /// An `is` test, `base is Pattern`.
+  OperandIs
+  /// A trait-object cast, `base as &Trait`.
+  OperandCast
+  /// `expr catch { .. }`.
+  OperandCatch
+  /// `try expr catch { .. } noraise { .. }`.
+  OperandNoRaise
+  /// A `match` expression. The arms are read by the lenses; joining their
+  /// values into one is what this IR has no form for.
+  OperandMatch
+}
+
+///|
+/// The two families, and they are the reason this increment exists: a reason is
+/// either a capability this lowering does not have, or a jump it correctly does
+/// not make. A reader of the published table can add up one column without
+/// adding up the other.
+fn Decline::parts(self : Decline) -> (String, String) {
+  match self {
+    AssignPlace => ("gap", "stmt-assign-place")
+    DanglingBreak => ("refuse", "stmt-dangling-break")
+    DanglingContinue => ("refuse", "stmt-dangling-continue")
+    NestedFunc => ("gap", "stmt-nested-func")
+    LocalFunc => ("gap", "stmt-local-func")
+    LetDestruct => ("gap", "stmt-let-destruct")
+    TailExpr => ("gap", "stmt-tail-expr")
+    NoBreak => ("gap", "stmt-nobreak")
+    ForLoop => ("gap", "stmt-for-loop")
+    ForUpdate => ("gap", "stmt-for-update")
+    OperandBigInt => ("gap", "expr-bigint")
+    OperandFloat => ("gap", "expr-float")
+    OperandStr => ("gap", "expr-str")
+    OperandChar => ("gap", "expr-char")
+    OperandList => ("gap", "expr-list")
+    OperandField => ("gap", "expr-field")
+    OperandIndex => ("gap", "expr-index")
+    OperandMethodCall => ("gap", "expr-method-call")
+    OperandDotDot => ("gap", "expr-dotdot")
+    OperandComp => ("gap", "expr-comp")
+    OperandStruct => ("gap", "expr-struct")
+    OperandBlock => ("gap", "expr-block")
+    OperandTuple => ("gap", "expr-tuple")
+    OperandRange => ("gap", "expr-range")
+    OperandRegex => ("gap", "expr-regex")
+    OperandAsBind => ("gap", "expr-as-bind")
+    OperandTupleField => ("gap", "expr-tuple-field")
+    OperandIs => ("gap", "expr-is")
+    OperandCast => ("gap", "expr-cast")
+    OperandCatch => ("gap", "expr-catch")
+    OperandNoRaise => ("gap", "expr-noraise")
+    OperandMatch => ("gap", "expr-match")
+  }
+}
+
+///|
+/// The reason's published id: `"<class>/<name>"`, stable across versions.
+pub fn Decline::id(self : Decline) -> String {
+  let (class_, name) = self.parts()
+  "\{class_}/\{name}"
+}
+
+///|
+/// The reason's family -- `gap` or `refuse`. Nothing else is possible, because
+/// `parts` answers for every variant and every arm answers with one of the two.
+pub fn Decline::family(self : Decline) -> String {
+  self.parts().0
+}
+
+///|
+/// One reason and how many times it was given.
+///
+/// THE COUNT IS NOT `mut`: an entry is REPLACED, never edited, so nothing can
+/// hold a half-updated count.
+pub(all) struct DeclineCount {
+  reason : Decline
+  count : Int32
+}
+
+///|
+/// Is `a` before `b` in the published row order?
+///
+/// IT IS NOT `a < b`, AND THAT IS A MEASURED FACT RATHER THAN A STYLE CHOICE.
+/// This toolchain's `String` comparison is LENGTH FIRST, so it is not the
+/// lexicographic order a table of ids has to be sorted in. MEASURED, on this
+/// toolchain: `"gap/stmt-for-loop" > "gap/stmt-nobreak"` answers `true`, which
+/// no lexicographic order can answer (`f` < `n`), while `"gap/stmt-local-func"
+/// < "gap/stmt-let-destruct"` answers `true`, which both orders agree on --
+/// which is why one row would not have settled it. The seven-row trace is in
+/// the 0673 record.
+///
+/// So the order is built here, BYTE BY BYTE, and the doc claim "ordered by id"
+/// is true of this function and of nothing else in this tree.
+fn name_lt(a : String, b : String) -> Bool {
+  let mut i = 0
+  while i < a.length() && i < b.length() {
+    let x = a[i].to_int()
+    let y = b[i].to_int()
+    if x != y {
+      return x < y
+    }
+    i = i + 1
+  }
+  a.length() < b.length()
+}
+
+///|
+/// Add `times` occurrences of `reason`, keeping `counts` in the published order.
+///
+/// BOTH THE LOWERING AND THE WHOLE-TREE SUM CALL THIS ONE FUNCTION, and that is
+/// why it is public inside the module: two merge routines would be two
+/// orderings, and the published table's row order would then depend on which
+/// one produced it. The order is the id's bytes ascending (see `name_lt`),
+/// which is a property of the NAME and not of the variant's position in the
+/// enum -- so declaring a new variant cannot renumber the rows of a table that
+/// has already been published.
+pub fn add_decline(
+  counts : Array[DeclineCount],
+  reason : Decline,
+  times : Int32,
+) -> Unit {
+  if times <= 0 {
+    return
+  }
+  let key = reason.id()
+  let mut i = 0
+  while i < counts.length() {
+    let d = counts[i]
+    if d.reason == reason {
+      counts[i] = { reason, count: d.count + times, }
+      return
+    }
+    if name_lt(key, d.reason.id()) {
+      // Insert before `i`. The array grows by one and the tail shifts right.
+      counts.push(d)
+      let mut j = counts.length() - 1
+      while j > i {
+        counts[j] = counts[j - 1]
+        j = j - 1
+      }
+      counts[i] = { reason, count: times, }
+      return
+    }
+    i = i + 1
+  }
+  counts.push({ reason, count: times, })
+}
+
+///|
+/// The total over a table -- the only place the total is computed.
+pub fn declines_total(counts : Array[DeclineCount]) -> Int32 {
+  let mut n = 0
+  let mut i = 0
+  while i < counts.length() {
+    n = n + counts[i].count
+    i = i + 1
+  }
+  n
+}
+
+///|
+/// A three-address program: a list of instructions, a label table, and the
+/// reasons this lowering did not convert something.
 ///
 /// THE LABELS ARE RESOLVED TO INSTRUCTION INDICES, so a jump target is an
 /// index and not a name. The lecture's rules (p.55) are about POSITIONS in a
 /// sequence of instructions, and a label that has to be looked up is a label
 /// that can be looked up wrongly.
+///
+/// THE THIRD FIELD USED TO BE ONE INTEGER (`skipped : Int32`) AND IS NOW A
+/// TABLE. It is the same contract `cfg_of` has and for the same reason -- a
+/// graph that quietly drops a statement is worse than no graph, because every
+/// analysis built on it would be sound-looking and wrong -- but "how much" was
+/// only half the contract, and the other half is "what".
+///
+/// THE TOTAL IS NOT STORED: `skipped_count()` SUMS THE TABLE. An invariant
+/// maintained by an assertion can drift between the two places that update it;
+/// an invariant with one storage cannot. So "the total is the sum of the parts"
+/// is true by construction here, and the test that still checks it exists to
+/// catch a SECOND storage being introduced later, not to hold this one
+/// together.
+///
+/// TWO THINGS IT DOES NOT COUNT, and they are limits of the number rather than
+/// of the table. It counts UNITS OF REFUSAL and not statements: one `SNoBreak`
+/// is one unit and the loop inside it is never visited, so a `while .. nobreak
+/// { .. }` is one unit however many statements its body has. And it counts
+/// EXPRESSIONS as well as statements: a `let x = a.f` contributes one unit for
+/// `a.f`, not one for the `let`. The field name says "declined units", which is
+/// what it is.
 pub(all) struct Ir {
   /// The instructions, in order.
   insts : Array[IrInst]
   /// Label id -> the index of the instruction the label names.
   labels : Map[Int32, Int32]
-  /// Statements this lowering did not convert.
-  ///
-  /// IT IS THE SAME CONTRACT `cfg_of` HAS, and for the same reason: a graph
-  /// that quietly drops a statement is worse than no graph, because every
-  /// analysis built on it would be sound-looking and wrong. A caller that wants
-  /// to make a claim checks `skipped == 0` first.
-  skipped : Int32
+  /// One entry per reason this lowering gave, SORTED BY `Decline::id` so the
+  /// value does not depend on the order the statements were visited in.
+  declines : Array[DeclineCount]
 }
 
 ///|
@@ -147,7 +421,9 @@ priv struct Lower {
   labels_at : Map[Int32, Int32]
   breaks : Array[Int32]
   continues : Array[Int32]
-  mut skipped : Int32
+  /// WHY, not HOW MANY. The total is `declines_total` over this, so there is no
+  /// second counter to keep in step.
+  declines : Array[DeclineCount]
 }
 
 ///|
@@ -163,11 +439,11 @@ pub fn lower_body(body : Array[@ast.Stmt]) -> Ir {
     labels_at: Map([]),
     breaks: [],
     continues: [],
-    skipped: 0,
+    declines: [],
   }
   let out : Array[IrInst] = []
   lower_stmts(ctx, out, body)
-  { insts: out, labels: ctx.labels_at, skipped: ctx.skipped, }
+  { insts: out, labels: ctx.labels_at, declines: ctx.declines, }
 }
 
 ///|
@@ -195,7 +471,12 @@ fn lower_stmt(ctx : Lower, out : Array[IrInst], s : @ast.Stmt) -> Unit {
       // deck's IR does not have, so it is DECLINED rather than approximated.
       match lhs.kind {
         @ast.EName(x) => lower_into(ctx, out, Name(x), rhs)
-        _ => ctx.skipped = ctx.skipped + 1
+        // EVERY other target is ONE reason, and the id says so once. The reason
+        // is about the DESTINATION and not about the form: `@ast` confines the
+        // target to a name and the three place forms (`ast.mbt:618`), and all
+        // three are declined because this IR has no place model -- not because
+        // one of them is unmodelled and another is not.
+        _ => add_decline(ctx.declines, AssignPlace, 1)
       }
     @ast.SExpr(e) => {
       // The value goes nowhere, so it goes into a temporary nobody reads. The
@@ -238,24 +519,28 @@ fn lower_stmt(ctx : Lower, out : Array[IrInst], s : @ast.Stmt) -> Unit {
       } else {
         // A `break` with no loop around it is not a jump this lowering can
         // make, so it is declined rather than turned into a jump to nowhere.
-        ctx.skipped = ctx.skipped + 1
+        // THAT IS A REFUSAL AND NOT A GAP, which is the distinction the table
+        // exists to carry: the analyzer is not too weak here, it is declining
+        // to invent a target.
+        add_decline(ctx.declines, DanglingBreak, 1)
       }
     @ast.SContinue(_) =>
       if ctx.continues.length() > 0 {
         out.push(Goto(ctx.continues[ctx.continues.length() - 1]))
       } else {
-        ctx.skipped = ctx.skipped + 1
+        add_decline(ctx.declines, DanglingContinue, 1)
       }
     @ast.SBlock(inner) => lower_stmts(ctx, out, inner)
-    // THE ONES THIS LOWERING DOES NOT CONVERT, and they are COUNTED rather
-    // than dropped: a nested function is a separate body, a destructuring let
-    // binds several names at once, a `for` has an update clause, and a `tail`
-    // is a body whose value is the function's.
-    @ast.SFunc(_, _, _, _, _) | @ast.SLocalFunc(_, _, _, _, _) =>
-      ctx.skipped = ctx.skipped + 1
-    @ast.SLetDestruct(_, _) | @ast.STail(_) | @ast.SNoBreak(_, _) =>
-      ctx.skipped = ctx.skipped + 1
-    @ast.SFor(_, _, _, _) | @ast.SForUpdate(_) => ctx.skipped = ctx.skipped + 1
+    // THE ONES THIS LOWERING DOES NOT CONVERT, ONE ID EACH. Until 0673 these
+    // were three arms answering for seven forms, so "a destructuring let" and
+    // "a tail expression" were the same cell of the same table.
+    @ast.SFunc(_, _, _, _, _) => add_decline(ctx.declines, NestedFunc, 1)
+    @ast.SLocalFunc(_, _, _, _, _) => add_decline(ctx.declines, LocalFunc, 1)
+    @ast.SLetDestruct(_, _) => add_decline(ctx.declines, LetDestruct, 1)
+    @ast.STail(_) => add_decline(ctx.declines, TailExpr, 1)
+    @ast.SNoBreak(_, _) => add_decline(ctx.declines, NoBreak, 1)
+    @ast.SFor(_, _, _, _) => add_decline(ctx.declines, ForLoop, 1)
+    @ast.SForUpdate(_) => add_decline(ctx.declines, ForUpdate, 1)
   }
 }
 
@@ -466,11 +751,38 @@ fn lower_into(
       }
       out.push(Call(Some(dst), f, arg_addrs))
     }
-    // THE ONES THIS LOWERING DOES NOT CONVERT. A field or an index is an
-    // ADDRESS COMPUTATION, and the deck's IR has no address arithmetic at all
-    // (p.13 calls the IR "compact and uniform"); a tuple, a list, a struct, a
-    // match and a catch are all forms the deck's six do not have.
-    _ => ctx.skipped = ctx.skipped + 1
+    // THE ONES THIS LOWERING DOES NOT CONVERT, ONE ID PER AST FORM. Until 0673
+    // this was a single `_ =>`, and a comment beside it named seven of the
+    // forms it was answering for. An arm that answers for an unknown set is a
+    // table cell that cannot be read: the comment listed field, index, tuple,
+    // list, struct, match and catch, and the arm also swallowed a string
+    // literal, a character literal, a float, a method call, a `..` chain, a
+    // comprehension, a block, a range, a regex, a capture, a tuple field, an
+    // `is` test, a cast, a `catch` and a `noraise`. The compiler checks this
+    // list now: there is no `_` arm, so a new `EKind` fails to build here.
+    @ast.EBigInt => add_decline(ctx.declines, OperandBigInt, 1)
+    @ast.EFloat(_) => add_decline(ctx.declines, OperandFloat, 1)
+    @ast.EStr(_, _) => add_decline(ctx.declines, OperandStr, 1)
+    @ast.EChar(_) => add_decline(ctx.declines, OperandChar, 1)
+    @ast.EList(_) => add_decline(ctx.declines, OperandList, 1)
+    @ast.EField(_, _) => add_decline(ctx.declines, OperandField, 1)
+    @ast.EIndex(_, _) => add_decline(ctx.declines, OperandIndex, 1)
+    @ast.EMethodCall(_, _, _, _) =>
+      add_decline(ctx.declines, OperandMethodCall, 1)
+    @ast.EDotDot(_, _, _, _) => add_decline(ctx.declines, OperandDotDot, 1)
+    @ast.EComp(_, _, _, _) => add_decline(ctx.declines, OperandComp, 1)
+    @ast.EStruct(_, _) => add_decline(ctx.declines, OperandStruct, 1)
+    @ast.EBlock(_) => add_decline(ctx.declines, OperandBlock, 1)
+    @ast.ETuple(_) => add_decline(ctx.declines, OperandTuple, 1)
+    @ast.ERange(_, _) => add_decline(ctx.declines, OperandRange, 1)
+    @ast.ERegex(_) => add_decline(ctx.declines, OperandRegex, 1)
+    @ast.EAsBind(_, _) => add_decline(ctx.declines, OperandAsBind, 1)
+    @ast.ETupleField(_, _) => add_decline(ctx.declines, OperandTupleField, 1)
+    @ast.EIs(_, _) => add_decline(ctx.declines, OperandIs, 1)
+    @ast.ECast(_) => add_decline(ctx.declines, OperandCast, 1)
+    @ast.ECatch(_, _) => add_decline(ctx.declines, OperandCatch, 1)
+    @ast.ENoRaise(_, _) => add_decline(ctx.declines, OperandNoRaise, 1)
+    @ast.EMatch(_, _) => add_decline(ctx.declines, OperandMatch, 1)
   }
 }
 
@@ -715,12 +1027,18 @@ pub fn Ir::dump(self : Ir) -> String {
 }
 
 ///|
-/// How many statements this lowering did NOT convert.
+/// How many units this lowering did NOT convert -- the total over the table.
 ///
 /// IT IS PUBLIC because a caller outside this package has to be able to say
-/// what the form is worth: a program whose lowering skipped half its
-/// statements is a program whose SSA form is a measurement of half the
-/// program, and the number that says so has to be readable from outside.
+/// what the form is worth: a program whose lowering declined half its
+/// statements is a program whose SSA form is a measurement of half the program,
+/// and the number that says so has to be readable from outside.
+///
+/// IT IS DERIVED AND NOT STORED. There is no `skipped` field to fall out of
+/// step with `declines`, so the historical total and the table cannot disagree
+/// -- which is the property 0673 needed before it could publish a table at all:
+/// the first thing the increment had to preserve was the number it was
+/// explaining.
 pub fn Ir::skipped_count(self : Ir) -> Int32 {
-  self.skipped
+  declines_total(self.declines)
 }

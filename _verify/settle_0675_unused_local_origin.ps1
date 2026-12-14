@@ -194,11 +194,22 @@ if ($hits.Count -eq 0) {
 # A6. THE PUBLIC SURFACE, MEASURED AGAINST THE TAG.
 #
 # LOOP.md rule 58: the baseline for a version number is the TAG, not the
-# previous commit -- "因为错误的理由而成立的断言，在理由变的那天就不再成立". Every
-# generated interface file must be byte-identical to the one v0.7.1 shipped;
-# one that is not means a consumer could fail to compile and the increment is
-# not the PATCH its version claims.
-# ---------------------------------------------------------------------------
+# previous commit -- "因为错误的理由而成立的断言，在理由变的那天就不再成立".
+#
+# 0673 RETIRED THE "ALL IDENTICAL" FORM OF THIS ROW, and that is the honest
+# ending rather than a relaxation. 0675's claim was "no interface moved", and it
+# was measured against v0.7.1. 0673 gives `Ir` a reason table and replaces
+# `TreeCost.declined` with one, both `pub(all) struct`s, so the surface MUST
+# move -- which is exactly why 0673 is a MINOR and 0675 was a PATCH. A row that
+# requires every interface to equal v0.7.1's would now be a row requiring 0673
+# not to exist, and a row that can only pass by forbidding the next increment is
+# not a guard.
+#
+# WHAT REPLACES IT GUARDS THE SAME FAILURE: exactly the TWO interfaces 0673
+# declares may differ from the tag, and every OTHER interface is still required
+# to be byte-identical. An accidental surface change anywhere else -- the thing
+# this row was built to catch -- is still red.
+$EXPECT_MOVED = @('src/flow/pkg.generated.mbti', 'src/sa/pkg.generated.mbti')
 $rel = @()
 Get-ChildItem -LiteralPath $root -Recurse -Filter 'pkg.generated.mbti' -ErrorAction SilentlyContinue |
   Where-Object { $_.FullName -notmatch '\\_build\\|\\\.mooncakes\\|\\\.repos\\|\\\.git\\' } |
@@ -215,10 +226,12 @@ foreach ($p in $rel) {
     $moved += $p
   }
 }
-if ($same -eq $rel.Count -and $rel.Count -gt 0) {
-  Say-OK 'A6 surface' 'OK' (('{0} of {0} interfaces are byte-identical to {1}: added 0, removed 0' -f $rel.Count, $TAG))
+$unexpected = @($moved | Where-Object { $EXPECT_MOVED -notcontains $_ })
+$undeclared = @($EXPECT_MOVED | Where-Object { $moved -notcontains $_ })
+if ($unexpected.Count -eq 0 -and $undeclared.Count -eq 0 -and $rel.Count -gt 0) {
+  Say-OK 'A6 surface' 'OK' (('{0} of {1} interfaces are byte-identical to {2}; the 2 that moved are the ones 0673 declares (MINOR)' -f $same, $rel.Count, $TAG))
 } else {
-  Say-Bad 'A6 surface' ('all ' + $rel.Count + ' identical') ($same.ToString() + ' identical') (($moved -join ', '))
+  Say-Bad 'A6 surface' ('only ' + ($EXPECT_MOVED -join ', ') + ' may move') (('unexpected: ' + ($unexpected -join ', ') + '; expected but identical: ' + ($undeclared -join ', ') + '; identical ' + $same + '/' + $rel.Count)) 'the public surface against the tag'
 }
 
 # ---------------------------------------------------------------------------
@@ -250,7 +263,7 @@ if ($predOk -eq $predRows.Count) {
 # ---------------------------------------------------------------------------
 Write-Output ''
 if ($fail -eq 0) {
-  Write-Output ("GATE OK: " + $rows + " rows. FUnusedLocal names the shape it is talking about, the dead-let sentence is byte-identical, the discard name is still exempt, and the public surface is what v0.7.1 shipped.")
+  Write-Output ("GATE OK: " + $rows + " rows. FUnusedLocal names the shape it is talking about, the dead-let sentence is byte-identical, the discard name is still exempt, and the public surface moved in exactly the two interfaces 0673 declares, for the MINOR reason, with every other one still byte-identical to v0.7.1.")
   exit 0
 } else {
   Write-Output ("GATE FAILED: " + $fail + " of " + $rows + " rows.")

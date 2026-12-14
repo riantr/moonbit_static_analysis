@@ -480,7 +480,7 @@ moonx riantr/moonbit_static_analysis@latest <target> [flags]
 | `--honor-nosec` | honour `// nosec` comments in the **analysed** source: `// nosec` silences every finding on that line, and `// nosec MSA-007` silences that one family on that line. **Off by default**, and the default is a decision rather than an omission: a tool that stops reporting a finding because of a comment in the analysed source has an output the reader cannot trust without reading that source first. A `// nosec` that suppresses **nothing** is reported as a finding of its own -- a stale suppression is a fact about the source, and the source is what this tool analyses. |
 | `--taint-source <fn>` | a **SOURCE**: a function whose **result** is tainted data. Repeatable. The security analysis has to know which functions produce untrusted data, and that is a fact about the analysed project — nothing a toolchain can know — so you name them. |
 | `--taint-sink <fn>:<idx>` | a **SINK**: a function and the index of its **sensitive** argument, counted from zero. Repeatable. `--taint-sink log:0` is the deck's own `<log(String), 0>`. A sink that does not parse is an `ERROR` and the scan does not run: a sink whose index was silently dropped would scan the program and report nothing, which looks exactly like a clean program. |
-| `--ssa-cost` | Measure what **static single assignment** would cost on the target tree and print one `SSA-COST` line: the variables the programs define, the versions SSA would give them, the phi-functions, and the copies their removal would need. It is a **query** and not a scan — it prints the line and stops, and no finding is reported. The claim it measures is the lecture's own — the *Intermediate Representation* lecture (`2_IR.pdf`, Nanjing University, Fall 2026), p.37: *"SSA may introduce too many variables and phi-functions"* — a claim with no number in it. The line carries its **coverage** beside the numbers, because a number without its coverage is half a number. |
+| `--ssa-cost` | Measure what **static single assignment** would cost on the target tree and print one `SSA-COST` line, plus an `SSA-DECLINE` line that splits the units the lowering declined by **reason** — a capability gap and a correct refusal are different facts and get different cells: the variables the programs define, the versions SSA would give them, the phi-functions, and the copies their removal would need. It is a **query** and not a scan — it prints the lines and stops, and no finding is reported. The claim it measures is the lecture's own — the *Intermediate Representation* lecture (`2_IR.pdf`, Nanjing University, Fall 2026), p.37: *"SSA may introduce too many variables and phi-functions"* — a claim with no number in it. The line carries its **coverage** beside the numbers, because a number without its coverage is half a number. |
 
 `--mmd` requires its path and `--mmd-auto` is a separate flag, on purpose: an optional
 value is ambiguous, because in `<target> --mmd <path>` the bare word after `--mmd` could
@@ -2171,25 +2171,42 @@ subscript while `x` has three, so a variable with exactly one definition keeps i
 phi-functions"* and *"May introduce inefficiency problem when translating to machine code (due to
 copy operations)"* — and neither claim carries a number. On the lecture's own twelve-instruction
 program: **8** variables become **16** versions, **8** phi-functions appear, and taking them away
-would need **16** copies. Over this project's own source — 278 files, 1,479 functions, 9,570
-instructions of 3AC — the same measurement gives **1,205** variables becoming **2,880** versions,
-**993** phi-functions and **2,489** copies. The claim is not a figure of speech.
+would need **16** copies. Over this project's own source — 279 files, 1,490 functions, 9,646
+instructions of 3AC — the same measurement gives **1,215** variables becoming **2,911** versions,
+**1,005** phi-functions and **2,513** copies. The claim is not a figure of speech.
 
-The measurement is a mode of the scanner, `--ssa-cost`, and it prints one line:
+The measurement is a mode of the scanner, `--ssa-cost`, and it prints a line and the table under it:
 
 ```
-SSA-COST	files=278	unreadable=0	functions=1479	converted=5	partial=1474	declined=6798	…
+SSA-COST	files=279	unreadable=0	functions=1490	converted=5	partial=1485	declined=6845	…
+SSA-DECLINE	declined=6845	gap=6845	refuse=0	gap/expr-method-call=2213	…	gap/stmt-tail-expr=1359
 ```
 
 It reports its **coverage** beside the numbers, because a number without its coverage is half a
-number: the files read, the functions measured, and the statements the lowering declined (6,798
-of them — the 3AC layer converts the statements it understands and counts the rest). The release
-gate pins the line, so the next increment that moves it has to move the pin on purpose.
+number: the files read, the functions measured, and the units the lowering declined (6,845 of them
+— the 3AC layer converts the forms it understands and counts the rest). The release gate pins both
+lines, so the next increment that moves them has to move the pins on purpose.
+
+**And it says WHY, one cell per reason.** `declined` used to be a single integer, and a single
+integer cannot tell a **capability gap** from a **correct refusal** — "this analyzer is not strong
+enough" and "this analyzer declines to guess" printed the same digit. Every unit now carries a
+stable id, `gap/…` or `refuse/…`, and the cells add up to the total. Measured on this tree: all
+6,845 are `gap` and **none** is `refuse` — a dangling `break` does not compile, so the honesty case
+lives in the fixtures rather than in real code, and that is the answer the axis was built to give.
+The largest cells are the ones the 3AC layer has no form for: method calls (2,213), tail
+expressions (1,359), `for` loops (535), list literals (505), string literals (454).
+**THIS TREE IS ONE INCREMENT AHEAD OF THE RELEASED ARTIFACT.** `moon.mod` says `0.7.2`, and the source
+has moved under that version -- the released artifact is older than this tree. The version is not
+renumbered here because the increment (0673, the reason table under `--ssa-cost`) changes two
+`pub(all)` structs, so it is a MINOR and cannot ship as a 0.7.x: it lands as `0.8.0`, together with
+the scan record re-captured from the published artifact. Until then
+`riantr/moonbit_static_analysis@0.7.2` is what a user installs, and the numbers quoted here are this
+tree's own.
 ## Verification
 
 ```bash
 moon check --target all --deny-warn   # 0 errors, 0 warnings (js / native / wasm / wasm-gc)
-moon test --deny-warn                # 1923/1923 on wasm; 1752/1752 on js and wasm-gc
+moon test --deny-warn                # 1926/1926 on wasm; 1755/1755 on js and wasm-gc
 moon run src/cli                     # program demo + file-kind demo + sample machine audit
 ```
 
@@ -2344,6 +2361,7 @@ and is not named here is a stage a reader cannot find:
     the host contract, the symbols the artifact asks for, and a floor that did not move
     the published scan record, and the pin that has to re-derive from its own bytes
     the three unused-local shapes, and the sentence each one gets
+    the reason table under the SSA cost, and the zero that must be reachable
 
 The list is DERIVED from `_verify/release.ps1` and checked by
 `_verify/check_readme_links.ps1`, so a stage added to the gate and not named here makes

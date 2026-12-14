@@ -7,6 +7,8 @@ import {
 }
 
 // Values
+pub fn add_decline(Array[DeclineCount], Decline, Int32) -> Unit
+
 pub fn avail_after(Cfg) -> Array[Map[String, Bool]]
 
 pub fn avail_evals(Cfg, Int32) -> Array[AvailExpr]
@@ -124,6 +126,8 @@ pub fn dcmp(DTerm, String, DTerm) -> DAtom
 pub fn dconst(String) -> DTerm
 
 pub fn declared_types(CgFn) -> Map[String, String]
+
+pub fn declines_total(Array[DeclineCount]) -> Int32
 
 pub fn def_key(String, Int32) -> String
 
@@ -737,6 +741,49 @@ pub(all) enum DTok {
   TOp(String)
 }
 
+#derive(Eq)
+pub(all) enum Decline {
+  AssignPlace
+  DanglingBreak
+  DanglingContinue
+  NestedFunc
+  LocalFunc
+  LetDestruct
+  TailExpr
+  NoBreak
+  ForLoop
+  ForUpdate
+  OperandBigInt
+  OperandFloat
+  OperandStr
+  OperandChar
+  OperandList
+  OperandField
+  OperandIndex
+  OperandMethodCall
+  OperandDotDot
+  OperandComp
+  OperandStruct
+  OperandBlock
+  OperandTuple
+  OperandRange
+  OperandRegex
+  OperandAsBind
+  OperandTupleField
+  OperandIs
+  OperandCast
+  OperandCatch
+  OperandNoRaise
+  OperandMatch
+}
+pub fn Decline::family(Self) -> String
+pub fn Decline::id(Self) -> String
+
+pub(all) struct DeclineCount {
+  reason : Decline
+  count : Int32
+}
+
 pub(all) struct DlAnswer {
   ok : Bool
   vpt : Array[Array[String]]
@@ -883,7 +930,7 @@ pub fn Interval::text(Self) -> String
 pub(all) struct Ir {
   insts : Array[IrInst]
   labels : Map[Int32, Int32]
-  skipped : Int32
+  declines : Array[DeclineCount]
 }
 pub fn Ir::dump(Self) -> String
 pub fn Ir::skipped_count(Self) -> Int32

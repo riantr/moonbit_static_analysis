@@ -42,14 +42,25 @@ pub(all) struct TreeCost {
   mut converted : Int32
   /// The number of functions with a statement the lowering declined.
   mut partial : Int32
-  /// The number of STATEMENTS the lowering declined.
+  /// The units the lowering declined, BY REASON.
   ///
-  /// IT IS THE COVERAGE IN ITS SMALLEST FORM: the lowering converts the
-  /// statements it understands and counts the ones it does not, and this is
-  /// that count. A function can be one declined or loop among twenty
-  /// converted statements, so the count of functions and the count of
-  /// statements are both reported.
-  mut declined : Int32
+  /// IT IS THE COVERAGE IN ITS SMALLEST FORM, and since 0673 it says WHAT as
+  /// well as HOW MUCH. The field used to be one integer (`declined : Int32`),
+  /// and the reason it is a table is the one thing an integer cannot carry: a
+  /// capability gap and a correct refusal are opposite facts, and adding them
+  /// together made them look identical. `@flow.declines_total` over this is the
+  /// total, and it is the ONLY storage of it -- the printed `declined=` field
+  /// is that sum, so the total and the table cannot disagree.
+  ///
+  /// A FUNCTION CAN BE ONE DECLINED `for` LOOP AMONG TWENTY CONVERTED
+  /// STATEMENTS, so the count of functions and the count of units are both
+  /// reported, and the units are reported by reason.
+  ///
+  /// WHAT A UNIT IS: an expression the lowering declined counts as one, so a
+  /// `let x = a.f` contributes one unit for `a.f` and not one for the `let`.
+  /// One `SNoBreak` is also one unit, and the loop inside it is not visited --
+  /// so the unit is a unit of REFUSAL, not a statement.
+  mut by_reason : Array[@flow.DeclineCount]
   /// The number of instructions, the phis included.
   mut instructions : Int32
   /// The number of variables the programs define.
@@ -69,10 +80,44 @@ pub(all) struct TreeCost {
 }
 
 ///|
-/// Measure what SSA would cost on a tree, and print one line.
+/// The reason table as one TAB-separated line.
 ///
-/// IT PRINTS ONE LINE, and the line is TAB-separated like the scanner's
-/// SUMMARY lines, so a gate can read one field without reading the rest.
+/// IT IS A SECOND LINE AND NOT MORE FIELDS ON THE FIRST, because the two lines
+/// answer two questions and only one of them has a fixed size: `SSA-COST` is a
+/// fixed row of fourteen fields that a gate reads one of, while this one has a
+/// row per reason the corpus actually exercised. Folding them together would
+/// make the fixed row's width a property of the corpus.
+///
+/// `gap` AND `refuse` ARE SUBTOTALS AND THEY ADD UP TO `declined`, and that sum
+/// is the arithmetic the published sentence is allowed to make: "N of the M
+/// units are capability gaps and K are correct refusals". Every reason is one
+/// of the two by construction -- `Decline::family` answers for every variant --
+/// so a third subtotal cannot exist to be forgotten.
+fn decline_line(counts : Array[@flow.DeclineCount]) -> String {
+  let mut gap = 0
+  let mut refuse = 0
+  let mut body = ""
+  let mut i = 0
+  while i < counts.length() {
+    let d = counts[i]
+    if d.reason.family() == "refuse" {
+      refuse = refuse + d.count
+    } else {
+      gap = gap + d.count
+    }
+    body = body + "\t" + d.reason.id() + "=" + d.count.to_string()
+    i = i + 1
+  }
+  "SSA-DECLINE\tdeclined=\{@flow.declines_total(counts)}\tgap=\{gap}\trefuse=\{refuse}" +
+  body
+}
+
+///|
+/// Measure what SSA would cost on a tree, and print two lines.
+///
+/// THE FIRST LINE IS UNCHANGED IN SHAPE and is TAB-separated like the
+/// scanner's SUMMARY lines, so a gate can read one field without reading the
+/// rest. THE SECOND LINE IS NEW IN 0673 and answers "why" beside "how much".
 /// THE FILE LIST IS THE SCANNER'S OWN: the same walk, the same exclusions,
 /// the same cap -- one definition of "which files are in this tree".
 pub async fn print_ssa_cost(root : String, excludes : Array[String]) -> Unit {
@@ -80,8 +125,9 @@ pub async fn print_ssa_cost(root : String, excludes : Array[String]) -> Unit {
   let _ = collect(root, files, excludes)
   let cost = ssa_cost_over_files(files)
   println(
-    "SSA-COST\tfiles=\{cost.files}\tunreadable=\{cost.unreadable}\tfunctions=\{cost.functions}\tconverted=\{cost.converted}\tpartial=\{cost.partial}\tdeclined=\{cost.declined}\tinstructions=\{cost.instructions}\tvariables=\{cost.variables}\tversions=\{cost.versions}\tphis=\{cost.phis}\tcopies=\{cost.copies}\tundef_operands=\{cost.undef_operands}\tdead_blocks=\{cost.dead_blocks}\tundef_uses=\{cost.undef_uses}",
+    "SSA-COST\tfiles=\{cost.files}\tunreadable=\{cost.unreadable}\tfunctions=\{cost.functions}\tconverted=\{cost.converted}\tpartial=\{cost.partial}\tdeclined=\{@flow.declines_total(cost.by_reason)}\tinstructions=\{cost.instructions}\tvariables=\{cost.variables}\tversions=\{cost.versions}\tphis=\{cost.phis}\tcopies=\{cost.copies}\tundef_operands=\{cost.undef_operands}\tdead_blocks=\{cost.dead_blocks}\tundef_uses=\{cost.undef_uses}",
   )
+  println(decline_line(cost.by_reason))
 }
 
 ///|
@@ -93,7 +139,7 @@ pub async fn ssa_cost_over_files(files : Array[String]) -> TreeCost {
     functions: 0,
     converted: 0,
     partial: 0,
-    declined: 0,
+    by_reason: [],
     instructions: 0,
     variables: 0,
     versions: 0,
@@ -152,7 +198,15 @@ fn measure_function(cost : TreeCost, body : Array[@ast.Stmt]) -> Unit {
   // function are counted apart on purpose.
   if ir.skipped_count() > 0 {
     cost.partial = cost.partial + 1
-    cost.declined = cost.declined + ir.skipped_count()
+    // THE REASONS GO STRAIGHT INTO THE TREE'S TABLE, through the same merge the
+    // lowering uses -- so the tree's row order is the lowering's row order and
+    // there is no second ordering to keep in step.
+    let mut k = 0
+    while k < ir.declines.length() {
+      let d = ir.declines[k]
+      @flow.add_decline(cost.by_reason, d.reason, d.count)
+      k = k + 1
+    }
   } else {
     cost.converted = cost.converted + 1
   }

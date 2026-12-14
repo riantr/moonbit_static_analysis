@@ -67,7 +67,7 @@ fn ir_deck_program() -> @flow.Ir {
   labels.set(3, 2)
   labels.set(7, 6)
   labels.set(12, 11)
-  { insts, labels, skipped: 0, }
+  { insts, labels, declines: [], }
 }
 
 ///|
@@ -328,23 +328,116 @@ test "0552: the six common forms are the ones the lowering produces (p.19)" {
 }
 
 ///|
-/// A STATEMENT THE LOWERING DID NOT CONVERT IS COUNTED, AND NOT DROPPED.
+/// A STATEMENT THE LOWERING DID NOT CONVERT IS COUNTED, AND NOT DROPPED --
+/// and since 0673 it is also NAMED.
 ///
 /// `cfg_of` has the same contract for the same reason: a graph that quietly
 /// drops a statement is worse than no graph, because every analysis built on it
 /// would be sound-looking and wrong. A caller that wants to make a claim about
-/// a function checks `skipped == 0` first.
+/// a function checks `skipped_count() == 0` first.
 test "0552: a statement the lowering does not convert is counted, not dropped" {
   let ir = @flow.lower_body([
     p_let(1, "a", p_name("x")),
     p_let(2, "b", p_name("y")),
   ])
-  assert_eq(ir.skipped, 0)
+  assert_eq(ir.skipped_count(), 0)
+  assert_eq(ir.declines.length(), 0)
   // A field store needs an address computation the deck's IR does not have.
   let ir2 = @flow.lower_body([
     p_assign(1, p_field(p_name("o"), "f"), p_str("x")),
   ])
-  assert_eq(ir2.skipped, 1)
+  assert_eq(ir2.skipped_count(), 1)
+  // THE TABLE, AND NOT JUST THE TOTAL: the store is one unit and it has a name.
+  assert_eq(ir2.declines[0].reason.id(), "gap/stmt-assign-place")
+  assert_eq(ir2.declines[0].count, 1)
+}
+
+///|
+/// 0673. SEVEN FORMS THAT SHARED THREE `+ 1`s NOW ANSWER WITH SEVEN IDS.
+///
+/// The three arms this replaces were `SFunc | SLocalFunc`, `SLetDestruct |
+/// STail | SNoBreak` and `SFor | SForUpdate`. A table built on those arms would
+/// have had seven facts in three cells, which is the increment not done: the
+/// axis would exist and the question it was built for -- "what exactly was
+/// declined" -- would still have three blank answers.
+///
+/// THE ROW ORDER IS ASSERTED AS ONE STRING, because the order is part of the
+/// published value: the table is sorted by `Decline::id`, and a set comparison
+/// would let a future re-sorting pass unnoticed.
+test "0673: the seven statement forms get one id each, sorted" {
+  let body : Array[@ast.Stmt] = [
+    { span: p_span(1), kind: @ast.SFunc("f", [], "", [], p_span(1)), },
+    { span: p_span(2), kind: @ast.SLocalFunc("g", [], "", [], p_span(2)), },
+    { span: p_span(3), kind: @ast.SLetDestruct(["a", "b"], p_name("p")), },
+    { span: p_span(4), kind: @ast.STail(p_int(1)), },
+    { span: p_span(5), kind: @ast.SNoBreak(p_while(5, p_name("c"), []), []), },
+    { span: p_span(6), kind: @ast.SFor("x", p_span(6), p_name("xs"), []), },
+    { span: p_span(7), kind: @ast.SForUpdate([]), },
+  ]
+  let ir = @flow.lower_body(body)
+  let mut ids = ""
+  let mut i = 0
+  while i < ir.declines.length() {
+    ids = ids + ir.declines[i].reason.id() + ","
+    assert_eq(ir.declines[i].count, 1)
+    i = i + 1
+  }
+  assert_eq(
+    ids, "gap/stmt-for-loop,gap/stmt-for-update,gap/stmt-let-destruct,gap/stmt-local-func,gap/stmt-nested-func,gap/stmt-nobreak,gap/stmt-tail-expr,",
+  )
+  assert_eq(ir.skipped_count(), 7)
+}
+
+///|
+/// 0673. A CAPABILITY GAP AND A CORRECT REFUSAL ARE TOLD APART.
+///
+/// This is the whole reason the axis exists. A dangling `break` is the analyzer
+/// declining to invent a jump target; a field read is the analyzer lacking an
+/// address computation. Under the old integer both were `+ 1`, so "this
+/// analyzer is not strong enough" and "this analyzer is honest" printed the
+/// same digit.
+test "0673: a gap and a refusal are different families" {
+  let dangling = @flow.lower_body([p_break(1)])
+  assert_eq(dangling.declines[0].reason.id(), "refuse/stmt-dangling-break")
+  assert_eq(dangling.declines[0].reason.family(), "refuse")
+  let gap = @flow.lower_body([p_let(1, "x", p_field(p_name("o"), "f"))])
+  assert_eq(gap.declines[0].reason.id(), "gap/expr-field")
+  assert_eq(gap.declines[0].reason.family(), "gap")
+  // THE SAME TOTAL, which is exactly what the old integer could not say.
+  assert_eq(dangling.skipped_count(), gap.skipped_count())
+}
+
+///|
+/// 0673. THE TOTAL IS THE SUM OF THE PARTS, AND THERE IS NO SECOND COUNTER.
+///
+/// `skipped_count()` reads the table, so this row cannot fail by drifting --
+/// what it is for is catching a SECOND storage being introduced later, and
+/// pinning that the table is sorted and that one statement contributes one unit
+/// however it is spelled.
+test "0673: the total is the sum of the parts" {
+  let ir = @flow.lower_body([
+    p_let(1, "x", p_str("a")),
+    p_let(2, "y", p_field(p_name("o"), "f")),
+    p_assign(3, p_index(p_name("xs"), p_int(0)), p_int(1)),
+    p_break(4),
+    p_let(5, "z", { span: p_span(5), kind: @ast.ECast(p_name("b")), }),
+  ])
+  let mut sum = 0
+  let mut ids = ""
+  let mut i = 0
+  while i < ir.declines.length() {
+    sum = sum + ir.declines[i].count
+    ids = ids + ir.declines[i].reason.id() + ","
+    i = i + 1
+  }
+  assert_eq(sum, 5)
+  assert_eq(ir.skipped_count(), sum)
+  // Five units, five DIFFERENT ids -- the string literal and the field read are
+  // two reasons and not one bucket -- and the row order is asserted, because
+  // the order is part of the published value.
+  assert_eq(
+    ids, "gap/expr-cast,gap/expr-field,gap/expr-str,gap/stmt-assign-place,refuse/stmt-dangling-break,",
+  )
 }
 
 // ---------------------------------------------------------------------------

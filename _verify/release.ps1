@@ -1993,7 +1993,43 @@ $SUPPOFF_PARAM = '1350'
 # carries. The row's units are the row's own; the rest of it did not move:
 # phis 993, copies 2489, undef_operands 204, dead_blocks 486,
 # undef_uses 1361.
-$SSA_COST = 'files=278|unreadable=0|functions=1479|converted=5|partial=1474|declined=6798|instructions=9570|variables=1205|versions=2880|phis=993|copies=2489|undef_operands=204|dead_blocks=486|undef_uses=1361'
+#
+# 0673. AND THE PIN ABOVE WAS STALE FOR ONE RELEASE, WHICH IS HOW THIS
+# INCREMENT FOUND IT. MEASURED, with the SAME analyzer binary on two trees:
+# `0.7.1`'s tree reproduces the 0670 row EXACTLY (278 / 1479 / 1474 / 6798 /
+# 9570 / 1205 / 2880 / 993 / 2489 / 204 / 486 / 1361, fourteen of fourteen),
+# while 0675's tree reads 6807 -- so 0675 moved this row (+1 file, +4
+# functions, +4 partial, +9 declined, 0 instructions: its new test file, and
+# three functions in `walk.mbt` whose bodies lower to nothing at all) and the
+# 0.7.2 release did not re-pin it, because the full release script was not run
+# that time. A gate nobody runs is a pin nobody re-measures.
+#
+# THE ROW MOVED AGAIN WITH 0673 ITSELF, and for the ordinary reason: this
+# increment added source to the tree it measures (+11 functions, +76
+# instructions of 3AC). What proves the MEASUREMENT did not change is the
+# other instrument: on the FIXED `0.7.1` tree, 0673's binary prints the same
+# fourteen numbers 0673's baseline printed, byte for byte, with the reason
+# table's own total equal to `declined`. That check is in
+# `settle_0673_declined_reasons.ps1`.
+$SSA_COST = 'files=279|unreadable=0|functions=1490|converted=5|partial=1485|declined=6845|instructions=9646|variables=1215|versions=2911|phis=1005|copies=2513|undef_operands=205|dead_blocks=490|undef_uses=1368'
+
+#   $SSA_DECLINE  the SECOND line `--ssa-cost` prints, since 0673: the same
+#                 measurement, cell by cell, split by WHY the lowering declined
+#                 a unit. `declined` is the total over the cells, so the two
+#                 lines carry the same total twice ON PURPOSE -- a gate that
+#                 compares them is a gate on the arithmetic rather than on a
+#                 copied number.
+#
+#                 THE FAMILIES ARE THE POINT. `gap` is a capability this
+#                 lowering does not have; `refuse` is a jump it correctly does
+#                 not make. MEASURED on this tree and on 0.7.1's: `refuse` is
+#                 ZERO in both. That is a fact about real code rather than
+#                 about the axis -- a dangling `break` does not compile, so it
+#                 appears only in fixtures -- and it is the answer to the
+#                 question the increment was built to ask: on the corpora this
+#                 project measures, ALL of the declined units are missing
+#                 capability and NONE of them is honesty.
+$SSA_DECLINE = 'declined=6845|gap=6845|refuse=0|gap/expr-bigint=60|gap/expr-catch=13|gap/expr-char=284|gap/expr-field=362|gap/expr-float=16|gap/expr-index=389|gap/expr-is=14|gap/expr-list=505|gap/expr-match=169|gap/expr-method-call=2213|gap/expr-str=454|gap/expr-struct=80|gap/expr-tuple=32|gap/expr-tuple-field=4|gap/stmt-assign-place=262|gap/stmt-for-loop=535|gap/stmt-let-destruct=89|gap/stmt-local-func=5|gap/stmt-tail-expr=1359'
 
 #   $NARRATIVE_CHAPTERS  the number of chapter headings in `_verify/NARRATIVE.md`,
 #                   counted by section 9 of `_verify/check_readme_links.ps1`. It is
@@ -2245,7 +2281,7 @@ $SSA_COST = 'files=278|unreadable=0|functions=1479|converted=5|partial=1474|decl
 # history), the tagged 0.7.0 release that had no published-bytes row, and the
 # two drifts that belonged to the world rather than to the release. It moved no
 # analyzer behaviour and no public interface, and it moved no other pin.
-$NARRATIVE_CHAPTERS = '209'
+$NARRATIVE_CHAPTERS = '210'
 
 # 0628. THE PIN THAT HOLDS THE LOOP'S OWN RULE LIST. The goal this repository
 # is written against is "compile the LOOP, and complete every task in
@@ -2413,7 +2449,7 @@ $NARRATIVE_CHAPTERS = '209'
 # 0153c9d0, both before 2026-11-17). And a TAGGED release (0.7.0) had no
 # published-bytes row; the gate named it by release, and the row was written
 # from a re-hash of the published bytes, not from memory.
-$LOOP_RULES = '75'
+$LOOP_RULES = '76'
 
 # 0631. THE PIN THAT SAYS WHICH CORE THIS TREE WAS RE-GATED AGAINST. The CI
 # workflows install the toolchain with NO version, so the runner gets the
@@ -2801,6 +2837,7 @@ if ([string]::IsNullOrWhiteSpace($SELF_UNCHECKED)) { $emptyPins += 'SELF_UNCHECK
 if ([string]::IsNullOrWhiteSpace($SUPPOFF_LOCAL)) { $emptyPins += 'SUPPOFF_LOCAL' }
 if ([string]::IsNullOrWhiteSpace($SUPPOFF_PARAM)) { $emptyPins += 'SUPPOFF_PARAM' }
 if ([string]::IsNullOrWhiteSpace($SSA_COST))      { $emptyPins += 'SSA_COST' }
+if ([string]::IsNullOrWhiteSpace($SSA_DECLINE))   { $emptyPins += 'SSA_DECLINE' }
 if ([string]::IsNullOrWhiteSpace($NARRATIVE_CHAPTERS)) { $emptyPins += 'NARRATIVE_CHAPTERS' }
 if ([string]::IsNullOrWhiteSpace($NOTICE_SPLIT_PRINTED)) { $emptyPins += 'NOTICE_SPLIT_PRINTED' }
 if ([string]::IsNullOrWhiteSpace($NOTICE_SPLIT_AGGREGATED)) { $emptyPins += 'NOTICE_SPLIT_AGGREGATED' }
@@ -3619,6 +3656,51 @@ if ($failed.Count -eq 0) {
         $script:stageOk = $false
       } else {
         Write-Output ('  the SSA cost matches the pin (' + ($got -split '\|').Count + ' numbers)')
+      }
+    }
+    # 0673. THE SECOND LINE, AND THE ARITHMETIC BETWEEN THE TWO. Comparing a
+    # pinned table is a check on a copied number; comparing the table's own
+    # total to the row's `declined`, and `gap + refuse` to the same total, is a
+    # check on the MEASUREMENT -- it fails if the two lines are ever produced by
+    # different accumulators, which is the failure a pinned table cannot see.
+    $dline = [regex]::Match($text, '(?m)^SSA-DECLINE\t(.+)$')
+    if (-not $dline.Success) {
+      Write-Output '  FAIL: the scan printed no SSA-DECLINE line.'
+      $script:stageOk = $false
+    } else {
+      $dgot = ($dline.Groups[1].Value -replace "`t", '|')
+      if ($dgot -ne $SSA_DECLINE) {
+        Write-Output '  FAIL: the SSA reason table drifted from the pin.'
+        Write-Output ('      pinned : ' + $SSA_DECLINE)
+        Write-Output ('      actual : ' + $dgot)
+        $script:stageOk = $false
+      } else {
+        Write-Output ('  the SSA reason table matches the pin (' + ($dgot -split '\|').Count + ' cells)')
+      }
+      $dmap = @{}
+      foreach ($p in ($dgot -split '\|')) {
+        $kv = $p -split '='
+        $dmap[$kv[0]] = [int]$kv[1]
+      }
+      $sum = 0
+      foreach ($k in $dmap.Keys) {
+        if ($k -ne 'declined' -and $k -ne 'gap' -and $k -ne 'refuse') { $sum += $dmap[$k] }
+      }
+      $rowDeclined = [int]((($got -split '\|') | Where-Object { $_ -like 'declined=*' }) -replace 'declined=', '')
+      if ($sum -ne $dmap['declined']) {
+        Write-Output ('  FAIL: the reason cells sum to ' + $sum + ' and the table says ' + $dmap['declined'] + '.')
+        $script:stageOk = $false
+      }
+      if (($dmap['gap'] + $dmap['refuse']) -ne $dmap['declined']) {
+        Write-Output '  FAIL: gap + refuse does not equal declined.'
+        $script:stageOk = $false
+      }
+      if ($rowDeclined -ne $dmap['declined']) {
+        Write-Output ('  FAIL: SSA-COST says declined=' + $rowDeclined + ' and SSA-DECLINE says ' + $dmap['declined'] + '.')
+        $script:stageOk = $false
+      }
+      if ($script:stageOk) {
+        Write-Output ('  the cells sum to declined (' + $sum + '), and gap + refuse does too')
       }
     }
   }
@@ -6766,6 +6848,54 @@ if (-not (Test-Path -LiteralPath $S0675 -PathType Leaf)) {
     Write-Output ''
     Write-Output ('MISSING STAGE: "' + $stageName + '" ran ' + $seen + ' time(s); it must run once.')
     $failed += 'unused-local-origin'
+  }
+}
+
+# --- the 0673 stage ------------------------------------------------------------
+# 0673. A COVERAGE NUMBER THAT CANNOT SAY WHY IS HALF A NUMBER.
+#
+# `declined=` was one integer, and an integer adds a CAPABILITY GAP to a CORRECT
+# REFUSAL -- two opposite facts about the analyzer, printed as one digit. This
+# stage reads the real scanner's two lines and requires: the table's cells to add
+# up to the total it prints, `gap + refuse` to do the same, the SSA-COST row and
+# the SSA-DECLINE table to agree on `declined`, the rows to be in the ids' BYTES
+# order (this toolchain's String comparison is not lexicographic -- see the 0673
+# chapter), and the reason enum and its ids to be the same list (32 and 32, read
+# out of `src/flow/ir.mbt` rather than trusted).
+#
+# AND IT REQUIRES THE PUBLISHED ZERO TO BE REACHABLE. MEASURED: on real code
+# every cell is `gap` and `refuse` is 0. A zero that came from an arm nothing can
+# reach would be an assertion nobody can check, so this stage makes the family
+# FIRE on a fixture whose `break` has no loop around it.
+#
+# The stage carries the same guard the 0505 / 0506 / 0642 / 0670 / 0671 / 0672 /
+# 0675 stages carry: it must APPEAR in the summary exactly once, and both READMEs
+# must name it.
+$S0673 = Join-Path $root '_verify\settle_0673_declined_reasons.ps1'
+if (-not (Test-Path -LiteralPath $S0673 -PathType Leaf)) {
+  Write-Output ''
+  Write-Output 'MISSING: _verify\settle_0673_declined_reasons.ps1'
+  $failed += 'declined-reasons'
+} else {
+  Stage 'the reason table under the SSA cost, and the zero that must be reachable' {
+    $prev = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+    $o = & powershell -NoProfile -ExecutionPolicy Bypass -File $S0673 2>&1 | Out-String
+    $code = $LASTEXITCODE
+    $ErrorActionPreference = $prev
+    foreach ($ln in ($o -split "`r?`n")) {
+      if ($ln -match '(MISMATCH|MISSING|GATE OK|ABORT)' -or $ln -match '^\s+[ABC]\d+\s') {
+        Write-Output ('  ' + $ln.Trim())
+      }
+    }
+    if ($code -ne 0) { $script:stageOk = $false }
+  }
+  if (-not $script:lastOk) { $failed += 'declined-reasons' }
+  $stageName = 'the reason table under the SSA cost, and the zero that must be reachable'
+  $seen = @($script:results | Where-Object { $_.Stage -eq $stageName }).Count
+  if ($seen -ne 1) {
+    Write-Output ''
+    Write-Output ('MISSING STAGE: "' + $stageName + '" ran ' + $seen + ' time(s); it must run once.')
+    $failed += 'declined-reasons'
   }
 }
 

@@ -1425,6 +1425,34 @@ if (-not $ssaM.Success) {
     @{ F = 'README.zh.md'; S = ('**' + (& $n0 'copies') + '** 条拷贝'); N = 'the SSA cost, the copies (zh)'; Tight = $true }
     @{ F = 'README.zh.md'; S = ('（' + (& $n0 'declined') + ' 条'); N = 'the SSA cost, the declined statements (zh)'; Tight = $true }
   )
+  # 0673. THE FIVE CELLS THE README NAMES IN PROSE. A number written down twice
+  # is a number that will disagree with itself, and quoting a cell of a pinned
+  # table in a sentence is exactly that -- so the sentence is DERIVED from
+  # `$SSA_DECLINE` the way the row above is derived from `$SSA_COST`.
+  $declM = [regex]::Match($relTxt2, "\`$SSA_DECLINE\s*=\s*'([^']*)'")
+  if (-not $declM.Success) {
+    Write-Output '  FAIL: release.ps1 no longer carries the $SSA_DECLINE pin this gate derives from.'
+    $fail++
+  } else {
+    $dm = @{}
+    foreach ($part in ($declM.Groups[1].Value -split '\|')) {
+      $kv = $part -split '=', 2
+      $dm[$kv[0]] = [int]$kv[1]
+    }
+    $n1 = { param([string]$k) ([int]$dm[$k]).ToString('N0') }
+    $ssaExpect += @(
+      @{ F = 'README.md';    S = ('method calls (' + (& $n1 'gap/expr-method-call') + ')'); N = 'the largest reason cell, method calls' }
+      @{ F = 'README.md';    S = ('tail expressions (' + (& $n1 'gap/stmt-tail-expr') + ')'); N = 'the largest reason cell, tail expressions' }
+      @{ F = 'README.md';    S = ('`for` loops (' + (& $n1 'gap/stmt-for-loop') + ')'); N = 'the largest reason cell, for loops' }
+      @{ F = 'README.md';    S = ('list literals (' + (& $n1 'gap/expr-list') + ')'); N = 'the largest reason cell, list literals' }
+      @{ F = 'README.md';    S = ('string literals (' + (& $n1 'gap/expr-str') + ')'); N = 'the largest reason cell, string literals' }
+      @{ F = 'README.zh.md'; S = ('方法调用（' + (& $n1 'gap/expr-method-call') + '）'); N = 'the largest reason cell, method calls (zh)'; Tight = $true }
+      @{ F = 'README.zh.md'; S = ('tail 表达式（' + (& $n1 'gap/stmt-tail-expr') + '）'); N = 'the largest reason cell, tail expressions (zh)'; Tight = $true }
+      @{ F = 'README.zh.md'; S = ('循环（' + (& $n1 'gap/stmt-for-loop') + '）'); N = 'the largest reason cell, for loops (zh)'; Tight = $true }
+      @{ F = 'README.zh.md'; S = ('列表字面量（' + (& $n1 'gap/expr-list') + '）'); N = 'the largest reason cell, list literals (zh)'; Tight = $true }
+      @{ F = 'README.zh.md'; S = ('字符串字面量（' + (& $n1 'gap/expr-str') + '）'); N = 'the largest reason cell, string literals (zh)'; Tight = $true }
+    )
+  }
   foreach ($e in $ssaExpect) {
     $p = Join-Path $root $e.F
     $txt = [System.IO.File]::ReadAllText($p, [System.Text.Encoding]::UTF8)

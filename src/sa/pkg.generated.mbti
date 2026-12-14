@@ -3,6 +3,7 @@ package "riantr/moonbit_static_analysis/src/sa"
 
 import {
   "riantr/moonbit_static_analysis/src/core",
+  "riantr/moonbit_static_analysis/src/flow",
   "riantr/moonbit_static_analysis/src/report",
 }
 
@@ -148,7 +149,7 @@ pub(all) struct TreeCost {
   mut functions : Int32
   mut converted : Int32
   mut partial : Int32
-  mut declined : Int32
+  mut by_reason : Array[@flow.DeclineCount]
   mut instructions : Int32
   mut variables : Int32
   mut versions : Int32
