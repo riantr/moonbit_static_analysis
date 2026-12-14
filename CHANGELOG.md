@@ -6558,18 +6558,23 @@ re-derive every field of the pin from the bytes and carry 3 controls.
 **This section was written before the release, and one paragraph is what the
 release changed.** The version bump and the re-measured scan record land together,
 because the published-record pin names the artifact the scan was RUN WITH: it now
-says `riantr/moonbit_static_analysis@0.7.2`, and the capture beside it is this
-source's own output: the published `0.7.1` artifact's run through the registry,
-line for line identical to this tree's build of `0.7.2`. Neither reworded shape
-reaches that corpus's output, and that
-is measured rather than assumed -- the same corpus's body is line-for-line identical
-under this build and under the published `0.7.1` artifact (443 lines each, 0
-differing on `LunaFlow@0.1.44`; 464 and 0 on `0.1.46`) -- so all 18 fields of the pin
-are unmoved and the only thing that changed is the version it names. **Bumping the
-version without re-running the scan would FALSIFY that measurement**, so the bump
-waited for the artifact in the only sense it has to: the record names the source an
-artifact is built from, and the published-record stage re-takes the same capture
-through the registry once `0.7.2` exists.
+says `riantr/moonbit_static_analysis@0.7.2`. The release then met a SECOND
+variable, and the repository's own gate named it on the release commit -- `the
+latest of riantr/LunaFlow  0.1.44  FAIL (the registry now serves 0.1.46) -- the
+record is stale and must be re-measured`. Leaving the corpus where it was would
+have shipped a record the gate calls stale, so BOTH ROWS WERE TAKEN AGAIN over the
+tree the registry serves:
+
+    88 files / 85 parsed (96.5%) / 777 notices / top 47 / 100 compiler warnings
+ -> 93 / 90 (96.7%) / 830 / top 49 / 116
+
+Neither reworded shape reaches either corpus's output, and that is measured rather
+than assumed: the body is line-for-line identical under this build and under the
+published `0.7.1` artifact -- 443 lines each, 0 differing on `0.1.44`, and 464 and
+0 on `0.1.46`. So what moved is the CORPUS and the compiler's row, which is why
+they were re-measured instead of carried. **Bumping the version without re-running
+the scan would FALSIFY that measurement**, and re-pinning the analyzer without
+re-measuring the corpus would have falsified the other one.
 
 `FUnusedLocal` is one family with one sentence: `local variable 'n' assigned but
 may not be used`. Three different things arrive there, and they want opposite

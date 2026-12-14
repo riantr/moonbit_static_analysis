@@ -16,16 +16,16 @@ It reads every MoonBit toolchain file kind — `.mbt` / `.mbtx` / `.mbti` / `.mb
 this module nor is touched by it.
 
 Measured on the **published** `riantr/moonbit_static_analysis@0.7.2` over the published
-`riantr/LunaFlow@0.1.44` (88 files): **85 parsed (96.5%), 3 actionable** — and all three are in
+`riantr/LunaFlow@0.1.46` (93 files): **90 parsed (96.7%), 3 actionable** — and all three are in
 the package's own `fixtures/eva_demo/lib.mbt`, a demo file whose comments announce the first two
 (`DIVISION BY ZERO, definite`, `OUT OF BOUNDS, negative`); the third is a dead store, the initial
 `None` of a mutable Option that both branches overwrite before anything reads it. On the product
 source (`src/`) there is **no** actionable finding, and the three files the frontend could not
 finish are reported `PARTIAL` with **0** findings withheld from them. `moon check --target all` on
-that same tree reports **100 warnings and no error**: the compiler does not diagnose the two
+that same tree reports **116 warnings and no error**: the compiler does not diagnose the two
 runtime-fatal shapes above (measured with a positive control beside it — it does diagnose a type
 mismatch in the same probe). Reproduce it with
-`moonx riantr/moonbit_static_analysis@0.7.2 riantr/LunaFlow@0.1.44`.
+`moonx riantr/moonbit_static_analysis@0.7.2 riantr/LunaFlow@0.1.46`.
 
 ## Contents
 
@@ -405,7 +405,7 @@ time.
 is stated in the diagram**, in the header and in a note on the file, so a truncated diagram
 cannot be read as a clean one. Files are ranked by descending **actionable** count, not raw
 findings: on `riantr/LunaFlow` the largest raw-finding file is `src/app/model.mbt` at
-**47** findings — every one of them a notice, and none of them a defect — and ranking by
+**49** findings — every one of them a notice, and none of them a defect — and ranking by
 raw count put it first in a diagram whose job is to lead with what to fix.
 
 ### Provenance — the artifact name
@@ -767,9 +767,9 @@ itself; both figures above are pinned by the release gate.
 ### What this tool does not compete with
 
 On `.mbt`, this tool does **not** compete with the toolchain's compiler: `moon check` has a
-real parser and reads the **whole** language. On `riantr/LunaFlow` it reports **100 warnings and
+real parser and reads the **whole** language. On `riantr/LunaFlow` it reports **116 warnings and
 no error**; this tool's `.mbt` frontend reads a **subset**
-and parses **85 of 88** files (96.5%); `.mbti` and `.mbt.md` are 100%.
+and parses **90 of 93** files (96.7%); `.mbti` and `.mbt.md` are 100%.
 
 What this tool can do that the compiler cannot: the three file kinds the compiler does not
 audit at all — `.mbti`, `.mbt.md`, `.mbtp` — plus cross-package semantics.

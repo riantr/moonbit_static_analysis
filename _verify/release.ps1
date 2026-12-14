@@ -2661,39 +2661,38 @@ $CORE_REGATED = '1.0.0-rc2+ca74ebe6d'
 # neither shape reaches this corpus's output, rather than assume it.
 #
 # MEASURED, TWO INSTRUMENTS, ONE BODY. The capture at
-# `_verify/fixtures/lunaflow_scan_0.7.2_0.1.44.out` (34,006 bytes, 444 lines, LF,
-# no BOM) is the PUBLISHED 0.7.1 artifact's run through the registry --
-# `moonx riantr/moonbit_static_analysis@0.7.1 riantr/LunaFlow@0.1.44`, in a scratch
-# directory OUTSIDE this tree -- and its body is LINE-FOR-LINE IDENTICAL to what
-# THIS TREE'S OWN BUILD of 0.7.2 produces (`moonrun <this tree's debug wasm>
-# .repos/riantr/LunaFlow/0.1.44`): 443 lines each, 0 differing, once the one line
-# that describes the INVOCATION rather than the measurement is set aside -- the
-# `TARGET` line's first field, which is the coordinate `moonx` resolved against the
-# path `moonrun` was given. The capture committed here is the one whose TARGET line
-# can still agree with the file name, which `_verify/settle_0672_...ps1` row C1
-# requires, and the calibration is what lets this pin name the version being
-# released: all 18 fields are what THIS SOURCE produces, measured by two different
-# instruments. The published-record stage re-takes the same capture with the
-# registry's own `@0.7.2` once it exists, and the numbers must not move then
-# either.
+# `_verify/fixtures/lunaflow_scan_0.7.2_0.1.46.out` (35,653 bytes, 465 lines, LF,
+# no BOM) is a run through the registry in a scratch directory OUTSIDE this tree,
+# and its body is LINE-FOR-LINE IDENTICAL to what THIS TREE'S OWN BUILD of 0.7.2
+# produces (`moonrun <this tree's debug wasm> .repos/riantr/LunaFlow/0.1.46`): 464
+# lines each, 0 differing, once the one line that describes the INVOCATION rather
+# than the measurement is set aside -- the `TARGET` line's first field, which is
+# the coordinate `moonx` resolved against the path `moonrun` was given. The
+# capture committed here is the one whose TARGET line can still agree with the
+# file name, which `_verify/settle_0672_...ps1` row C1 requires, and the
+# calibration is what lets this pin name the version being released: all 18 fields
+# are what THIS SOURCE produces, measured by two different instruments.
 #
-# THE SAME HOLD ON THE CORPUS THE REGISTRY NOW SERVES, measured because the
-# sentence would otherwise be a claim: over `riantr/LunaFlow@0.1.46` (93 files)
-# the published 0.7.1 artifact and this tree's build give the same body too -- 464
-# lines each, 0 differing -- 93 files / 90 parsed (96.7%) / 3 actionable / 830
-# notices / 39 unreliable / 3467 unchecked / 872 total, `top_findings` 49.
+# AND THE CORPUS MOVED WITH IT, BECAUSE THE REGISTRY LEFT THE OLD ONE BEHIND. The
+# gate says so in its own words -- `the latest of riantr/LunaFlow  0.1.44  FAIL
+# (the registry now serves 0.1.46) -- the record is stale and must be re-measured`
+# -- and it said so on the release commit, after this increment's first attempt
+# re-pinned only the analyzer. Leaving the corpus at `0.1.44` would have shipped a
+# record the repository's own gate calls stale, so BOTH ROWS WERE TAKEN AGAIN over
+# the tree the registry now serves, and they moved for the reason 0672 warned
+# about (somebody else's package moved, not this tree):
 #
-# AND THAT IS WHY THIS PIN STILL SAYS `0.1.44`. The registry serves `0.1.46`; the
-# pin names `0.1.44`. Moving the corpus MOVES NUMBERS ON SOMEBODY ELSE'S TREE
-# (88 files / 85 parsed / top 47 became 93 / 90 / top 49), which is a measurement
-# with its own cause and its own increment -- re-pinning it here would publish two
-# changed variables under one number and leave a reader unable to say which of
-# them moved a count. The staleness is not hidden: `check_lunaflow_scan -Live`
-# names the version the registry serves and calls this record stale, and it said
-# so before this increment existed.
+#     the analyzer's row   88 files / 85 parsed / 777 notices / top 47
+#                      ->  93 / 90 / 830 / top 49   (3 actionable, src/ 0)
+#     the compiler's row   100 warnings / 0 errors
+#                      ->  116 / 0                  (same core, `$CORE_REGATED`)
 #
-# THE 0.7.1 CAPTURE WAS RENAMED AWAY rather than kept beside it: the name carries
-# both versions, and two captures are two records for one pin.
+# The compiler's row had to be taken again rather than carried over: it is a
+# measurement OF A TREE, the tree moved, and re-pinning only the scan row would
+# have left the live stage red on the other one.
+#
+# THE `0.1.44` CAPTURE WAS RENAMED AWAY rather than kept beside it: the name
+# carries both versions, and two captures are two records for one pin.
 #
 # THE HASH IS WRITTEN BELOW AND RE-HASHED THERE, by `_verify/settle_0672_...ps1`
 # row C2. The provenance paragraph this increment found still carried the sha256 of
@@ -2702,8 +2701,8 @@ $CORE_REGATED = '1.0.0-rc2+ca74ebe6d'
 # size and a line count are not identity; a hash inherited from the previous record
 # is a claim about bytes that nobody re-read.
 #
-# the capture's sha256 c7e1af76bead68f05212a7dd82197304fb9798be14c49b2178057cd52b99ac0e
-$LUNAFLOW_SCAN = 'analyzer=0.7.2|corpus=0.1.44|files=88|parsed=85|pct=96.5|actionable=3|notices=777|unreliable=39|withheld=0|unchecked=3257|total=819|notparse=3|src_actionable=0|defects_in=fixtures/eva_demo/lib.mbt|top_file=src/app/model.mbt|top_findings=47'
+# the capture's sha256 0dbc078283bd0dda5bbf98dda9499af15773922f98b47b50e9ba55ad6c947d4e
+$LUNAFLOW_SCAN = 'analyzer=0.7.2|corpus=0.1.46|files=93|parsed=90|pct=96.7|actionable=3|notices=830|unreliable=39|withheld=0|unchecked=3467|total=872|notparse=3|src_actionable=0|defects_in=fixtures/eva_demo/lib.mbt|top_file=src/app/model.mbt|top_findings=49'
 
 # 0650. AND THE COMPILER'S ROW, which is a DIFFERENT tool's measurement and is
 # pinned separately so that the two are never confused for each other: `moon
@@ -2735,7 +2734,15 @@ $LUNAFLOW_SCAN = 'analyzer=0.7.2|corpus=0.1.44|files=88|parsed=85|pct=96.5|actio
 # that arrived belong to the new tree, not to the compiler: the compiler did not
 # change, the corpus did -- which is why this row had to be taken again rather than
 # carried over from 0657.
-$LUNAFLOW_MOONCHECK = 'warnings=100|errors=0'
+# 0675. RE-MEASURED OVER 0.1.46, AND IT MOVED AGAIN FOR THE SAME REASON. `moon
+# check --target all` over `riantr/LunaFlow@0.1.46` reports 116 warnings and 0
+# errors under moonc `1.0.0-rc2+ca74ebe6d`, which IS `$CORE_REGATED`, so the live
+# stage compares this row instead of calling it UNKNOWN. 100 became 116 because
+# sixteen warnings arrived with the corpus -- 93 files against 88 -- and not
+# because the compiler moved: the core string is the one the previous row was
+# measured with, and the analyzer's row on that same tree was re-taken in the same
+# run.
+$LUNAFLOW_MOONCHECK = 'warnings=116|errors=0'
 
 #   $SOUNDINESS_SOUND    the deck's three-way verdict, DERIVED per family by
 #   $SOUNDINESS_SOUNDY   `_verify/check_family_roster.ps1` from the SOURCE, and

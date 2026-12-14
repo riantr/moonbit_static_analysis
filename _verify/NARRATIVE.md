@@ -29622,7 +29622,7 @@ the package exactly as the two READMEs do.
    而两者都是 `pub(all)` ⇒ 那是一次 **MINOR**，与这一轮的公开放面结论毫无关系，
    所以它是**下一个**增量，不是这一轮的附带项。
 
-### 8. THE RELEASE: THE ANALYZER'S VERSION MOVED, AND NOT ONE NUMBER ELSE
+### 8. THE RELEASE MET TWO VARIABLES, AND THE GATE NAMED THE SECOND ONE
 
 ⇒ ⇒ 发布这一步要解决的是一个**互相指向**的问题：`check_readme_links` 要求 README 里凡是点名本包的地方
 都等于 `moon.mod` 的版本；`check_lunaflow_scan` 要求 README 点名**记录里那个** analyzer 版本
@@ -29636,13 +29636,27 @@ the package exactly as the two READMEs do.
 - **0.1.46**（注册表现在发的那个）：同样 **464 行、0 行差异** ⇒ 93 files / 90 parsed /
   830 notices / 3 actionable / `top_findings` 49，两个仪器一致。
 
-⇒ ⇒ ⇒ **语料 pin 仍留在 `0.1.44`，这是有意的。** 换成 `0.1.46` 会同时移动**别人树上**的数字
-（88 files / 85 parsed / top 47 → 93 / 90 / top 49），那是**另一个**测量、另一个增量；
-在这里换等于把两个变量塞进一个版本号里，读者再也说不清是哪一个动了数。
-语料的陈旧**没有藏起来**：`check_lunaflow_scan -Live` 会点名注册表当前发的版本并判记录陈旧 ——
-这一轮之前它就已经这么说了。
+⇒ ⇒ 第一版只把 analyzer 推到 `0.7.2`、语料仍留 `0.1.44`，理由是「换语料会同时移动别人树上的数字」。
+**这个理由被仓库自己的门禁在发布提交上否掉了**，原话：
 
-⇒ ⇒ 而提交进仓库的那份捕获用的是**经注册表**跑的那一次（`TARGET` 行能点名坐标，
-`settle_0672` 的 C1 行要求的正是这一点），校准由上面那两行承担；
-`settle_0672` 12 行全绿，其中 A2 逐字复述了这份捕获的字节数、行数与行尾。
-发布之后「已发布记录」那一段还会用 `@0.7.2` 把同一份捕获再取一次；那时数字仍不许动。
+    the latest of riantr/LunaFlow   0.1.44  FAIL (the registry now serves 0.1.46)
+    -- the record is stale and must be re-measured
+
+⇒ ⇒ ⇒ 也就是说：pin 留在 `0.1.44` 不是「保守」，是**发布一份门禁当场判定为陈旧的记录**。
+两个变量确实同时存在，但「不换」并不能让它们回到一个 —— 它只是让记录停在别人已经离开的那一版上。
+于是**两行都对着注册表现在发的树重量了一次**：
+
+    88 files / 85 parsed (96.5%) / 777 notices / top 47 / 100 warnings
+ -> 93 / 90 (96.7%) / 830 / top 49 / 116
+
+⇒ ⇒ 编译器那一行同样不能顺延：它量的是**一棵树**，树动了，`100` 变 `116` 是语料带来的十六条新 warning，
+核心仍是 `$CORE_REGATED` 点的那一个（`1.0.0-rc2+ca74ebe6d`）。
+
+⇒ ⇒ 而提交进仓库的那份捕获用的是**经注册表**跑的那一次（`TARGET` 行能点名 `riantr/LunaFlow@0.1.46`，
+`settle_0672` 的 C1 行要求的正是这一点），校准由上面那两行承担：
+这份字节的正文与本树 `0.7.2` 构建的正文逐行相同，所以 pin 里 `analyzer=0.7.2` 这句话是有根据的。
+`settle_0672` 12 行全绿，其中 A2 逐字复述了这份捕获的字节数、行数与行尾，
+C2 重算的 sha256 与 pin 旁边记下的那一个相等。
+
+⇒ ⇒ ⇒ **纪律：当发布撞上第二个变量时，「保持不动」不是中立选择 —— 它等于发布一份被自己的门禁判为陈旧的记录。
+两个变量可以同时移动，条件是两个都**重新量过**，并且把「哪一个动了数」写进记录。**
