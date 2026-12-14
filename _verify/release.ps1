@@ -6181,7 +6181,7 @@ $PERFN_DEMOTED = [ordered]@{
   'async'           = '0'
   'proton'          = '0'
   'proton_contract' = '0'
-  'moonbit_core'    = '16'
+  'moonbit_core'    = '18'
 }
 # 0570. THE DEMOTED SET SHRANK, 22 -> 17, and every one of the five that left
 # was a false positive that the analyzer no longer stands behind: twelve hex
@@ -6191,7 +6191,28 @@ $PERFN_DEMOTED = [ordered]@{
 # division and a name. The two that proton had are gone because the corpus
 # under it changed: the re-pin replaced a core the toolchain could not
 # type-check with one it can, and the demoted findings came with it.
-$PERFN_DEMOTED_TOTAL = '16'
+#
+# 0673. THE PIN WAS STALE BEFORE THIS INCREMENT TOUCHED IT, AND THE MEASUREMENT
+# THAT SAYS SO IS AN A/B. The stage said:
+#
+#     [DRIFT ] moonbit_core  actionable pinned 38, actual 38; demoted pinned 16, actual 18
+#     FAIL: demoted total 18, pinned 16.
+#
+# MEASURED ON TWO TREES, not derived: the PUBLISHED 0.7.2's own wasm build
+# (444b909, which already carries 0675) returns demoted=18, and this tree
+# (0675 + 0673) returns demoted=18 as well. So 0673's share is ZERO and the pin
+# had already moved with 0675 -- the published 0.7.2 was red against its own
+# tree on this stage too, and nothing said so because that release never ran
+# the per-function census.
+#
+# WHAT THE 18 ARE, by family: B (a BigInt literal's `N` suffix read as a name)
+# 8, and L 10 -- eight documented `#doc(hidden)` `io` `new_uninitialized` sites
+# plus two `lexbuf` calls naming a `#alias(from_fn)` of the constructor, which
+# the interface index does not bind. Every one carries the confidence `low`.
+# The actionable half did not move (38 in both trees, total 39), and the
+# control's 13 files are the files carrying an ACTIONABLE finding, so
+# `$CONTROL_N` is untouched (control re-run: 13 of 13, GATE OK).
+$PERFN_DEMOTED_TOTAL = '18'
 # THE POSITIVE CONTROL'S FILE COUNT, pinned here for the same reason the census
 # total is: it is a corpus number, and the corpus numbers live in ONE place.
 # `_verify/check_readme_links.ps1` DERIVES the README's expectation from this

@@ -975,22 +975,22 @@ numbers with and without the flag.
 > program that writes `a == b` over two `Array[Int]` and `c + 'z'`, `moon check --target all`
 > exits **0**, and the analyzer's per-function view reports `actionable=0`.
 >
-> **AND 16 MORE ARE DEMOTED.** Since 0.4.38 a finding the analyzer does not stand behind is
+> **AND 18 MORE ARE DEMOTED.** Since 0.4.38 a finding the analyzer does not stand behind is
 > rendered `notice:` and counted as a notice rather than as actionable, and the census keeps
 > the demoted set in its own table and its own total — a set of findings that leaves the
-> census is a set that can go missing silently. Every one of the 16 carries the confidence
+> census is a set that can go missing silently. Every one of the 18 carries the confidence
 > `low`, and every one of them is a name the analyzer could not resolve.
 >
-> **THE MODULE VIEW COUNTS 12 OF THEM, AND IT IS NOT THE SAME 12.** The two views are two
+> **THE MODULE VIEW COUNTS 15 OF THEM, AND IT IS NOT THE SAME 15.** The two views are two
 > analyses — this one takes every function as an entry point, the module view takes the
-> module — so they do not find the same names: in `moonbit_core` this view reports 16 and
-> the module view 12, and only **8** of those are the same site. That is the same difference
+> module — so they do not find the same names: in `moonbit_core` this view reports 18 and
+> the module view 15, and only **8** of those are the same site. That is the same difference
 > as the 38 against the 22 above, and the two views stay separate, not additive.
 >
 > | demoted family | n | what the lens claimed |
 > |---|---:|---|
 > | B | 8 | a BigInt literal's `N` suffix (`0N`) is not read |
-> | L | 8 | the documented `#doc(hidden)` limit |
+> | L | 10 | the documented `#doc(hidden)` limit (8), and two `#alias` calls the interface index does not bind |
 >
 > **FAMILY A IS GONE, AND IT IS GONE BECAUSE IT WAS FIXED.** It was the hex float: the
 > lexer read `0x1.0p1023` as the integer `0x1` followed by the name `p1023`, and every
@@ -1014,13 +1014,16 @@ numbers with and without the flag.
 > the probe's own error never appeared. The re-pin to `0.1.20261105+65efd5b93` brought a
 > corpus this toolchain can check end to end, and the row turned green with it.)
 >
-> **The eight in family L are the documented limit rather than a defect**: a cross-package
-> `#doc(hidden)` function cannot be indexed from the dependency's *source* — only from its
-> `.mbti` — so the `new_uninitialized` constructors of `io` are still reported as undefined
-> functions: `@io.Utf8TextView::new_uninitialized` on four sites, `@io.Utf8Writer::new_uninitialized`
-> on two and `@io.Utf8Reader::new_uninitialized` on two. Answering them would mean growing the
-> analyzer into a source indexer, which is a different project. **Use the view to see the lens,
-> not to gate a build on it.**
+> **Family L's ten are limits of the index rather than defects.** Eight are the documented
+> `#doc(hidden)` limit: a cross-package `#doc(hidden)` function cannot be indexed from the
+> dependency's *source* — only from its `.mbti` — so the `new_uninitialized` constructors of
+> `io` are still reported as undefined functions: `@io.Utf8TextView::new_uninitialized` on four
+> sites, `@io.Utf8Writer::new_uninitialized` on two and `@io.Utf8Reader::new_uninitialized` on
+> two. The other two are in `lexbuf`: `@lexbuf.Lexbuf::from_fn` and
+> `@lexbuf.AsyncLexbuf::from_fn` name a `#alias(from_fn)` of the constructor, which the `.mbti`
+> carries on the line above the constructor and the interface index does not bind. Answering
+> them would mean growing the analyzer into a source indexer, which is a different project.
+> **Use the view to see the lens, not to gate a build on it.**
 >
 > (This note said **116 → 2** until 0.4.32, and the "2" was the census of **six** corpora
 > — `moonbit_core` was not in it, and it carries more findings than all six put together.

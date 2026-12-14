@@ -29686,6 +29686,36 @@ the package exactly as the two READMEs do.
 
     published 0.7.2  wasm F5052230F024038A1D7674F93D646C2D629A6B0EB3EDFD101953B83930799B14  758854 bytes  checksum c2c39d67987044fe7c753c4f71ac944fdc3ab4fa8e373c9225fc857011c32a67  2026-12-14T00:57:02.207064+00:00
 
+### 14. 逐函数普查的降格钉子也过期了，而「过期」是拿 A/B 量出来的
+
+⇒ ⇒ 门禁第二次跑（`-SkipMutations`）红在一行：
+
+    [DRIFT ] moonbit_core  actionable pinned 38, actual 38; demoted pinned 16, actual 18
+    FAIL: demoted total 18, pinned 16.
+
+⇒ ⇒ 归因用 A/B 量：**在同一语料、同一环境上**，已发布 0.7.2 的 wasm 构建也量出
+   `demoted=18`（`census_base.txt`），这一棵树也量出 `18`（`census_cur.txt`）⇒ ⇒
+   **0673 的份额是零**；钉子 16 在已发布的 0.7.2 里就已经落后了（它跟着 0675 动了，
+   而 0675 的发布没有跑过这一段）。两棵树逐字相同 ⇒ 这一条是**记录漂移**，不是代码缺陷。
+
+⇒ ⇒ 18 条拆开：B（BigInt 字面量的 `N` 后缀，8 条）+ L（10 条），全部 `low` 置信度；
+   actionable 两端都是 38（core）+ 1（labeler）= 39，没动。而 **L 的 10 条不是同一种**：
+   八条是已记录的 `#doc(hidden)`（`io` 的 `new_uninitialized` 构造器：`Utf8TextView` 四、
+   `Utf8Writer` 二、`Utf8Reader` 二），另外两条在 `lexbuf`——`@lexbuf.Lexbuf::from_fn` 与
+   `@lexbuf.AsyncLexbuf::from_fn` 指向构造器的 `#alias(from_fn)`，`.mbti` 把别名写在构造器
+   上一行，接口索引没有绑定它。家族名是那个占多数的已记录边界（分类器按消息形状
+   `^undefined function '@.*::` 分，两种成因都落进来）。
+
+⇒ ⇒ 模块视图那一半也同样量了（`demoted_views.py`，两棵树都跑）：
+   模块视图 **15**（原先文档写的 12）、逐函数 **18**（原先 16）、**同址 8**（没变）；
+   模块视图 actionable 22 对逐函数 38（没变）。于是 README.md / README.zh.md 的
+   16→18、12→15、家族 L 8→10 是**同一个漂移**的第二处。
+
+⇒ ⇒ 而对照项没有跟着动：`control_perfunction_census.ps1` 问的是**带 actionable 发现的
+   文件**数，它读到的是 **13 / 13**（`census_control.txt`，`GATE OK`），所以 `$CONTROL_N`
+   保持 13 不动。改的是 `$PERFN_DEMOTED['moonbit_core']` 与 `$PERFN_DEMOTED_TOTAL`
+   （16 → 18），并附 # 0673. 注记。
+
 ## 0675 -- THREE SHAPES WERE BEING TOLD ONE SENTENCE, AND ONE OF THEM NAMED A DEFECT THE READER DOES NOT HAVE (INCREMENT 0675)
 
 ### 1. WHAT THE MEASUREMENT SAID
