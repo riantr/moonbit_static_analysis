@@ -29655,6 +29655,37 @@ the package exactly as the two READMEs do.
    所以它是 PATCH；`moon check` / `moon test`（wasm 1929/1929，js 与 wasm-gc 1758/1758）
    在这一版上重新跑过。
 
+### 13. 被发布的那一版**没有**那一行，而门禁是**按 release** 点名的
+
+⇒ ⇒ 门禁红在一个和这一版的代码**无关**的地方：
+
+    FAIL: a TAGGED release has no published-bytes row: 0.7.2
+
+⇒ ⇒ `v0.7.2` 有 tag、注册表在发、字节在盘上，而记录里**没有那一行** ——
+   它是读者核对「拿到的字节就是这次发布的字节」用的唯一一行。
+⇒ ⇒ 这一行只能在发布**之后**写（hash 在注册表编出字节之前不存在），
+   而 0.7.2 是**另一个会话**切的，它没有回来补 ⇒ ⇒ 于是这种缺口**没有症状**：
+   发布、安装、扫描全部照常，只有**按 release 问「有没有行」**的检查能抓住它。
+
+⇒ ⇒ **这一行是量出来的，而且先把方法在已经公布的三处上复现了一遍：**
+
+    the local registry index   0.7.0  checksum=c914bfba…  created_at=2026-12-07T23:45:08.966833+00:00   == 记录里那一行
+    the local registry index   0.7.1  checksum=a749c483…  created_at=2026-12-12T08:05:12.914130+00:00   == 记录里那一行
+    the local registry copy    0.7.1  wasm sha256 8399AB04…  758,089 bytes                              == 记录里那一行
+    the checksum IS the ZIP    0.7.2.zip sha256 C2C39D67…                                              == 索引里的 checksum
+
+⇒ ⇒ 四处复现全部命中，所以 0.7.2 这一行的四个数来自**两条独立的路**：
+
+    the local registry copy    0.7.2  wasm sha256 F5052230F024038A1D7674F93D646C2D629A6B0EB3EDFD101953B83930799B14
+                                      size 758,854 bytes
+    the registry's index       0.7.2  checksum c2c39d67987044fe7c753c4f71ac944fdc3ab4fa8e373c9225fc857011c32a67
+                                      created_at 2026-12-14T00:57:02.207064+00:00
+
+⇒ ⇒ 而这一行不是「写进去就算」：门禁对**每一行**都重新 hash 本机那一份，
+   对不上就红 ⇒ ⇒ 所以它从写下的那一刻起就是一条**被检查过的**事实。
+
+    published 0.7.2  wasm F5052230F024038A1D7674F93D646C2D629A6B0EB3EDFD101953B83930799B14  758854 bytes  checksum c2c39d67987044fe7c753c4f71ac944fdc3ab4fa8e373c9225fc857011c32a67  2026-12-14T00:57:02.207064+00:00
+
 ## 0675 -- THREE SHAPES WERE BEING TOLD ONE SENTENCE, AND ONE OF THEM NAMED A DEFECT THE READER DOES NOT HAVE (INCREMENT 0675)
 
 ### 1. WHAT THE MEASUREMENT SAID

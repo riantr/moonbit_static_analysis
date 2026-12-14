@@ -115,15 +115,39 @@ Invoke-MutationGate -Name '0502' -Target 'wasm' -Mutations @(
   # "read but not analysed", which was TRUE when the arms were skipped and is
   # FALSE now. A match that is read and still announces itself as an
   # exclusion puts the hole back: the notice is what silences the frame audit.
+  #
+  # THE ANCHOR CARRIES THE NOTICE TEXT, and it has to. 0615 gave the LEXSCAN
+  # arm the same shape -- a `skip_braces()` on the error path, a notice on that
+  # path, and an `} else {` that hands back the arms -- so the three-line
+  # anchor this row used to carry (`} else {` + the `EMatch` node + `}`) now
+  # occurs TWICE in `parser.mbt`. The pre-flight counted the sites and said so
+  # rather than mutating both: the replacement is applied at EVERY match, so a
+  # row that perturbs two places at once has a red that belongs to neither of
+  # them individually.
+  #
+  # => 判据: an anchor that names a SITE must carry enough of that site to
+  # distinguish it from its neighbours. The notice text is the part that is
+  # specific to a `match` -- the lexscan arm's notice says "lexscan
+  # expression", so the row cannot drift onto it.
   @{
     Name = 'M4 the notice comes back although the arms were read'
     File = $PARSER
     Find = @'
+        self.note_skip(
+          "match expression is outside the analyzed subset; it was read but not analysed",
+          sp,
+        )
+        { span: sp, kind: @ast.EMatch(subject, []), }
       } else {
         { span: sp, kind: @ast.EMatch(subject, arms), }
       }
 '@.Replace("`r`n", "`n")
     Repl = @'
+        self.note_skip(
+          "match expression is outside the analyzed subset; it was read but not analysed",
+          sp,
+        )
+        { span: sp, kind: @ast.EMatch(subject, []), }
       } else {
         self.note_skip(
           "match expression is outside the analyzed subset; it was read but not analysed",
@@ -163,6 +187,23 @@ Invoke-MutationGate -Name '0502' -Target 'wasm' -Mutations @(
   # M6 THE GUARD IS NOT WALKED. `pattern if cond => body` -- the condition is
   # an EXPRESSION that runs before the body, and it is real code whose reads
   # are real. A parameter read only by a guard is not dead.
+  #
+  # THE ANCHOR NAMES THE MATCH ARM, and it has to. 0493 taught `catch` and
+  # `noraise` to walk their guards too, so `match arm.cond { Some(g) =>
+  # self.walk_expr(g) None => () }` now occurs THREE times in `walk.mbt` -- in
+  # the `EMatch` arm, in the `ECatch` arm and in the `ENoRaise` arm. The
+  # pre-flight counted the three and said so rather than mutating all of them:
+  # the replacement is applied at EVERY match, so a row that perturbs three
+  # places at once has a red that belongs to none of them individually.
+  #
+  # The anchor is extended DOWNWARD, to the arm-body walk and to the `ETuple`
+  # arm that follows the `EMatch` arm, because that tail is where the match
+  # arm's guard walk ENDS and the other two arms' walks do not.
+  #
+  # => 判据: an anchor that names a SITE must carry enough of that site to
+  # distinguish it from its neighbours. Two of the three sites are the same
+  # behaviour (a guard is walked) on a DIFFERENT node, and only the node
+  # tells them apart.
   @{
     Name = 'M6 the guard is not walked'
     File = $WALK
@@ -171,12 +212,24 @@ Invoke-MutationGate -Name '0502' -Target 'wasm' -Mutations @(
           Some(g) => self.walk_expr(g)
           None => ()
         }
+        for st in arm.body {
+          self.walk_stmt(st)
+        }
+      }
+    }
+    ETuple(elems) =>
 '@.Replace("`r`n", "`n")
     Repl = @'
         match arm.cond {
           Some(_) => ()
           None => ()
         }
+        for st in arm.body {
+          self.walk_stmt(st)
+        }
+      }
+    }
+    ETuple(elems) =>
 '@.Replace("`r`n", "`n")
     MustRed = '0502: a parameter read only inside a match arm''s guard is not reported'
   }
@@ -233,13 +286,29 @@ Invoke-MutationGate -Name '0502' -Target 'wasm' -Mutations @(
   # block reads it. The collector threw the initialiser away, so the frame
   # never learned `p`. Measured: moonbitlang/core
   # `internal/regex_engine/shared_types/rechar_set/rechar_set.mbt:202,214`.
+  #
+  # THE ANCHOR MOVED, and the code did not. The `bind_add` call in this arm
+  # used to fit on one line; `moon fmt` broke it across four, so the pre-flight
+  # reported the pattern ABSENT and the gate ABORTED before it ran anything.
+  # The BEHAVIOUR the row mutates is exactly the one it always mutated -- the
+  # initialiser is still collected by `collect_expr_bindings(bs, init)` -- so
+  # this row is re-anchored onto the current shape and NOT retired: a retired
+  # row would have stopped checking a rule that is still in force.
+  #
+  # => 判据: an anchor that no longer matches is a fact about the SOURCE's
+  # shape, not about the RULE. Re-anchor it when the rule still stands, and
+  # retire it -- with the reason -- only when the rule itself is gone.
   @{
     Name = 'M9 a destructuring let''s initialiser is discarded'
     File = $WALK
     Find = @'
       SLetDestruct(names, init) => {
         for n in names {
-          bind_add(bs, { name: n, tyann: "", param: false, decl_span: s.span, }, Destructure)
+          bind_add(
+            bs,
+            { name: n, tyann: "", param: false, decl_span: s.span, },
+            Destructure,
+          )
         }
         collect_expr_bindings(bs, init)
       }
@@ -247,7 +316,11 @@ Invoke-MutationGate -Name '0502' -Target 'wasm' -Mutations @(
     Repl = @'
       SLetDestruct(names, _) => {
         for n in names {
-          bind_add(bs, { name: n, tyann: "", param: false, decl_span: s.span, }, Destructure)
+          bind_add(
+            bs,
+            { name: n, tyann: "", param: false, decl_span: s.span, },
+            Destructure,
+          )
         }
       }
 '@.Replace("`r`n", "`n")
