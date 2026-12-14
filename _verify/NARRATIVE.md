@@ -29742,6 +29742,40 @@ the package exactly as the two READMEs do.
    两行带临时目录的 `Fetching` / `Success` 路径，以及 `OUT` 行的时间戳（`132403Z` 对
    `172506Z`）—— 记录本身逐行相同。
 
+### 16. 完整门禁跑在发布之后：156 ok / 1 红，而那一红是注册表把 LunaFlow 推到了 0.1.47
+
+⇒ ⇒ 完整门禁（含 89 个变异门）在发布树上跑完：**156 个阶段 ok、1 个阶段红**（89 个变异门
+   全绿）。唯一的红是发布扫描记录的 live 阶段：
+
+       live files 93 / parsed 91 / actionable 3 / notices 830 / unreliable 24 /
+       withheld 0 / unchecked 3467 / total 857 / notparse 2      全部 OK
+       the compiler's row 116/0                                     OK
+       the latest of riantr/LunaFlow  0.1.46  FAIL (the registry now serves 0.1.47)
+       -- the record is stale and must be re-measured
+
+   ⇒ ⇒ 对着被 pin 的 `0.1.46` 的 live 重测全部 OK ⇒ 不是已发布的分析器变了，而是**别人的包又
+   往前走了**（0672 的同一种形状：陈旧探针，不是缺陷）。门禁还当场把候选行量了出来。
+
+⇒ ⇒ 归因按行比对 `0.1.46` 与 `0.1.47` 两份捕获：**旧文件的逐文件状态一个都没变**（文件
+   93 → 95：0.1.47 自己新增 `src/app/interp_gap_test.mbt` 与 `src/app/interp_marker_wbtest.mbt`；
+   两个 PARTIAL 仍是 `src/command/command.mbt` 与 `src/app/ffi.mbt`；三条 actionable 仍在
+   `fixtures/eva_demo/lib.mbt`；top 仍是 `src/app/model.mbt` 49 条）。
+
+⇒ ⇒ 于是记录对着注册表现在发的 `riantr/LunaFlow@0.1.47` 重量（用**已发布的 0.7.3**，
+   `moonx riantr/moonbit_static_analysis@0.7.3 riantr/LunaFlow@0.1.47`，临时目录在仓库外）：
+
+       分析器那一行   93 files / 91 parsed / 830 notices / 3467 unchecked / 857 total
+                  ->  95 / 93 (97.8%) / 839 / 3501 / 866      (3 actionable, src 0, top 49)
+       编译器那一行   116 warnings / 0 errors  ->  116 / 0   （重量过，没动）
+   补一项：`pct` 仍是 97.8（93*1000/95 = 978），`notparse` 仍是 2，`withheld` 仍是 0。
+
+⇒ ⇒ 捕获换成 `_verify/fixtures/lunaflow_scan_0.7.3_0.1.47.out`（36,238 字节、472 行、LF、
+   无 BOM，sha256 `ca6645c9...`）；`0.1.46` 那一份**改名挪走**，没有并排留下（一次 pin 只有
+   一份捕获，`check_package_contents` 要求 `lunaflow_scan_*` 恰好一份）。`release.ps1` 里
+   `# the capture's sha256` 那一行、字节数与行数，`$LUNAFLOW_SCAN`、两份 README 里的记录行，
+   以及 `# 0673.` 注记一起改；编译器那一行 `$LUNAFLOW_MOONCHECK` 保持 116/0（注释里写明
+   已对着 0.1.47 重量过）。
+
 ## 0675 -- THREE SHAPES WERE BEING TOLD ONE SENTENCE, AND ONE OF THEM NAMED A DEFECT THE READER DOES NOT HAVE (INCREMENT 0675)
 
 ### 1. WHAT THE MEASUREMENT SAID

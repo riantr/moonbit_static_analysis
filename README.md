@@ -16,7 +16,7 @@ It reads every MoonBit toolchain file kind — `.mbt` / `.mbtx` / `.mbti` / `.mb
 this module nor is touched by it.
 
 Measured on the **published** `riantr/moonbit_static_analysis@0.7.3` over the published
-`riantr/LunaFlow@0.1.46` (93 files): **91 parsed (97.8%), 3 actionable** — and all three are in
+`riantr/LunaFlow@0.1.47` (95 files): **93 parsed (97.8%), 3 actionable** — and all three are in
 the package's own `fixtures/eva_demo/lib.mbt`, a demo file whose comments announce the first two
 (`DIVISION BY ZERO, definite`, `OUT OF BOUNDS, negative`); the third is a dead store, the initial
 `None` of a mutable Option that both branches overwrite before anything reads it. On the product
@@ -25,7 +25,7 @@ finish are reported `PARTIAL` with **0** findings withheld from them. `moon chec
 that same tree reports **116 warnings and no error**: the compiler does not diagnose the two
 runtime-fatal shapes above (measured with a positive control beside it — it does diagnose a type
 mismatch in the same probe). Reproduce it with
-`moonx riantr/moonbit_static_analysis@0.7.3 riantr/LunaFlow@0.1.46`.
+`moonx riantr/moonbit_static_analysis@0.7.3 riantr/LunaFlow@0.1.47`.
 
 ## Contents
 
@@ -769,7 +769,7 @@ itself; both figures above are pinned by the release gate.
 On `.mbt`, this tool does **not** compete with the toolchain's compiler: `moon check` has a
 real parser and reads the **whole** language. On `riantr/LunaFlow` it reports **116 warnings and
 no error**; this tool's `.mbt` frontend reads a **subset**
-and parses **91 of 93** files (97.8%); `.mbti` and `.mbt.md` are 100%.
+and parses **93 of 95** files (97.8%); `.mbti` and `.mbt.md` are 100%.
 
 What this tool can do that the compiler cannot: the three file kinds the compiler does not
 audit at all — `.mbti`, `.mbt.md`, `.mbtp` — plus cross-package semantics.

@@ -2804,7 +2804,7 @@ $CORE_REGATED = '1.0.0-rc2+ca74ebe6d'
 # size and a line count are not identity; a hash inherited from the previous record
 # is a claim about bytes that nobody re-read.
 #
-# the capture's sha256 aa0c348a37a4a0b5e8166eb05e76c8ffda515b570bebacced101d262cc0a9a7b
+# the capture's sha256 ca6645c95e75f8589e513b30e17881104cc2a5306fd6bbcb08c940e375312435
 # 0673. AND THE RECORD MOVED, AND THE ANALYSER'S VERSION WITH IT: the record names
 # `analyzer=0.7.3`, and the capture beside it is THIS TREE'S OWN BUILD over the
 # corpus the registry serves -- parsed 90 -> 91, notparse 3 -> 2, unreliable
@@ -2815,11 +2815,31 @@ $CORE_REGATED = '1.0.0-rc2+ca74ebe6d'
 # (3467) and the withheld findings (0) did not move: the increment reads a file it
 # could not read before, and it does not invent findings in it.
 #
-# AND THE HASH ABOVE IS THE HASH OF THESE BYTES (35,677 bytes, 466 lines, LF, no
-# BOM), re-hashed by `_verify/settle_0672_...ps1` row C2. The capture was taken
-# with the WASM build, because the native build's report prints its OUT line
-# wherever the async report-writing task happens to finish.
-$LUNAFLOW_SCAN = 'analyzer=0.7.3|corpus=0.1.46|files=93|parsed=91|pct=97.8|actionable=3|notices=830|unreliable=24|withheld=0|unchecked=3467|total=857|notparse=2|src_actionable=0|defects_in=fixtures/eva_demo/lib.mbt|top_file=src/app/model.mbt|top_findings=49'
+# AND THE HASH ABOVE IS THE HASH OF THESE BYTES (36,238 bytes, 472 lines, LF, no
+# BOM), re-hashed by `_verify/settle_0672_...ps1` row C2. The capture is now the
+# PUBLISHED 0.7.3 artifact's own run (`moonx riantr/moonbit_static_analysis@0.7.3
+# riantr/LunaFlow@0.1.47`, scratch dir outside this tree).
+#
+# 0673. THE CORPUS MOVED AGAIN AFTER THE RELEASE (0.1.46 -> 0.1.47), AND IT MOVED
+# FOR SOMEBODY ELSE'S REASON -- the same shape as 0672. The full gate said:
+#
+#     the latest of riantr/LunaFlow  0.1.46  FAIL (the registry now serves 0.1.47)
+#     -- the record is stale and must be re-measured
+#
+# LunaFlow 0.1.47 added two files of its own (`src/app/interp_gap_test.mbt`,
+# `src/app/interp_marker_wbtest.mbt`) and changed nothing the analyzer had already
+# read: the two PARTIAL files and the three actionable findings are the same sites.
+# The record was re-measured with the PUBLISHED 0.7.3 artifact over 0.1.47:
+#
+#     the analyzer's row   93 files / 91 parsed / 830 notices / top 49
+#                      ->  95 / 93 / 839 / top 49   (3 actionable, src/ 0)
+#     the compiler's row   116 warnings / 0 errors  -> 116 / 0   (re-measured, unmoved)
+#
+# THE CAPTURE IS `_verify/fixtures/lunaflow_scan_0.7.3_0.1.47.out` (36,238 bytes,
+# 472 lines, LF, no BOM, sha256 ca6645c9...), and the `0.1.46` capture was RENAMED
+# AWAY rather than kept beside it: the name carries both versions, and two captures
+# are two records for one pin.
+$LUNAFLOW_SCAN = 'analyzer=0.7.3|corpus=0.1.47|files=95|parsed=93|pct=97.8|actionable=3|notices=839|unreliable=24|withheld=0|unchecked=3501|total=866|notparse=2|src_actionable=0|defects_in=fixtures/eva_demo/lib.mbt|top_file=src/app/model.mbt|top_findings=49'
 
 # 0650. AND THE COMPILER'S ROW, which is a DIFFERENT tool's measurement and is
 # pinned separately so that the two are never confused for each other: `moon
@@ -2859,6 +2879,12 @@ $LUNAFLOW_SCAN = 'analyzer=0.7.3|corpus=0.1.46|files=93|parsed=91|pct=97.8|actio
 # because the compiler moved: the core string is the one the previous row was
 # measured with, and the analyzer's row on that same tree was re-taken in the same
 # run.
+# 0673. RE-MEASURED OVER 0.1.47, AND IT DID NOT MOVE: `moon check --target all`
+# over `riantr/LunaFlow@0.1.47` reports 116 warnings and 0 errors under moonc
+# `1.0.0-rc2+ca74ebe6d`, which IS `$CORE_REGATED`. The two files 0.1.47 added are
+# tests of its own and add no compiler diagnostic to the tree's count, so the pin
+# is unchanged -- but it was taken again rather than carried over, because the row
+# is a measurement of a TREE and the tree moved.
 $LUNAFLOW_MOONCHECK = 'warnings=116|errors=0'
 
 #   $SOUNDINESS_SOUND    the deck's three-way verdict, DERIVED per family by

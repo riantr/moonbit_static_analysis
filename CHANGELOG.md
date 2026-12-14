@@ -6630,7 +6630,8 @@ TESTS 1918 -> 1923. The five new assertions are two shapes, two controls (the
 dead-`let` sentence byte-for-byte, and the discard name still exempt) and the
 pinned comprehension limit. The mutation roster is still 89 gates; gate 0439's
 M5 was re-anchored onto the new `bind_pattern` body, because an anchor that
-stops matching is indistinguishable from a deletion.
+stops matching is indistinguishable from a deletion.
+
 
 ## 0.7.3 -- a `for` head with a tuple binder is read, and every pin in the release was measured again
 
@@ -6704,3 +6705,19 @@ TESTS 1923 -> 1929 on wasm, 1752 -> 1758 on js and wasm-gc. The six new assertio
 the legal head and the node KINDS its desugar produces, the three-half head, the
 one-half head, the nested head that is still refused, and the two forms the reader
 already took.
+
+**AFTER THE RELEASE: THE CORPUS MOVED AGAIN, AND THE RECORD WAS RE-MEASURED OVER `0.1.47`.**
+The full gate on the published tree went red on ONE stage, and it was the staleness probe,
+in its own words: `the latest of riantr/LunaFlow  0.1.46  FAIL (the registry now serves
+0.1.47) -- the record is stale and must be re-measured`. LunaFlow 0.1.47 added two files of
+its own (`src/app/interp_gap_test.mbt`, `src/app/interp_marker_wbtest.mbt`) and changed
+nothing the analyzer had already read, so both rows were taken again over the tree the
+registry serves, with the PUBLISHED 0.7.3 artifact:
+
+    the analyzer's row   93 files / 91 parsed / 830 notices / 3467 unchecked / 857 total
+                     ->  95 / 93 (97.8%) / 839 / 3501 / 866      (3 actionable, src/ 0, top 49)
+    the compiler's row   116 warnings / 0 errors  ->  116 / 0   (re-measured, unmoved)
+
+The capture is `_verify/fixtures/lunaflow_scan_0.7.3_0.1.47.out` (36,238 bytes, 472 lines,
+LF, no BOM, sha256 `ca6645c9...`); the `0.1.46` capture was renamed away, not kept beside
+it.
