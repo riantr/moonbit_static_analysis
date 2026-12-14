@@ -1149,7 +1149,20 @@ Write-Output ('  version : ' + (((Select-String -Path (Join-Path $root 'moon.mod
 # pointer stage was red -- so "the gate did not say" was not "the gate checked".
 # 0671 moved it, on the corpus stage's own measurement (24170 measured, not
 # derived from the ten).
-$NOTICE_TOTAL = '24170'
+# 0673. AND THE EIGHT-TREE NOTICE TOTAL MOVED: 24170 -> 24211 (+41), AND IT MOVED
+# IN TWO HALVES THAT WERE MEASURED SEPARATELY. The own-source half moved
+# 2251 -> 2265 (+14) and the CORE CORPUS moved 14081 -> 14108 (+27) -- because
+# increment 0673 reads four more files of it whole. The other six corpora did not
+# move at all: they are 100% parsed under both analysers, and 0673 changes the
+# reading of a `for` HEAD only, so it cannot change a tree that had no such head.
+#
+# AND THE PIN WAS STALE BEFORE THIS RELEASE. The published 0.7.2 shipped 24170,
+# which is the number the tree had BEFORE increment 0675 added
+# `src/pipeline/pipeline_0675_test.mbt` and grew `src/walk/walk.mbt` by 238 lines.
+# MEASURED with the published 0.7.2's own analyser, over the same corpus and in
+# the same environment, the eight-tree total is 24178 -- so the published pin was 8
+# LOW, and this release measures the tree it actually ships.
+$NOTICE_TOTAL = '24211'
 # 0550. THE EIGHT-TREE SPLIT, and the gap it closes. 0547 recorded the gap in
 # these words: "the EIGHT-TREE split is not -- `check_readme_links.ps1` checks
 # the total and the own-source pair, and the '3,402 + 16,214' sentence is prose
@@ -1315,7 +1328,13 @@ $NOTICE_TOTAL = '24170'
 # later, in the corpus stage, and reported as "corpus drift": the verdict was
 # right and the accusation was wrong). The pin-reconciliation guard below now
 # checks the PINS against each other, before any stage runs.
-$NOTICE_SPLIT_PRINTED = '4055'
+# 0673. AND THE PRINTED HALF MOVED WITH IT: 4055 -> 4073 (+18). The own-source half
+# contributed ONE of the eighteen -- the one new notice that sits inside a
+# function's extent -- and the CORE CORPUS contributed SEVENTEEN (its own printed
+# count moved 1774 -> 1791), because 0673 reads four more files of it whole. The
+# corpus stage re-measures the split on every run, so the two halves are measured
+# separately and neither is derived from the other.
+$NOTICE_SPLIT_PRINTED = '4073'
 # 0700. AND THE AGGREGATED HALF MOVED WITH IT: 20051 -> 20105. The PRINTED half
 # did not move (4055): a notice is printed only when it sits inside a function's
 # extent, and the notices this increment added are all outside one.
@@ -1323,7 +1342,12 @@ $NOTICE_SPLIT_PRINTED = '4055'
 # printed half stays at 4055. That is the geometry 0506 pinned -- a `test`
 # declaration at module level is outside every function's extent, so it hides
 # nothing and is counted by shape instead of printed.
-$NOTICE_SPLIT_AGGREGATED = '20115'
+# 0673. AND THE AGGREGATED HALF: 20115 -> 20138 (+23). The own-source half
+# contributed THIRTEEN (the six new `test` declarations of 0673 and the seven of
+# 0675 -- a test body lies outside every function's extent, so it hides nothing
+# and is counted by shape), and the CORE CORPUS contributed TEN (12307 -> 12317).
+# The two halves add up to the total: 4073 + 20138 = 24211.
+$NOTICE_SPLIT_AGGREGATED = '20138'
 # 0542. THE OWN-SOURCE PINS, and the CONVENTION they were measured under.
 #
 # The count is the number of files the self-scan READS, and the self-scan now
@@ -1503,7 +1527,13 @@ $NOTICE_SPLIT_AGGREGATED = '20115'
 # 0670. AND AGAIN: 295 -> 296. One new file under `src/`: the ten tests of
 # this increment's own guard, `src/lexer/lexer_0670_test.mbt`.
 # MEASURED with the gate's own command against the tree's own build.
-$SELF_FILES = '296'
+# 0673. AND AGAIN: 296 -> 298. TWO new files under `src/`: this increment's own
+# `src/parser/parser_0673_test.mbt` (six tests) and 0675's
+# `src/pipeline/pipeline_0675_test.mbt` (five tests). The published 0.7.2 shipped
+# 296, which is the number the tree had BEFORE 0675 -- the pin was never carried
+# along with that increment, and the published analyser measures 297 on the tree
+# that carries it.
+$SELF_FILES = '298'
 # 0648. AND THE TABLE GREW A KIND. The type lens's own notice is a scope limit
 # with its own wording, so it is counted under its own kind: `recursive type
 # declaration`, SIX of them -- the recursive types in this tree's own source
@@ -1521,17 +1551,38 @@ $SELF_FILES = '296'
 # declaration` 33, `type declaration` 7, `const declaration` 7,
 # `recursive type declaration` 6) -- so the fix changed no notice in this
 # tree but the one the new tests are.
-$SELF_NOTICES = 'anonymous function literal=48|const declaration=7|enum declaration=33|if expression=102|recursive type declaration=6|short lambda=8|struct declaration=121|test declaration=1918|try expression=1|type declaration=7'
+# 0673. AND THE TABLE'S FOUR MOVING ROWS. `test declaration` 1918 -> 1929 (the
+# eleven tests of the two new files: 0673's six and 0675's five), `enum
+# declaration` 33 -> 34 (0675's `priv enum BindOrigin`), `struct declaration`
+# 121 -> 122 (0675's `priv struct PendingBind`), and `anonymous function literal`
+# 48 -> 49 (the closure 0675's walk.mbt passes to `any`). The other six rows are
+# byte-identical: `const declaration` 7, `if expression` 102, `short lambda` 8,
+# `try expression` 1, `type declaration` 7, `recursive type declaration` 6.
+#
+# SPLIT BY INCREMENT, MEASURED: the published 0.7.2's own analyser reads
+# 1923/34/122/49 on the tree that carries 0675, and this increment adds the SIX
+# `test declaration`s of its own test file -- and NOTHING else. The parser change
+# adds no notice to this tree.
+$SELF_NOTICES = 'anonymous function literal=49|const declaration=7|enum declaration=34|if expression=102|recursive type declaration=6|short lambda=8|struct declaration=122|test declaration=1929|try expression=1|type declaration=7'
 # 0648. AND AGAIN: 158 -> 159 printed, 1996 -> 2022 aggregated. The printed one
 # is the `if expression` in the new src/types/typegraph.mbt, which sits inside
 # a function's extent and can therefore hide a finding.
-$SELF_PRINTED = '159'
+# 0673. AND THE PRINTED HALF: 159 -> 160. Exactly ONE of the new notices sits
+# inside a function's extent -- 0675's anonymous function literal -- so it is
+# printed one per line. The other thirteen are outside every function's extent and
+# are aggregated by shape instead (0506's geometry). THIS INCREMENT'S OWN SHARE IS
+# ZERO: its six new notices are `test` declarations, and a test body lies outside
+# every function's extent.
+$SELF_PRINTED = '160'
 # 0670. AND WITH IT: 2082 -> 2092 aggregated. The ten `test declaration`
 # notices are aggregated ones -- a test body lies outside every function's
 # extent, so they hide nothing and are counted by shape rather than
 # printed. The PRINTED half did not move (159): a notice is printed only
 # when it sits inside a function's extent, and the ten new ones are not.
-$SELF_AGGREGATED = '2092'
+# 0673. AND WITH IT: 2092 -> 2105 (+13). The eleven new `test` declarations (0675's
+# five and 0673's six), the new `enum` and the new `struct` are AGGREGATED
+# notices. The PRINTED half moved by one, for the reason the row above gives.
+$SELF_AGGREGATED = '2105'
 #   $SELF_SAMPLES  the embedded sample set the CLI demo runs over: the entries of
 #                  `src/samples/samples.mbt`'s `all()` array.
 #
@@ -1578,7 +1629,16 @@ $SELF_SAMPLES = '6'
 # 0670. AND AGAIN: 5797 -> 5798 sites, 4552 -> 4553 not verified. ONE new
 # call site, in the new test file, and it is one the lens could not type.
 # The checked share did not move (21.4%), and the row still adds up.
-$SELF_CALLS = 'sites=5798|checked=1245|not-verified=4553|checked-share=21.4%'
+# 0673. AND AGAIN: 5798 -> 5814 sites, 1245 -> 1246 checked, 4553 -> 4568 not
+# verified. SIXTEEN new call sites: the calls in the two new test files and in the
+# 238 lines 0675 added to walk.mbt. ONE of them is one the lens could type, so the
+# checked share did not move (21.4%).
+#
+# SPLIT BY INCREMENT, MEASURED: the published 0.7.2's own analyser reads
+# 5804/1246/4558 on the tree that carries 0675, and this increment adds TEN sites
+# -- all of them METHOD calls in its own test file, which is why the `method` row
+# of the split moved and nothing else did.
+$SELF_CALLS = 'sites=5814|checked=1246|not-verified=4568|checked-share=21.4%'
 #   $SELF_UNCHECKED  the `unchecked=` on this tree's own SUMMARY: the number of call
 #                   VISITS the lens could not type, counted before de-duplication.
 #
@@ -1600,7 +1660,10 @@ $SELF_CALLS = 'sites=5798|checked=1245|not-verified=4553|checked-share=21.4%'
 # with the four new files.
 # 0670. AND AGAIN: 4748 -> 4749. One more VISIT the lens could not type --
 # the same one call site, counted in the other unit.
-$SELF_UNCHECKED = '4749'
+# 0673. AND AGAIN: 4749 -> 4765 (+16). The VISITS the lens could not type grew with
+# the same sixteen new call sites -- counted in the other unit. SPLIT BY INCREMENT:
+# 4749 -> 4755 is 0675's, and 4755 -> 4765 (+10) is this increment's.
+$SELF_UNCHECKED = '4765'
 #   $SELF_SURFACE   the deck's p.57 question over this repository's own source:
 #                   the hand-modelled native surface measured against the
 #                   DECLARED one.
@@ -1671,8 +1734,15 @@ $SURFACE_MISSING = '91'
 # core interfaces` row the scan prints). So a cross-file callee that the lens
 # could not resolve before now has a `.mbti` to declare it, and thirteen more of
 # them have a signature whose arity agrees with the call.
-$IFACE_SIG_AVAILABLE = '2943'
-$IFACE_SIG_AGREES = '2281'
+# 0673. AND THE PAIR MOVED DOWN: 2943 -> 2935 opportunities and 2281 -> 2274
+# agreements. The own-source half did not move at all (229/229); the movement is in
+# the CORE CORPUS, and it is measured: with the published 0.7.2's own analyser over
+# the same corpus the core corpus reads available=381 agrees=312, and with this
+# tree's analyser it reads 379/311. So the published pin was 6 HIGH -- it said
+# 2943/2281 where that same tree measures 2937/2275 -- and THIS INCREMENT'S OWN
+# SHARE is -2/-1.
+$IFACE_SIG_AVAILABLE = '2935'
+$IFACE_SIG_AGREES = '2274'
 # 0616. THE SPLIT OF THE UNVERIFIED CALL SITES, pinned over the SEVEN CORPORA
 # and over the EIGHT TREES (the corpora and this repository's own source).
 #
@@ -1689,7 +1759,18 @@ $IFACE_SIG_AGREES = '2281'
 # toolchain's own core interfaces being indexed too. The corpora half:
 # not-callable 7670 -> 5491, method 21288 -> 21743, sig-unknown 1929 -> 1938,
 # not-verified 31013 -> 29298; unresolved 19 and dotdot 107 are unchanged.
-$UNVERIFIED_SPLIT_CORPORA = 'sig-unknown=1938|not-callable=5491|unresolved=19|method=21743|dotdot=107|not-verified=29298'
+# 0673. AND THE CORPORA HALF MOVED: 1938/5491/19/21743/107/29298 ->
+# 1934/5503/20/21699/107/29263. The published 0.7.2's own analyser measures
+# 1936/5491/21/21743/107/29298 over the same seven corpora -- so the published pin
+# was stale in two of its six fields: 0675 changed the WALKER, and the walker's
+# change moves the corpora half as well as the own-source half, and the pin was
+# never carried along.
+#
+# THIS INCREMENT'S OWN SHARE is the core corpus's: with 0673 the core corpus reads
+# 412/3107/20/11539/49 instead of 414/3095/21/11583/49, and the other six corpora
+# did not move at all -- they are 100% parsed, so a `for` head that 0673 changes
+# cannot be in them.
+$UNVERIFIED_SPLIT_CORPORA = 'sig-unknown=1934|not-callable=5503|unresolved=20|method=21699|dotdot=107|not-verified=29263'
 # 0648. AND AGAIN, AND THE OWN-SOURCE HALF IS THE WHOLE STORY: the seven
 # corpora did not move. sig-unknown 2132 and unresolved 16 and dotdot 104 are
 # unchanged; not-callable 8145 -> 8147 and method 25164 -> 25205 are the
@@ -1701,7 +1782,13 @@ $UNVERIFIED_SPLIT_CORPORA = 'sig-unknown=1938|not-callable=5491|unresolved=19|me
 # method 25680, dotdot 107, not-verified 33850.
 # 0671. And one unverified METHOD call came with that test file: method
 # 25680 -> 25681, not-verified 33850 -> 33851, measured by the corpus stage.
-$UNVERIFIED_SPLIT_EIGHT = 'sig-unknown=2140|not-callable=5904|unresolved=19|method=25681|dotdot=107|not-verified=33851'
+# 0673. AND WITH IT: 2140/5904/19/25681/107/33851 ->
+# 2136/5916/20/25652/107/33831. The published 0.7.2's own analyser measures
+# 2138/5904/21/25686/107/33856 on the tree that carries 0675, so the published pin
+# was stale by 5 in its last field -- and those five are 0675's, not this
+# increment's: the own-source half moved 4553 -> 4558 (0675) -> 4568 (0673), and
+# the corpora half moved 29298 -> 29298 (0675) -> 29263 (0673).
+$UNVERIFIED_SPLIT_EIGHT = 'sig-unknown=2136|not-callable=5916|unresolved=20|method=25652|dotdot=107|not-verified=33831'
 #   $SUPPOFF_LOCAL   what the region suppression hides, measured by
 #   $SUPPOFF_PARAM   `_verify/measure_suppression_off.ps1` with the
 #                    suppression switched OFF.
@@ -1802,7 +1889,14 @@ $UNVERIFIED_SPLIT_EIGHT = 'sig-unknown=2140|not-callable=5904|unresolved=19|meth
 # fix REMOVED a false positive rather than adding one -- and the `other
 # six corpora and this analyzer's own source` rows are byte-identical, so
 # the whole of the movement is that one file.
-$SUPPOFF_LOCAL = '707'
+# 0673. AND THE PIN MOVED: 707 -> 639, AND IT IS TWO MOVEMENTS. The published
+# 0.7.2's own analyser, on the tree that carries 0675, measures 633 -- so the
+# published pin was 74 HIGH, and 0675 is what moved it: the walker's binding-origin
+# tracking now knows a loop counter and a destructured element from a DECLARATION,
+# and those are no longer reported as unused locals, because the fix for them is
+# the discard name. THIS INCREMENT'S OWN SHARE is +6 (633 -> 639): the six `test`
+# declarations of its own test file. The `UnusedParam` half did not move (1350).
+$SUPPOFF_LOCAL = '639'
 $SUPPOFF_PARAM = '1350'
 
 #   $SSA_COST     what STATIC SINGLE ASSIGNMENT would COST on this project's
@@ -1993,7 +2087,14 @@ $SUPPOFF_PARAM = '1350'
 # carries. The row's units are the row's own; the rest of it did not move:
 # phis 993, copies 2489, undef_operands 204, dead_blocks 486,
 # undef_uses 1361.
-$SSA_COST = 'files=278|unreadable=0|functions=1479|converted=5|partial=1474|declined=6798|instructions=9570|variables=1205|versions=2880|phis=993|copies=2489|undef_operands=204|dead_blocks=486|undef_uses=1361'
+# 0673. AND THE SSA COST MOVED: 278 -> 280 files, 1479 -> 1484 functions,
+# 1474 -> 1479 partial, 6798 -> 6820 declined statements, 9570 -> 9577
+# instructions, 486 -> 487 dead blocks. The published 0.7.2's own analyser measures
+# 279/1483/1478/6807/9570/486 on the tree that carries 0675 -- so the published pin
+# was stale in the file count, the function count and the declined count -- and THIS
+# INCREMENT'S OWN SHARE is ONE file (its own test file), ONE function, ONE partial,
+# THIRTEEN declined statements, SEVEN instructions and ONE dead block.
+$SSA_COST = 'files=280|unreadable=0|functions=1484|converted=5|partial=1479|declined=6820|instructions=9577|variables=1205|versions=2880|phis=993|copies=2489|undef_operands=204|dead_blocks=487|undef_uses=1361'
 
 #   $NARRATIVE_CHAPTERS  the number of chapter headings in `_verify/NARRATIVE.md`,
 #                   counted by section 9 of `_verify/check_readme_links.ps1`. It is
@@ -2245,7 +2346,7 @@ $SSA_COST = 'files=278|unreadable=0|functions=1479|converted=5|partial=1474|decl
 # history), the tagged 0.7.0 release that had no published-bytes row, and the
 # two drifts that belonged to the world rather than to the release. It moved no
 # analyzer behaviour and no public interface, and it moved no other pin.
-$NARRATIVE_CHAPTERS = '209'
+$NARRATIVE_CHAPTERS = '210'
 
 # 0628. THE PIN THAT HOLDS THE LOOP'S OWN RULE LIST. The goal this repository
 # is written against is "compile the LOOP, and complete every task in
@@ -2703,8 +2804,22 @@ $CORE_REGATED = '1.0.0-rc2+ca74ebe6d'
 # size and a line count are not identity; a hash inherited from the previous record
 # is a claim about bytes that nobody re-read.
 #
-# the capture's sha256 dafa805a1506c700ca901620f6b889bfef50e39aecc6c0f4e91e2a1a799ea756
-$LUNAFLOW_SCAN = 'analyzer=0.7.2|corpus=0.1.46|files=93|parsed=90|pct=96.7|actionable=3|notices=830|unreliable=39|withheld=0|unchecked=3467|total=872|notparse=3|src_actionable=0|defects_in=fixtures/eva_demo/lib.mbt|top_file=src/app/model.mbt|top_findings=49'
+# the capture's sha256 aa0c348a37a4a0b5e8166eb05e76c8ffda515b570bebacced101d262cc0a9a7b
+# 0673. AND THE RECORD MOVED, AND THE ANALYSER'S VERSION WITH IT: the record names
+# `analyzer=0.7.3`, and the capture beside it is THIS TREE'S OWN BUILD over the
+# corpus the registry serves -- parsed 90 -> 91, notparse 3 -> 2, unreliable
+# 39 -> 24, total 872 -> 857. The parsed count moved because `src/app/ipc.mbt`
+# uses the tuple head and is READ now: the published 0.7.2 read it up to line 1152
+# and the NOTPARSE table carried a row that said `expected loop variable`. That row
+# is GONE. The notices (830), the actionable findings (3), the unchecked calls
+# (3467) and the withheld findings (0) did not move: the increment reads a file it
+# could not read before, and it does not invent findings in it.
+#
+# AND THE HASH ABOVE IS THE HASH OF THESE BYTES (35,677 bytes, 466 lines, LF, no
+# BOM), re-hashed by `_verify/settle_0672_...ps1` row C2. The capture was taken
+# with the WASM build, because the native build's report prints its OUT line
+# wherever the async report-writing task happens to finish.
+$LUNAFLOW_SCAN = 'analyzer=0.7.3|corpus=0.1.46|files=93|parsed=91|pct=97.8|actionable=3|notices=830|unreliable=24|withheld=0|unchecked=3467|total=857|notparse=2|src_actionable=0|defects_in=fixtures/eva_demo/lib.mbt|top_file=src/app/model.mbt|top_findings=49'
 
 # 0650. AND THE COMPILER'S ROW, which is a DIFFERENT tool's measurement and is
 # pinned separately so that the two are never confused for each other: `moon
@@ -5564,7 +5679,7 @@ $PINNED = [ordered]@{
   'async'           = 'files=419 parsed=419 actionable=0 notices=1656 unreliable=0 withheld=0 unchecked=2932 total=1656'
   'proton'          = 'files=137 parsed=137 actionable=0 notices=1799 unreliable=0 withheld=0 unchecked=2940 total=1799'
   'proton_contract' = 'files=4 parsed=4 actionable=0 notices=29 unreliable=0 withheld=0 unchecked=12 total=29'
-  'moonbit_core'    = 'files=1758 parsed=1696 actionable=22 notices=14081 unreliable=955 withheld=100 unchecked=15038 total=15058'
+  'moonbit_core'    = 'files=1758 parsed=1700 actionable=22 notices=14108 unreliable=809 withheld=86 unchecked=15008 total=14939'
 }
 $TARGETS = [ordered]@{
   'moui'            = 'wzzc-dev\moui\0.1.12'
@@ -6720,6 +6835,55 @@ if (-not (Test-Path -LiteralPath $S0672 -PathType Leaf)) {
     Write-Output ''
     Write-Output ('MISSING STAGE: "' + $stageName + '" ran ' + $seen + ' time(s); it must run once.')
     $failed += 'scan-record-remeasured'
+  }
+}
+
+# --- the 0673 stage ------------------------------------------------------------
+# 0673. A FILE THE ANALYSER CANNOT READ IS A FILE IT SAYS NOTHING ABOUT.
+#
+# The frontend read a `for` head as a NAME, or as a comma-separated LIST of names,
+# and refused the parenthesised form `for (a, b) in pairs`.  `src/types/typegraph.mbt`
+# had to be REWRITTEN to avoid the shape in the analyser's own source, because the
+# self-scan read that file up to the `for` and no further -- and a file the analyser
+# cannot read is a file it says NOTHING about: the report is not "this file has no
+# findings", it is "this file was not analysed", and the two look the same to a reader.
+#
+# The settle asks the COMPILER first, because guessing what a construct MEANS from the
+# corpus sites is how a reader ends up modelling a shape the toolchain refuses.  Every
+# row has a control beside it, and the controls are the rows that carry the weight: a
+# settle whose controls fail is measuring the fixture, and every claim below would then
+# be evidence about nothing.  The sharp rows are not ACCEPT/REJECT rows -- "it compiles"
+# says the shape is legal, not whether the tuple's two halves bind the two FIELDS of the
+# element -- so the scope probes are programs that can only compile if the answer is a
+# particular one.
+#
+# The stage carries the same guard the 0505 / 0506 / 0642 / 0670 / 0671 / 0672 stages
+# carry: it must APPEAR in the summary exactly once, and both READMEs must name it.
+$S0673 = Join-Path $root '_verify\settle_0673_tuple_for_binder.ps1'
+if (-not (Test-Path -LiteralPath $S0673 -PathType Leaf)) {
+  Write-Output ''
+  Write-Output 'MISSING: _verify\settle_0673_tuple_for_binder.ps1'
+  $failed += 'tuple-for-binder'
+} else {
+  Stage 'the tuple-paren binder of a for head, measured against the toolchain' {
+    $prev = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+    $o = & powershell -NoProfile -ExecutionPolicy Bypass -File $S0673 2>&1 | Out-String
+    $code = $LASTEXITCODE
+    $ErrorActionPreference = $prev
+    foreach ($ln in ($o -split "`r?`n")) {
+      if ($ln -match '(MISMATCH|MISSING|GATE OK|ABORT)' -or $ln -match '^\s*(ctl_|C\d+_)') {
+        Write-Output ('  ' + $ln.Trim())
+      }
+    }
+    if ($code -ne 0) { $script:stageOk = $false }
+  }
+  if (-not $script:lastOk) { $failed += 'tuple-for-binder' }
+  $stageName = 'the tuple-paren binder of a for head, measured against the toolchain'
+  $seen = @($script:results | Where-Object { $_.Stage -eq $stageName }).Count
+  if ($seen -ne 1) {
+    Write-Output ''
+    Write-Output ('MISSING STAGE: "' + $stageName + '" ran ' + $seen + ' time(s); it must run once.')
+    $failed += 'tuple-for-binder'
   }
 }
 

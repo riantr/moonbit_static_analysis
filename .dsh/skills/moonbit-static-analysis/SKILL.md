@@ -16,7 +16,7 @@ calls US — we never import pyroduct.
 ```console
 moon check --deny-warn      # 0 errors, 0 warnings — first gate
 moon fmt                   # format; `moon fmt --check` must stay clean
-moon test --deny-warn      # 1923/1923 on wasm; 1752/1752 on js and wasm-gc
+moon test --deny-warn      # 1929/1929 on wasm; 1758/1758 on js and wasm-gc
 moon run src/cli           # program demo + file-kind demo + sample machine audit
 ```
 

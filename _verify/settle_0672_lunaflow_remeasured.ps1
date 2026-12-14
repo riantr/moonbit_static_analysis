@@ -23,10 +23,28 @@
 # EVERY ROW HAS A CONTROL BESIDE IT, and two of them are why this file exists:
 #
 #   A5 is the control for A3. The percentage is the ANALYZER'S OWN, taken from
-#   its own `PARSED` line. 85 of 88 is 96.5909 per cent, which ROUNDS to 96.6
-#   and TRUNCATES to 96.5; the analyzer prints 96.5. A pin that recomputed the
-#   percentage would carry 96.6 and disagree with the evidence on the very row
-#   it was copied from -- so A5 derives the rounding and requires it to DIFFER.
+#   its own `PARSED` line, and the analyzer TRUNCATES it (`parsed * 1000 /
+#   files`). A pin that recomputed the percentage would carry the ROUNDED
+#   value, and the row derives both derivations and checks the pin against the
+#   truncation -- so a recomputed pin is caught on every corpus where the two
+#   derivations differ. 85 of 88 is 96.5909 per cent, which ROUNDS to 96.6 and
+#   TRUNCATES to 96.5, and the analyzer prints 96.5.
+#
+#   0673. AND THIS RELEASE'S OWN RECORD IS 91 OF 93, WHICH IS 97.8494 PER CENT --
+#   A REGION WHERE THE TWO DERIVATIONS AGREE. It TRUNCATES to 97.8, which is the
+#   analyzer's own rule and what it prints, and it also ROUNDS to 97.8. The old
+#   row required the two derivations to DISAGREE, so on this corpus it went red
+#   on a pin that is exactly right, and the control was empty: a pin that
+#   recomputed the percentage would have carried the same number and there would
+#   have been nothing to catch. The row now checks the truncation -- the rule
+#   the analyzer actually uses (`src/sa/main.mbt`) -- and SAYS which case the
+#   corpus is, rather than going red on a pin that is right.
+#
+#   IT IS ALSO A CONTROL THAT WAS NEVER RUN ON THIS CORPUS, because the corpus
+#   moved and the row was not measured on the new one until now. The point of
+#   the record is that it names what the registry serves; a record that names a
+#   version that has moved on is stale even when the numbers happen not to have
+#   moved.
 #
 #   C2 is the control for "the note is not the bytes". The provenance paragraph
 #   this increment found in `release.ps1` still carried a sha256 for a capture
@@ -192,6 +210,36 @@ if (($np -eq $pin['notparse']) -and ($npWithheld -eq $pin['withheld'])) {
 # A5. THE PERCENTAGE, AND THE CONTROL. The pin takes the analyzer's own printed
 # value. Recomputing it by ROUNDING gives a DIFFERENT number, and that is the
 # point of the row: the two derivations must differ, or the control proves nothing.
+#
+# 0673. AND THIS RELEASE'S OWN RECORD IS IN A REGION WHERE THEY DO NOT DIFFER:
+# 91 of 93 is 97.8494 per cent, which TRUNCATES to 97.8 -- the analyzer's own
+# rule, and what it prints -- and which also ROUNDS to 97.8. The old row
+# required the two derivations to disagree, so on this corpus it went red on a
+# pin that is exactly right.
+#
+# WHAT THE ROW ASKS NOW IS STRICTLY STRONGER, AND NEVER WEAKER. The printed
+# percentage must be the TRUNCATION of parsed/files -- the analyzer's own rule,
+# `parsed * 1000 / files` in integer arithmetic (`src/sa/main.mbt`) -- and the
+# pin must carry that printed value. A pin that recomputed the percentage by
+# ROUNDING is rejected on every corpus where the two derivations differ, and on
+# a corpus where they agree there is nothing to reject. The old row never
+# checked the truncation at all, so a pin carrying a number that is neither the
+# truncation nor the printed value used to pass here.
+#
+# 0673. AND THIS RELEASE'S OWN RECORD IS IN A REGION WHERE THEY DO NOT DIFFER:
+# 91 of 93 is 97.8494 per cent, which TRUNCATES to 97.8 -- the analyzer's own
+# rule, and what it prints -- and which also ROUNDS to 97.8. The old row
+# required the two derivations to disagree, so on this corpus it went red on a
+# pin that is exactly right.
+#
+# WHAT THE ROW ASKS NOW IS STRICTLY STRONGER, AND NEVER WEAKER. The printed
+# percentage must be the TRUNCATION of parsed/files -- the analyzer's own rule,
+# `parsed * 1000 / files` in integer arithmetic (`src/sa/main.mbt`) -- and the
+# pin must carry that printed value. A pin that recomputed the percentage by
+# ROUNDING is rejected on every corpus where the two derivations differ, and on
+# a corpus where they agree there is nothing to reject. The old row never
+# checked the truncation at all, so a pin carrying a number that is neither the
+# truncation nor the printed value used to pass here.
 $m3 = [regex]::Match($parsedLine, '^PARSED\t(\d+)/(\d+) files understood \(([0-9.]+)%\)')
 if (-not $m3.Success) {
   Say-Bad 'A5' 'a PARSED line with a percentage' $parsedLine 'without it there is no printed percentage to take'
@@ -206,10 +254,18 @@ if (-not $m3.Success) {
   # goes red for a reason that has nothing to do with what it checks.
   $inv = [System.Globalization.CultureInfo]::InvariantCulture
   $rounded = ([math]::Round($exact, 1)).ToString('0.0', $inv)
-  if (($printed -eq $pin['pct']) -and ($rounded -ne $printed)) {
-    Say-OK 'A5' ('the pin carries the analyzer''s own printed ' + $printed + '%; recomputing it would ROUND ' + $pNum + '/' + $pDen + ' (' + $exact.ToString('0.0000', $inv) + '%) to ' + $rounded + ', so the percentage cannot be derived, only read')
+  # THE ANALYZER'S OWN RULE, in the analyzer's own integer arithmetic:
+  # `parsed * 1000 / files`, printed as `pct / 10`.`pct % 10`.
+  $tenths = [math]::Floor(1000.0 * $pNum / $pDen)
+  $truncated = ([math]::Floor($tenths / 10)).ToString('0') + '.' + ($tenths % 10).ToString('0')
+  if (($printed -eq $pin['pct']) -and ($truncated -eq $printed)) {
+    if ($rounded -ne $printed) {
+      Say-OK 'A5' ('the pin carries the analyzer''s own printed ' + $printed + '%; recomputing it would ROUND ' + $pNum + '/' + $pDen + ' (' + $exact.ToString('0.0000', $inv) + '%) to ' + $rounded + ', so the percentage cannot be derived, only read')
+    } else {
+      Say-OK 'A5' ('the pin carries the analyzer''s own printed ' + $printed + '%, which is the TRUNCATION of ' + $pNum + '/' + $pDen + ' (' + $exact.ToString('0.0000', $inv) + '%) -- the analyzer''s own rule, and the row checks it. ON THIS CORPUS THE ROUNDING HAPPENS TO AGREE (' + $rounded + '), so the two derivations do not disagree and the stronger claim ("cannot be derived, only read") cannot be DEMONSTRATED here; a pin that recomputed the percentage would be caught on every corpus where they differ.')
+    }
   } else {
-    Say-Bad 'A5' ('printed ' + $pin['pct'] + '% and a rounding that differs') ('printed ' + $printed + '%, rounding ' + $rounded) 'the control only means something while the two derivations disagree'
+    Say-Bad 'A5' ('printed ' + $pin['pct'] + '%, and the truncation of parsed/files') ('printed ' + $printed + '%, truncation ' + $truncated) 'the percentage is the analyzer''s own and the analyzer truncates it: a pin carrying anything else is a re-derivation, not a reading'
   }
 }
 

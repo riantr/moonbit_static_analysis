@@ -6630,4 +6630,77 @@ TESTS 1918 -> 1923. The five new assertions are two shapes, two controls (the
 dead-`let` sentence byte-for-byte, and the discard name still exempt) and the
 pinned comprehension limit. The mutation roster is still 89 gates; gate 0439's
 M5 was re-anchored onto the new `bind_pattern` body, because an anchor that
-stops matching is indistinguishable from a deletion.
+stops matching is indistinguishable from a deletion.
+
+## 0.7.3 -- a `for` head with a tuple binder is read, and every pin in the release was measured again
+
+**This release is 0.7.3 and not 0.7.2, because 0.7.2 is ALREADY PUBLISHED** -- another
+session released it today. So this release is built on that published 0.7.2 lineage (the
+0675 increment) and carries increment 0673 on top of it.
+
+THE FIX. `for (a, b) in pairs` is a legal MoonBit loop head, and the frontend wanted a
+NAME where the `(` is, so the file was reported `PARTIAL` from that line on -- and a
+file the analyser cannot read is a file it says NOTHING about, which is the worst
+outcome an analyser can have: the reader cannot tell it apart from a clean file.
+Measured on the same two files: the published 0.7.1 parses 1 of 2 (50.0 %) and withholds
+2 findings; this tree parses 2 of 2 (100.0 %) and withholds none.
+
+SETTLED AGAINST THE COMPILER, NOT GUESSED. `_verify/settle_0673_tuple_for_binder.ps1`
+-- 2 controls, 8 rows. The toolchain ACCEPTS `for (a) in xs`, `for (a, b) in pairs`,
+`for (a, b, c) in triples`, `for (a, _) in pairs` and `for (a, b) in ps; len = 0 { .. }`,
+and REJECTS a nested pattern (`for (a, (b, c)) in x` is REJECT(4014)) and a binder that
+outlives the loop (4021). So the head is a list of names of any length, a nested pattern
+is not read, and the two halves are separate bindings -- which is what makes the desugar
+the source's own shape rather than a second spelling of it.
+
+THE MODEL IS THE ONE THE COMMA FORM ALREADY HAS, so no AST node changed: a tuple head is
+desugared into the `$pair` loop and the destructuring `let` that `for k, v in entries`
+already used. The public interface does not move -- `git diff v0.7.2 HEAD -- '*.mbti'`
+is empty, 17 generated interface files byte for byte -- so this is a PATCH and no
+consumer's build can break.
+
+**AND EVERY PIN IN THE RELEASE WAS MEASURED AGAIN, because the published 0.7.2's pins
+were STALE.** They were never carried along with increment 0675, which added a file,
+grew `src/walk/walk.mbt` by 238 lines and changed the walker's binding-origin tracking
+-- and the walker's change moves the corpora half as well as the own-source half.
+Measured on the same corpus and in the same environment, the published 0.7.2's own
+analyser gives `available=2937 / agrees=2275` where its own pin says `2943 / 2281`:
+**the published release was red against its own tree.**
+
+THE A/B, SO THAT NOTHING HERE IS AN EXPLANATION INSTEAD OF A MEASUREMENT. The published
+0.7.2 code and this tree were each run over the SAME pinned `moonbitlang/core` corpus
+with the same arguments:
+
+    the core corpus       the published 0.7.2 analyser  ->  this tree
+    parsed                1696/1758 (96.4 %)             1700/1758 (96.7 %)
+    notices               14081 (1774 printed)           14108 (1791 printed)
+    unreliable/withheld   955 / 100                     809 / 86
+    iface-sig             available=381 agrees=312       available=379 agrees=311
+
+Seven files' rows changed in the whole corpus, and every one of them is a file that
+writes `for (a, b) in`; no file lost a notice. The NOTPARSE table's
+`unexpected token `,`` row is GONE -- the tuple head is read, so those files now fail
+later, on whatever comes after it. And the interface index is byte-identical under both
+analysers (`types=1504 values=11438`), which is why the `IFACE` row the shipped
+documents carried was a STALE DOCUMENT rather than an effect of this increment.
+
+THE RECORD. `riantr/LunaFlow@0.1.46` was re-measured with this tree's own wasm build:
+parsed 90 -> 91, notparse 3 -> 2, unreliable 39 -> 24, total 872 -> 857.
+`src/app/ipc.mbt` uses the tuple head and is READ now, so the NOTPARSE table's
+`expected loop variable` row is gone. The notices (830), the actionable findings (3),
+the unchecked calls (3467) and the withheld findings (0) did not move: the increment
+reads a file it could not read before, and it does not invent findings in it.
+
+**A CONTROL THAT WAS VACUOUS ON THE NEW NUMBER.** The record's percentage row required
+the rounding and the truncation of the percentage to DISAGREE, so that a pin which
+re-derived the number instead of reading it would be caught. On 91 of 93 they AGREE --
+97.8494 per cent truncates to 97.8 and also rounds to 97.8 -- so the control was empty
+and it went red on a pin that is exactly right. The row now checks the rule the
+analyser actually uses (the truncation, `parsed * 1000 / files` in integer arithmetic)
+and says which case the corpus is. That is strictly stronger than the row it replaces:
+the old row never checked the truncation at all.
+
+TESTS 1923 -> 1929 on wasm, 1752 -> 1758 on js and wasm-gc. The six new assertions are
+the legal head and the node KINDS its desugar produces, the three-half head, the
+one-half head, the nested head that is still refused, and the two forms the reader
+already took.

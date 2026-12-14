@@ -82,9 +82,9 @@ if (-not (Test-Path -LiteralPath $moonrun)) {
 # `moonbitlang/core 0.1.20261105+65efd5b93` brought a corpus that is 650 files
 # larger. 10,114 -> 13,520 notices, 8,952 -> 11,815 of them outside every
 # function's extent, 1,162 -> 1,705 of them printed per line.
-$WANT_CORE_TOTAL   = 14081   # the notices in the pinned core corpus
-$WANT_CORE_AGGREG  = 12307   # of them, outside every function's extent
-$WANT_CORE_PRINTED = 1774    # of them, printed per line
+$WANT_CORE_TOTAL   = 14108   # the notices in the pinned core corpus
+$WANT_CORE_AGGREG  = 12317   # of them, outside every function's extent
+$WANT_CORE_PRINTED = 1791    # of them, printed per line
 $WANT_CORE_FILES   = 1758    # files in the pinned corpus
 # The corpus SUMMARY as `_verify/release.ps1` pins it. These three are the
 # same measurement: the settle scans the corpus the way the release gate
@@ -95,7 +95,7 @@ $WANT_CORE_FILES   = 1758    # files in the pinned corpus
 # numbers the release gate's corpus stage pins, read here so the settle and
 # the gate cannot drift apart.
 $WANT_CORE_ACTIONABLE = 22
-$WANT_CORE_PARSED    = 1696
+$WANT_CORE_PARSED    = 1700
 
 $fail = 0
 $rows = 0
