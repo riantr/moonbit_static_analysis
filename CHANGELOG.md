@@ -6574,7 +6574,11 @@ published `0.7.1` artifact -- 443 lines each, 0 differing on `0.1.44`, and 464 a
 0 on `0.1.46`. So what moved is the CORPUS and the compiler's row, which is why
 they were re-measured instead of carried. **Bumping the version without re-running
 the scan would FALSIFY that measurement**, and re-pinning the analyzer without
-re-measuring the corpus would have falsified the other one.
+re-measuring the corpus would have falsified the other one. The loop was then
+closed by the published artifact itself: `check_lunaflow_scan -Live` re-ran
+`@0.7.2` over the pinned corpus and reported live 93 / 90 / 3 / 830 / 39 / 0 /
+3467 / 872, the compiler's 116 / 0, and the registry's latest for both packages --
+and the capture committed here is that run's own bytes.
 
 `FUnusedLocal` is one family with one sentence: `local variable 'n' assigned but
 may not be used`. Three different things arrive there, and they want opposite

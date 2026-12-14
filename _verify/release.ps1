@@ -2660,18 +2660,20 @@ $CORE_REGATED = '1.0.0-rc2+ca74ebe6d'
 # reworded `FUnusedLocal` for two binding origins, so the record has to SAY that
 # neither shape reaches this corpus's output, rather than assume it.
 #
-# MEASURED, TWO INSTRUMENTS, ONE BODY. The capture at
-# `_verify/fixtures/lunaflow_scan_0.7.2_0.1.46.out` (35,653 bytes, 465 lines, LF,
-# no BOM) is a run through the registry in a scratch directory OUTSIDE this tree,
-# and its body is LINE-FOR-LINE IDENTICAL to what THIS TREE'S OWN BUILD of 0.7.2
-# produces (`moonrun <this tree's debug wasm> .repos/riantr/LunaFlow/0.1.46`): 464
-# lines each, 0 differing, once the one line that describes the INVOCATION rather
-# than the measurement is set aside -- the `TARGET` line's first field, which is
-# the coordinate `moonx` resolved against the path `moonrun` was given. The
-# capture committed here is the one whose TARGET line can still agree with the
-# file name, which `_verify/settle_0672_...ps1` row C1 requires, and the
-# calibration is what lets this pin name the version being released: all 18 fields
-# are what THIS SOURCE produces, measured by two different instruments.
+# MEASURED, AND THE EVIDENCE IS THE PUBLISHED ARTIFACT'S OWN RUN. The capture at
+# `_verify/fixtures/lunaflow_scan_0.7.2_0.1.46.out` (35,647 bytes, 465 lines, LF,
+# no BOM) is `moonx riantr/moonbit_static_analysis@0.7.2 riantr/LunaFlow@0.1.46`,
+# run in a scratch directory OUTSIDE this tree -- so the analyzer the pin names and
+# the analyzer that produced the bytes are the SAME PUBLISHED ARTIFACT, which is
+# the strongest form this record takes. It was captured twice on the way here: the
+# first run used the published 0.7.1 artifact, because 0.7.2's prebuilt wasm asset
+# did not exist yet (`Error: Prebuilt wasm asset does not exist` -- the same
+# UNKNOWN the release gate's live stage reported), and that body was LINE-FOR-LINE
+# IDENTICAL to the one committed here: 464 lines each, 0 differing, once the one
+# line that describes the INVOCATION rather than the measurement is set aside (the
+# `TARGET` line's first field, which is the coordinate `moonx` resolved against the
+# path `moonrun` was given). So the interim pin was a calibration and not a guess,
+# and the 0.7.2 run then reproduced all 18 fields.
 #
 # AND THE CORPUS MOVED WITH IT, BECAUSE THE REGISTRY LEFT THE OLD ONE BEHIND. The
 # gate says so in its own words -- `the latest of riantr/LunaFlow  0.1.44  FAIL
@@ -2701,7 +2703,7 @@ $CORE_REGATED = '1.0.0-rc2+ca74ebe6d'
 # size and a line count are not identity; a hash inherited from the previous record
 # is a claim about bytes that nobody re-read.
 #
-# the capture's sha256 0dbc078283bd0dda5bbf98dda9499af15773922f98b47b50e9ba55ad6c947d4e
+# the capture's sha256 dafa805a1506c700ca901620f6b889bfef50e39aecc6c0f4e91e2a1a799ea756
 $LUNAFLOW_SCAN = 'analyzer=0.7.2|corpus=0.1.46|files=93|parsed=90|pct=96.7|actionable=3|notices=830|unreliable=39|withheld=0|unchecked=3467|total=872|notparse=3|src_actionable=0|defects_in=fixtures/eva_demo/lib.mbt|top_file=src/app/model.mbt|top_findings=49'
 
 # 0650. AND THE COMPILER'S ROW, which is a DIFFERENT tool's measurement and is
