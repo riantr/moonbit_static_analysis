@@ -13,7 +13,7 @@
 它能读 MoonBit 工具链的每一种文件后缀 —— `.mbt` / `.mbtx` / `.mbti` / `.mbt.md` /
 `.mbtp` —— 而且 **绝不修改被扫描的目标**：被分析的仓库既不依赖本模块，也不会被本模块改动。
 
-在**已发布的** `riantr/moonbit_static_analysis@0.7.1` 上、对着已发布的 `riantr/LunaFlow@0.1.44`
+在**已发布的** `riantr/moonbit_static_analysis@0.7.2` 上、对着已发布的 `riantr/LunaFlow@0.1.44`
 （88 个文件）实测：**解析 85 个（96.5%），actionable 3 条**——三条**全在**包自带的
 `fixtures/eva_demo/lib.mbt` 里，那是一个连注释都把前两条说破了的 demo 文件
 （`DIVISION BY ZERO, definite`、`OUT OF BOUNDS, negative`）；第三条是死存储：一个可变 Option 的
@@ -21,7 +21,7 @@
 发现；前端读不完的那三个文件按 `PARTIAL` 报，从它们那里**扣下 0 条**发现。同一棵树上
 `moon check --target all` 报 **100 条 warning、零条 error**：编译器不诊断上面那两个运行时致命的
 形状（这旁边有阳性对照：同一个探针里它确实诊断出了类型不匹配）。用
-`moonx riantr/moonbit_static_analysis@0.7.1 riantr/LunaFlow@0.1.44` 可以复现这一整行。
+`moonx riantr/moonbit_static_analysis@0.7.2 riantr/LunaFlow@0.1.44` 可以复现这一整行。
 
 ## 目录
 
@@ -94,14 +94,14 @@
 ## 安装
 
 ```bash
-moon add riantr/moonbit_static_analysis@0.7.1
+moon add riantr/moonbit_static_analysis@0.7.2
 ```
 
 然后在 `moon.mod` 里引入：
 
 ```moonbit
 import {
-  "riantr/moonbit_static_analysis@0.7.1",
+  "riantr/moonbit_static_analysis@0.7.2",
 }
 ```
 
@@ -111,7 +111,7 @@ import {
 进程调用、事件循环——实例化模块时**宿主**必须把这些符号全都提供出来。`moonx` 提供的是
 **你的** MoonBit 工具链自带的那个异步运行时。
 
-**这个集合是量出来的，不是一句声明，而且它是下限而不是镜像。** 发布出去的 0.7.1 产物导入了
+**这个集合是量出来的，不是一句声明，而且它是下限而不是镜像。** 发布出去的 0.7.2 产物导入了
 **95** 个符号；**同一份源码**在本机构建出来（对着本机现在的工具链、带着 `--out`）的也是 **95** 个
 ——而契约是 **96**，比两者各宽一个，因为一条下限必须同时罩住「旧构建产出的那份产物」和「这次构建产出的
 那一份」。原因是 `moon publish` 上传的是**源码**，wasm 由 mooncakes **在服务端**编译，所以产物
@@ -365,7 +365,7 @@ pyroduct 的测试挂掉，强制一次复审。同一次运行还会列出它**
 主张。这三样都进文件名 —— `<package>_<version>_<moonbit>_<stamp>.mmd`：
 
 ```
-moonbit_static_analysis_0.7.1_0.1.20261023_20261024T060000Z.mmd
+moonbit_static_analysis_0.7.2_0.1.20261023_20261024T060000Z.mmd
 moonbitlang-core_0.1.20261105+65efd5b93_0.1.20261104_20261114T060000Z.mmd
 tree_unknown_unknown_0.1.20261104_20261114T055946Z.mmd     # 版本没定下来
 ```
@@ -1806,7 +1806,7 @@ SSA-COST	files=278	unreadable=0	functions=1479	converted=5	partial=1474	declined
 
 ```bash
 moon check --target all --deny-warn   # 0 错 0 警（js / native / wasm / wasm-gc）
-moon test --deny-warn                # wasm 1918/1918；js 与 wasm-gc 1747/1747
+moon test --deny-warn                # wasm 1923/1923；js 与 wasm-gc 1752/1752
 moon run src/cli                     # 程序 demo + 文件种类 demo + 样例机器审计
 ```
 
@@ -1944,6 +1944,7 @@ stage，就是读者找不到的 stage：
     the interpolation lookahead and the directory count, measured against the toolchain
     the host contract, the symbols the artifact asks for, and a floor that did not move
     the published scan record, and the pin that has to re-derive from its own bytes
+    the three unused-local shapes, and the sentence each one gets
 
 这份名单是从 `_verify/release.ps1` **推出来的**，并由 `_verify/check_readme_links.ps1`
 检查：所以一个加了门禁、却没在这里点名的 stage，会让那道门禁变红，而不是悄悄地让门禁做的事

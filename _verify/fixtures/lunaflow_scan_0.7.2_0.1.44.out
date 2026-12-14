@@ -1,7 +1,5 @@
-Registry index updated successfully
-Fetching riantr/LunaFlow@0.1.44 to C:\Users\31379\AppData\Local\Temp\lunaflow_rescan_0672\.repos\riantr\LunaFlow\0.1.44
-Using cached riantr/LunaFlow@0.1.44
-Success: Successfully fetched riantr/LunaFlow@0.1.44 to C:\Users\31379\AppData\Local\Temp\lunaflow_rescan_0672\.repos\riantr\LunaFlow\0.1.44
+Fetching riantr/LunaFlow@0.1.44 to C:\Users\31379\AppData\Local\Temp\rel072_pub044\.repos\riantr\LunaFlow\0.1.44
+Success: Successfully fetched riantr/LunaFlow@0.1.44 to C:\Users\31379\AppData\Local\Temp\rel072_pub044\.repos\riantr\LunaFlow\0.1.44
 TARGET	riantr/LunaFlow@0.1.44	.repos/riantr/LunaFlow/0.1.44
 SCANNED	88 files under .repos/riantr/LunaFlow/0.1.44
 IFACE	indexed the toolchain's own core interfaces: C:\Users\31379/.moon/lib/core
@@ -444,4 +442,3 @@ NOTPARSE	3 files, 0 finding(s) withheld — they measure what this analyzer does
   1x  expected loop variable
       e.g. .repos/riantr/LunaFlow/0.1.44/src/app/ipc.mbt
 SUMMARY	files=88	parsed=85	actionable=3	notices=777	unreliable=39	withheld=0	unchecked=3257	total=819	(actionable+notices+unreliable = total; withheld ⊆ unreliable; unchecked calls are not findings)
-OUT	_build/qa/riantr-LunaFlow_0.1.44_0.1.20261207_20261212T095921Z.md

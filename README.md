@@ -15,7 +15,7 @@ It reads every MoonBit toolchain file kind — `.mbt` / `.mbtx` / `.mbti` / `.mb
 `.mbtp` — and it **never modifies the target**: the analysed repository neither depends on
 this module nor is touched by it.
 
-Measured on the **published** `riantr/moonbit_static_analysis@0.7.1` over the published
+Measured on the **published** `riantr/moonbit_static_analysis@0.7.2` over the published
 `riantr/LunaFlow@0.1.44` (88 files): **85 parsed (96.5%), 3 actionable** — and all three are in
 the package's own `fixtures/eva_demo/lib.mbt`, a demo file whose comments announce the first two
 (`DIVISION BY ZERO, definite`, `OUT OF BOUNDS, negative`); the third is a dead store, the initial
@@ -25,7 +25,7 @@ finish are reported `PARTIAL` with **0** findings withheld from them. `moon chec
 that same tree reports **100 warnings and no error**: the compiler does not diagnose the two
 runtime-fatal shapes above (measured with a positive control beside it — it does diagnose a type
 mismatch in the same probe). Reproduce it with
-`moonx riantr/moonbit_static_analysis@0.7.1 riantr/LunaFlow@0.1.44`.
+`moonx riantr/moonbit_static_analysis@0.7.2 riantr/LunaFlow@0.1.44`.
 
 ## Contents
 
@@ -103,14 +103,14 @@ callee's signature was never read. A boundary without a named cause is an excuse
 ## Installation
 
 ```bash
-moon add riantr/moonbit_static_analysis@0.7.1
+moon add riantr/moonbit_static_analysis@0.7.2
 ```
 
 Then import it in your `moon.mod`:
 
 ```moonbit
 import {
-  "riantr/moonbit_static_analysis@0.7.1",
+  "riantr/moonbit_static_analysis@0.7.2",
 }
 ```
 
@@ -122,7 +122,7 @@ supply every one of them when the module is instantiated. `moonx` supplies them 
 async runtime that ships with **your** MoonBit toolchain.
 
 **The set is measured, not stated, and it is a FLOOR rather than a mirror.** The published
-0.7.1 artifact imports **95** symbols; this tree's own release build of the *same source* —
+0.7.2 artifact imports **95** symbols; this tree's own release build of the *same source* —
 rebuilt against the toolchain this host now has, and carrying `--out` — imports **95** as well — and
 the contract is **96**, one wider than either, because a floor has to cover the artifact an older build
 produced as well as the one this build produces. `moon publish` uploads the **source** and
@@ -414,7 +414,7 @@ A scan result is a claim about a specific tree, read by a specific toolchain, at
 moment. All three go in the filename — `<package>_<version>_<moonbit>_<stamp>.mmd`:
 
 ```
-moonbit_static_analysis_0.7.1_0.1.20261023_20261024T060000Z.mmd
+moonbit_static_analysis_0.7.2_0.1.20261023_20261024T060000Z.mmd
 moonbitlang-core_0.1.20261105+65efd5b93_0.1.20261104_20261114T060000Z.mmd
 tree_unknown_unknown_0.1.20261104_20261114T055946Z.mmd     # version not determined
 ```
@@ -2189,7 +2189,7 @@ gate pins the line, so the next increment that moves it has to move the pin on p
 
 ```bash
 moon check --target all --deny-warn   # 0 errors, 0 warnings (js / native / wasm / wasm-gc)
-moon test --deny-warn                # 1918/1918 on wasm; 1747/1747 on js and wasm-gc
+moon test --deny-warn                # 1923/1923 on wasm; 1752/1752 on js and wasm-gc
 moon run src/cli                     # program demo + file-kind demo + sample machine audit
 ```
 
@@ -2343,6 +2343,7 @@ and is not named here is a stage a reader cannot find:
     the interpolation lookahead and the directory count, measured against the toolchain
     the host contract, the symbols the artifact asks for, and a floor that did not move
     the published scan record, and the pin that has to re-derive from its own bytes
+    the three unused-local shapes, and the sentence each one gets
 
 The list is DERIVED from `_verify/release.ps1` and checked by
 `_verify/check_readme_links.ps1`, so a stage added to the gate and not named here makes

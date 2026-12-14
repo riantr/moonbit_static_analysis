@@ -246,7 +246,16 @@ fn Walker::bind_pattern(self : Walker, name : String, sp : @core.Span) -> Unit {
   let fi = self.frames.length() - 1
   let frame = self.frames[fi]
   if !frame.contains(name) {
-    frame.set(name, { param: false, assigns: 0, varuses: 0, decl_span: sp, })
+    frame.set(name, {
+      param: false,
+      assigns: 0,
+      varuses: 0,
+      decl_span: sp,
+      // 0675 -- `bind_pattern` never reaches `audit_frame`, so this origin is
+      // never read. It is `Decl` rather than a fifth variant because a
+      // variant no code branch can observe is a claim nobody can check.
+      origin: Decl,
+    })
   }
 }
 '@.Replace("`r`n", "`n")

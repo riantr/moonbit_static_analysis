@@ -170,11 +170,85 @@ pub fn const_eval(e : @ast.Expr) -> Const? {
 }
 
 ///|
+/// 0675 -- WHERE A BINDING CAME FROM, because three of those places need three
+/// different sentences.
+///
+/// A non-parameter binding with no reads means different things depending on
+/// how it was introduced, and until this type existed `audit_frame` said
+/// `local variable 'n' assigned but may not be used` to all of them:
+///
+///   `let x = f()`            nothing reads `x`; the assignment is dead.
+///   `for i in 0..<n { .. }`  MoonBit ACCEPTS `for _ in 0..<n` -- the
+///                            repository's own `src/flow/avail_test.mbt:24`
+///                            is `for _ in kinds {` -- so the actionable
+///                            advice is "write `_`", not "use the value".
+///   `let (a, b) = g()`       same, and the `_` spelling is the same one.
+///
+/// The three have opposite fixes, so one sentence cannot serve them: on the
+/// loop-counter shape it names a defect the reader does not have. Measured on
+/// the WorkBuddy corpus: 5 of the 12 actionable findings were this shape (4
+/// loop counters, 1 destructured element), and all 5 are LITERALLY true -- see
+/// `_qa_verdicts_12_actionable.md`. The change is therefore CLASSIFICATION
+/// AND WORDING, never suppression.
+///
+/// `Param` is not a variant here on purpose: `Entry.param` already answers
+/// that question, and a second field that can disagree with the first is how
+/// two representations drift apart.
+///
+/// `Comprehension` is not a variant either, and the reason is a MEASURED scope
+/// limit rather than an oversight: `walk_expr`'s `EComp` arm pushes a frame
+/// and pops it without ever calling `audit_frame` (the only two calls are the
+/// local-function frame and `walk_module`'s function frame), so a comprehension
+/// variable is never audited at all. A fourth sentence no branch could reach
+/// would be a claim nobody can check -- the same reason `Pattern` is absent.
+///
+/// NO `#derive(Eq)` either. The enum is `priv`, so no test outside this package
+/// can compare one, and `bind_add` dedupes on the `Binding` alone -- a derived
+/// implementation nothing can call is a warning, and `--deny-warn` is a gate.
+priv enum BindOrigin {
+  /// A `let`, a bare assignment target, a local function's own name, an enum
+  /// constructor, or a comprehension variable. The value is assigned and never
+  /// read.
+  Decl
+  /// The binder of a `for` head: `for i in ...`.
+  ForLoop
+  /// One element of a destructuring pattern: `let (a, b) = ...`.
+  Destructure
+}
+
+///|
+/// 0675 -- a binding AND where it came from, for the collector's own use.
+///
+/// WHY THIS EXISTS AND WHY `Binding` DOES NOT GROW. `Binding` is `pub(all)`,
+/// so a fifth field would break every consumer that constructs one, and this
+/// repository measures that distinction by COMPILING a consumer rather than by
+/// counting diff lines (`LOOP.md` rule 65, the `EKind`/`Tok` measurement).
+/// `Entry` is `priv` and so is every function on this path
+/// (`bind`/`bind_add`/`collect_*`), so carrying the origin here costs the
+/// public surface nothing -- the `pkg.generated.mbti` files are BYTE-IDENTICAL
+/// across this increment, and that is the claim, not an opinion.
+///
+/// The two are converted back at exactly one place,
+/// `walk_module`'s `WalkResult` literal, where provenance is dropped on
+/// purpose: the type lens reads those tables to resolve names and has no use
+/// for how a name was introduced.
+///
+/// NO `#derive(Eq)`: `bind_add` dedupes on the `Binding` alone (see there), so
+/// a derived `Eq` here would be an unused trait implementation -- which
+/// `--deny-warn` refuses.
+priv struct PendingBind {
+  b : Binding
+  origin : BindOrigin
+}
+
+///|
 priv struct Entry {
   param : Bool
   mut assigns : Int32
   mut varuses : Int32
   decl_span : @core.Span
+  /// 0675 -- how this name was introduced; decides the `FUnusedLocal` wording.
+  origin : BindOrigin
 }
 
 ///|
@@ -254,6 +328,20 @@ fn Walker::pop_frame(self : Walker) -> Unit {
 
 ///|
 fn Walker::bind(self : Walker, b : Binding) -> Unit {
+  self.bind_pending({ b, origin: Decl, })
+}
+
+///|
+/// 0675 -- the collector's entry point: a binding AND where it came from.
+///
+/// `bind` is this function with `Decl`, and it stays the spelling used by the
+/// three sites that have no origin to report (`EFor`'s comprehension variables
+/// are the exception -- they DO, and they call this one directly). Keeping
+/// `bind` as a thin wrapper rather than adding a parameter is what leaves
+/// `walk_expr`'s bare-assignment site and the two module-frame sites
+/// untouched.
+fn Walker::bind_pending(self : Walker, p : PendingBind) -> Unit {
+  let b = p.b
   let fi = self.frames.length() - 1
   let frame = self.frames[fi]
   if !frame.contains(b.name) {
@@ -262,6 +350,7 @@ fn Walker::bind(self : Walker, b : Binding) -> Unit {
       assigns: 0,
       varuses: 0,
       decl_span: b.decl_span,
+      origin: p.origin,
     })
     self.orders[fi].push(b.name)
   }
@@ -338,6 +427,10 @@ fn Walker::unshadow_param(self : Walker, name : String) -> Unit {
           assigns: e.assigns,
           varuses: e.varuses,
           decl_span: e.decl_span,
+          // 0675 -- demoted BY A `let` (see the parameters this shadows), so
+          // the name's origin is `Decl`. Carrying the old origin through would
+          // describe a `let` as the parameter it just replaced.
+          origin: Decl,
         })
       }
     None => ()
@@ -634,7 +727,16 @@ fn Walker::bind_pattern(self : Walker, name : String, sp : @core.Span) -> Unit {
   let fi = self.frames.length() - 1
   let frame = self.frames[fi]
   if !frame.contains(name) {
-    frame.set(name, { param: false, assigns: 0, varuses: 0, decl_span: sp, })
+    frame.set(name, {
+      param: false,
+      assigns: 0,
+      varuses: 0,
+      decl_span: sp,
+      // 0675 -- `bind_pattern` never reaches `audit_frame`, so this origin is
+      // never read. It is `Decl` rather than a fifth variant because a
+      // variant no code branch can observe is a claim nobody can check.
+      origin: Decl,
+    })
   }
 }
 
@@ -701,7 +803,7 @@ fn Walker::audit_frame(self : Walker, sp : @core.Span) -> Unit {
             self.findings.push(@report.Report::{
               family: @core.FUnusedLocal,
               lenses: [@core.LStructural],
-              message: "local variable '\{n}' assigned but may not be used",
+              message: unused_local_message(n, e.origin),
               span: e.decl_span,
               vst: @core.snapshot_vst(self.vst),
             })
@@ -709,6 +811,35 @@ fn Walker::audit_frame(self : Walker, sp : @core.Span) -> Unit {
         }
       None => ()
     }
+  }
+}
+
+///|
+/// 0675 -- the `FUnusedLocal` sentence, chosen by how the name was introduced.
+///
+/// ONE FAMILY, THREE SENTENCES, and the split is not cosmetic. All three shapes
+/// are LITERALLY true -- a name is assigned and never read -- so this is not
+/// suppression; what differs is what the reader should DO, and the loop-counter
+/// sentence that used to be printed here named a defect the reader does not
+/// have.
+///
+/// WHY `Decl` KEEPS ITS EXACT WORDING. Five assertions across
+/// `src/report/report_0500_test.mbt`, `src/report/report_0523_test.mbt` and
+/// `src/sa/mermaid_test.mbt` pin that sentence, and every one of them is a
+/// `let` declaration. Keeping the string byte-identical means the split costs
+/// no existing pin -- which is also the only reason the change is a PATCH: see
+/// `PendingBind` for why the origin travels privately.
+///
+/// THE ADVICE IS THE LANGUAGE'S OWN SPELLING, MEASURED. `for _ in kinds {` is
+/// legal MoonBit and this repository already writes it
+/// (`src/flow/avail_test.mbt:24`), so "write `_`" is a fix the toolchain
+/// accepts rather than a style preference.
+fn unused_local_message(n : String, o : BindOrigin) -> String {
+  match o {
+    Decl => "local variable '\{n}' assigned but may not be used"
+    ForLoop => "loop counter '\{n}' is never read; write '_' instead"
+    Destructure =>
+      "destructured element '\{n}' is never read; write '_' instead"
   }
 }
 
@@ -802,7 +933,13 @@ fn Walker::walk_expr(self : Walker, e : @ast.Expr) -> Unit {
       // safe direction for a suppression-shaped decision.
       self.push_frame()
       for v in vars {
-        self.bind({ name: v, tyann: "", param: false, decl_span: e.span, })
+        self.bind_pending({
+          b: { name: v, tyann: "", param: false, decl_span: e.span, },
+          // 0675 -- `Decl`, and the reason is a MEASURED scope limit: this
+          // frame is popped at the end of the arm without `audit_frame`, so a
+          // comprehension variable is never reported at all. See `BindOrigin`.
+          origin: Decl,
+        })
       }
       for s in sources {
         self.walk_expr(s)
@@ -1205,7 +1342,7 @@ fn Walker::walk_stmt(self : Walker, s : @ast.Stmt) -> Unit {
       let bs = collect_fn_bindings(lf)
       self.push_frame()
       for b in bs {
-        self.bind(b)
+        self.bind_pending(b)
       }
       self.vst.push({ func: name, file: self.file, line: sp.start.line, })
       for st in body {
@@ -1326,9 +1463,17 @@ fn Walker::walk_conditional(
 
 ///|
 /// Add one binding, skipping a duplicate.
-fn bind_add(bs : Array[Binding], b : Binding) -> Unit {
-  if !bs.contains(b) {
-    bs.push(b)
+///
+/// 0675 -- it now carries an origin, and the DU TEST STILL COMPARES THE
+/// `Binding` ALONE. Comparing the whole `PendingBind` would let one name enter
+/// the table twice with two different origins, and this table is published as
+/// `WalkResult.fn_bindings` for the type lens to read -- so the array's
+/// CONTENTS would move on a change that claims to move nothing. Deduping by
+/// `b` keeps the old rule exactly, and first-seen wins, which is the same
+/// precedence `Walker::bind` already states for an existing binding.
+fn bind_add(bs : Array[PendingBind], b : Binding, o : BindOrigin) -> Unit {
+  if !bs.any(fn(p : PendingBind) { p.b == b }) {
+    bs.push({ b, origin: o, })
   }
 }
 
@@ -1358,7 +1503,7 @@ fn bind_add(bs : Array[Binding], b : Binding) -> Unit {
 /// first build failed with `Error: [4021] The value identifier scan_expr is unbound` at
 /// every call site inside `scan`. Hoisting both to the top level is the fix, and it is
 /// why `bind_add` is here too rather than a closure over `out`.
-fn collect_expr_bindings(bs : Array[Binding], e : @ast.Expr) -> Unit {
+fn collect_expr_bindings(bs : Array[PendingBind], e : @ast.Expr) -> Unit {
   match e.kind {
     ECatch(_, arms) =>
       for arm in arms {
@@ -1540,15 +1685,14 @@ fn collect_expr_bindings(bs : Array[Binding], e : @ast.Expr) -> Unit {
 /// (findLocals): `let`, bare assignments peeled to the base name, `for`
 /// variables. Dead branches are still collected (the binding analysis is
 /// not flow-sensitive).
-fn collect_fn_bindings(f : FnInfo) -> Array[Binding] {
-  let out : Array[Binding] = []
+fn collect_fn_bindings(f : FnInfo) -> Array[PendingBind] {
+  let out : Array[PendingBind] = []
   for p in f.params {
-    bind_add(out, {
-      name: p.name,
-      tyann: p.tyann,
-      param: true,
-      decl_span: p.span,
-    })
+    bind_add(
+      out,
+      { name: p.name, tyann: p.tyann, param: true, decl_span: p.span, },
+      Decl,
+    )
   }
   collect_stmt_bindings(out, f.body)
   out
@@ -1557,7 +1701,10 @@ fn collect_fn_bindings(f : FnInfo) -> Array[Binding] {
 ///|
 /// Every binding a statement list introduces. Top-level for the reason on
 /// `collect_expr_bindings`: the two are mutually recursive.
-fn collect_stmt_bindings(bs : Array[Binding], stmts : Array[@ast.Stmt]) -> Unit {
+fn collect_stmt_bindings(
+  bs : Array[PendingBind],
+  stmts : Array[@ast.Stmt],
+) -> Unit {
   for s in stmts {
     match s.kind {
       // 0467b -- A CATCH ARM'S BODY IS A STATEMENT LIST, AND THE COLLECTOR WAS NEVER
@@ -1675,7 +1822,11 @@ fn collect_stmt_bindings(bs : Array[Binding], stmts : Array[@ast.Stmt]) -> Unit 
         collect_stmt_bindings(bs, body)
       }
       SFor(v, vsp, e, body) => {
-        bind_add(bs, { name: v, tyann: "", param: false, decl_span: vsp, })
+        bind_add(
+          bs,
+          { name: v, tyann: "", param: false, decl_span: vsp, },
+          ForLoop,
+        )
         collect_expr_bindings(bs, e)
         collect_stmt_bindings(bs, body)
       }
@@ -1691,7 +1842,11 @@ fn collect_stmt_bindings(bs : Array[Binding], stmts : Array[@ast.Stmt]) -> Unit 
         }
       }
       SLet(n, ann, init) => {
-        bind_add(bs, { name: n, tyann: ann, param: false, decl_span: s.span, })
+        bind_add(
+          bs,
+          { name: n, tyann: ann, param: false, decl_span: s.span, },
+          Decl,
+        )
         collect_expr_bindings(bs, init)
       }
       // 0502. AN ASSIGNMENT INTRODUCES NO BINDING, and it used to introduce one.
@@ -1771,7 +1926,11 @@ fn collect_stmt_bindings(bs : Array[Binding], stmts : Array[@ast.Stmt]) -> Unit 
       // dropping it is not a modelling choice; it is a hole with a name.
       SLetDestruct(names, init) => {
         for n in names {
-          bind_add(bs, { name: n, tyann: "", param: false, decl_span: s.span, })
+          bind_add(
+            bs,
+            { name: n, tyann: "", param: false, decl_span: s.span, },
+            Destructure,
+          )
         }
         collect_expr_bindings(bs, init)
       }
@@ -1781,7 +1940,11 @@ fn collect_stmt_bindings(bs : Array[Binding], stmts : Array[@ast.Stmt]) -> Unit 
       // BODY is not collected here: it owns a frame of its own, walked at
       // the SLocalFunc arm of walk_stmt.
       SLocalFunc(n, _, _, _, _) =>
-        bind_add(bs, { name: n, tyann: "", param: false, decl_span: s.span, })
+        bind_add(
+          bs,
+          { name: n, tyann: "", param: false, decl_span: s.span, },
+          Decl,
+        )
       // A bare block is a plain statement list: its bindings join the
       // enclosing frame, same as an `if` body's.
       SBlock(body) => collect_stmt_bindings(bs, body)
@@ -1831,7 +1994,7 @@ pub fn walk_module(
   let w = new_walker(extern_iface, trusted_line > 0, file, unread)
   let fns : Array[FnInfo] = []
   let module_bindings : Array[Binding] = []
-  let fn_bindings : Array[Array[Binding]] = []
+  let fn_bindings : Array[Array[PendingBind]] = []
   // pass 1: module bindings + function registration (forward references OK)
   fn collect_top(stmts : Array[@ast.Stmt]) -> Unit {
     for s in stmts {
@@ -1974,7 +2137,7 @@ pub fn walk_module(
     // else must not index past its own table.
     let bs = if i < fn_bindings.length() { fn_bindings[i] } else { [] }
     for b in bs {
-      w.bind(b)
+      w.bind_pending(b)
     }
     w.vst.push({ func: f.name, file, line: f.span.start.line, })
     for st in f.body {
@@ -1993,7 +2156,7 @@ pub fn walk_module(
   WalkResult::{
     fns,
     module_bindings,
-    fn_bindings,
+    fn_bindings: project_bindings(fn_bindings),
     findings: w.findings,
     partial: w.partial,
     hiding: hiding_spans(fns, unread),
@@ -2044,6 +2207,33 @@ fn truncated_fn(fns : Array[FnInfo], trusted_line : Int32) -> Int32 {
     }
   }
   suspect
+}
+
+///|
+/// 0675 -- drop the origin at the ONE boundary where it stops being needed.
+///
+/// `WalkResult.fn_bindings` is `pub(all)` and the type lens reads it
+/// (`src/types/infer.mbt`), so the public type has to stay
+/// `Array[Array[Binding]]`. The origin is a fact about the STRUCTURAL lens's
+/// own audit and nothing outside this file has a use for it, so the
+/// projection happens here rather than in the published type.
+///
+/// It is a projection and not a rewrite: same bindings, same order, same
+/// counts. That is why the increment can claim the public surface did not
+/// move, and why `.mbti` byte-identity is the evidence rather than the
+/// claim.
+fn project_bindings(
+  fn_bindings : Array[Array[PendingBind]],
+) -> Array[Array[Binding]] {
+  let out : Array[Array[Binding]] = []
+  for a in fn_bindings {
+    let bs : Array[Binding] = []
+    for p in a {
+      bs.push(p.b)
+    }
+    out.push(bs)
+  }
+  out
 }
 
 ///|

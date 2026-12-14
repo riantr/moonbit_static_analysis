@@ -6552,3 +6552,73 @@ same line count (430), different bytes. No gate reads that sentence, so no gate
 went red. The new capture's hash (34,162 bytes, 447 lines) is therefore written
 beside the pin and re-hashed by `settle_0672_lunaflow_remeasured.ps1`, whose 12 rows
 re-derive every field of the pin from the bytes and carry 3 controls.
+
+## 0.7.2 -- three shapes were being told one sentence, and one of them named a defect the reader does not have
+
+**This section was written before the release, and one paragraph is what the
+release changed.** The version bump and the re-measured scan record land together,
+because the published-record pin names the artifact the scan was RUN WITH: it now
+says `riantr/moonbit_static_analysis@0.7.2`, and the capture beside it is this
+source's own output: the published `0.7.1` artifact's run through the registry,
+line for line identical to this tree's build of `0.7.2`. Neither reworded shape
+reaches that corpus's output, and that
+is measured rather than assumed -- the same corpus's body is line-for-line identical
+under this build and under the published `0.7.1` artifact (443 lines each, 0
+differing on `LunaFlow@0.1.44`; 464 and 0 on `0.1.46`) -- so all 18 fields of the pin
+are unmoved and the only thing that changed is the version it names. **Bumping the
+version without re-running the scan would FALSIFY that measurement**, so the bump
+waited for the artifact in the only sense it has to: the record names the source an
+artifact is built from, and the published-record stage re-takes the same capture
+through the registry once `0.7.2` exists.
+
+`FUnusedLocal` is one family with one sentence: `local variable 'n' assigned but
+may not be used`. Three different things arrive there, and they want opposite
+fixes:
+
+```
+let x = f()               nothing reads x; the assignment is dead.
+for i in 0..<n { .. }     MoonBit ACCEPTS `for _ in 0..<n`.
+let (a, b) = g()          same, and the `_` spelling is the same one.
+```
+
+On the second and third shapes the sentence is LITERALLY true and the advice is
+wrong: nothing is being assigned for a value the reader should use, and the
+language's own fix is the discard name. This repository already writes it --
+`src/flow/avail_test.mbt:24` is `for _ in kinds {` -- so "write `_`" is a fix
+the toolchain accepts rather than a style preference.
+
+Measured on the WorkBuddy corpus (70 projects, 12 actionable findings read one
+by one): 5 of the 12 are this shape -- 4 loop counters and 1 destructured
+element. So this is NOT a suppression. All 12 are true findings; what moves is
+the sentence, and only for the two shapes whose fix is the discard name.
+
+WHAT CHANGED. The walker now records WHERE a binding came from. `Decl` keeps
+its exact old wording, byte for byte, so the five assertions that pin that
+string across `report_0500_test.mbt`, `report_0523_test.mbt` and
+`mermaid_test.mbt` did not have to move. `ForLoop` and `Destructure` get
+sentences that name the fix.
+
+WHY IT IS A PATCH AND NOT A MINOR, MEASURED RATHER THAN ASSERTED. The origin
+travels through `priv` types only -- `BindOrigin`, `PendingBind`, `Entry` -- and
+is projected back to `Binding` at the single `WalkResult` boundary, so no
+consumer can fail to compile. That is a claim, and it is measured the way
+`LOOP.md` rule 65 says a version number has to be: against the TAG. All 17
+generated interface files are byte-identical to `v0.7.1` -- added 0, removed 0.
+
+A FOURTH VARIANT WAS REFUSED. A comprehension variable is never audited at all:
+`walk_expr`'s `EComp` arm pushes a frame and pops it without calling
+`audit_frame`, and the only two calls are the local-function frame and the
+module pass. A sentence no branch can reach is a claim nobody can check, so
+`BindOrigin` has three variants and the scope limit is PINNED by a test that
+goes red the day the frame is audited.
+
+THE MACHINE-FACING CHANNEL DID NOT MOVE WITH THE HUMAN-FACING ONE.
+`Report::predicate` derives the check id and the subject NAME from the first
+single-quoted run of the message, so every reworded sentence still yields
+`local_never_read` carrying the right name -- asserted, not assumed.
+
+TESTS 1918 -> 1923. The five new assertions are two shapes, two controls (the
+dead-`let` sentence byte-for-byte, and the discard name still exempt) and the
+pinned comprehension limit. The mutation roster is still 89 gates; gate 0439's
+M5 was re-anchored onto the new `bind_pattern` body, because an anchor that
+stops matching is indistinguishable from a deletion.

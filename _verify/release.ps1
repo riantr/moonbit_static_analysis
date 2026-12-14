@@ -2245,7 +2245,7 @@ $SSA_COST = 'files=278|unreadable=0|functions=1479|converted=5|partial=1474|decl
 # history), the tagged 0.7.0 release that had no published-bytes row, and the
 # two drifts that belonged to the world rather than to the release. It moved no
 # analyzer behaviour and no public interface, and it moved no other pin.
-$NARRATIVE_CHAPTERS = '208'
+$NARRATIVE_CHAPTERS = '209'
 
 # 0628. THE PIN THAT HOLDS THE LOOP'S OWN RULE LIST. The goal this repository
 # is written against is "compile the LOOP, and complete every task in
@@ -2413,7 +2413,7 @@ $NARRATIVE_CHAPTERS = '208'
 # 0153c9d0, both before 2026-11-17). And a TAGGED release (0.7.0) had no
 # published-bytes row; the gate named it by release, and the row was written
 # from a re-hash of the published bytes, not from memory.
-$LOOP_RULES = '74'
+$LOOP_RULES = '75'
 
 # 0631. THE PIN THAT SAYS WHICH CORE THIS TREE WAS RE-GATED AGAINST. The CI
 # workflows install the toolchain with NO version, so the runner gets the
@@ -2656,6 +2656,45 @@ $CORE_REGATED = '1.0.0-rc2+ca74ebe6d'
 # beside it: the name carries both versions, and two captures are two records for
 # one pin.
 #
+# 0675. AND THE ANALYZER'S VERSION MOVED AGAIN, AND NOT ONE NUMBER ELSE. 0675
+# reworded `FUnusedLocal` for two binding origins, so the record has to SAY that
+# neither shape reaches this corpus's output, rather than assume it.
+#
+# MEASURED, TWO INSTRUMENTS, ONE BODY. The capture at
+# `_verify/fixtures/lunaflow_scan_0.7.2_0.1.44.out` (34,006 bytes, 444 lines, LF,
+# no BOM) is the PUBLISHED 0.7.1 artifact's run through the registry --
+# `moonx riantr/moonbit_static_analysis@0.7.1 riantr/LunaFlow@0.1.44`, in a scratch
+# directory OUTSIDE this tree -- and its body is LINE-FOR-LINE IDENTICAL to what
+# THIS TREE'S OWN BUILD of 0.7.2 produces (`moonrun <this tree's debug wasm>
+# .repos/riantr/LunaFlow/0.1.44`): 443 lines each, 0 differing, once the one line
+# that describes the INVOCATION rather than the measurement is set aside -- the
+# `TARGET` line's first field, which is the coordinate `moonx` resolved against the
+# path `moonrun` was given. The capture committed here is the one whose TARGET line
+# can still agree with the file name, which `_verify/settle_0672_...ps1` row C1
+# requires, and the calibration is what lets this pin name the version being
+# released: all 18 fields are what THIS SOURCE produces, measured by two different
+# instruments. The published-record stage re-takes the same capture with the
+# registry's own `@0.7.2` once it exists, and the numbers must not move then
+# either.
+#
+# THE SAME HOLD ON THE CORPUS THE REGISTRY NOW SERVES, measured because the
+# sentence would otherwise be a claim: over `riantr/LunaFlow@0.1.46` (93 files)
+# the published 0.7.1 artifact and this tree's build give the same body too -- 464
+# lines each, 0 differing -- 93 files / 90 parsed (96.7%) / 3 actionable / 830
+# notices / 39 unreliable / 3467 unchecked / 872 total, `top_findings` 49.
+#
+# AND THAT IS WHY THIS PIN STILL SAYS `0.1.44`. The registry serves `0.1.46`; the
+# pin names `0.1.44`. Moving the corpus MOVES NUMBERS ON SOMEBODY ELSE'S TREE
+# (88 files / 85 parsed / top 47 became 93 / 90 / top 49), which is a measurement
+# with its own cause and its own increment -- re-pinning it here would publish two
+# changed variables under one number and leave a reader unable to say which of
+# them moved a count. The staleness is not hidden: `check_lunaflow_scan -Live`
+# names the version the registry serves and calls this record stale, and it said
+# so before this increment existed.
+#
+# THE 0.7.1 CAPTURE WAS RENAMED AWAY rather than kept beside it: the name carries
+# both versions, and two captures are two records for one pin.
+#
 # THE HASH IS WRITTEN BELOW AND RE-HASHED THERE, by `_verify/settle_0672_...ps1`
 # row C2. The provenance paragraph this increment found still carried the sha256 of
 # a capture that had been RE-TAKEN since -- same size (32,796 bytes), same line
@@ -2663,8 +2702,8 @@ $CORE_REGATED = '1.0.0-rc2+ca74ebe6d'
 # size and a line count are not identity; a hash inherited from the previous record
 # is a claim about bytes that nobody re-read.
 #
-# the capture's sha256 8d27637e207e0928ec17c82b07e0586ffade80fedf8d763c93a631d33473ea8a
-$LUNAFLOW_SCAN = 'analyzer=0.7.1|corpus=0.1.44|files=88|parsed=85|pct=96.5|actionable=3|notices=777|unreliable=39|withheld=0|unchecked=3257|total=819|notparse=3|src_actionable=0|defects_in=fixtures/eva_demo/lib.mbt|top_file=src/app/model.mbt|top_findings=47'
+# the capture's sha256 c7e1af76bead68f05212a7dd82197304fb9798be14c49b2178057cd52b99ac0e
+$LUNAFLOW_SCAN = 'analyzer=0.7.2|corpus=0.1.44|files=88|parsed=85|pct=96.5|actionable=3|notices=777|unreliable=39|withheld=0|unchecked=3257|total=819|notparse=3|src_actionable=0|defects_in=fixtures/eva_demo/lib.mbt|top_file=src/app/model.mbt|top_findings=47'
 
 # 0650. AND THE COMPILER'S ROW, which is a DIFFERENT tool's measurement and is
 # pinned separately so that the two are never confused for each other: `moon
@@ -6672,6 +6711,52 @@ if (-not (Test-Path -LiteralPath $S0672 -PathType Leaf)) {
     Write-Output ''
     Write-Output ('MISSING STAGE: "' + $stageName + '" ran ' + $seen + ' time(s); it must run once.')
     $failed += 'scan-record-remeasured'
+  }
+}
+
+# --- the 0675 stage ------------------------------------------------------------
+# 0675. A SENTENCE THAT NAMES A FIX MUST BE CHECKED ON THE SHAPE THAT NEEDS IT.
+#
+# `FUnusedLocal` used to say one thing to three shapes, and two of them want the
+# discard name. This stage reads the REAL scanner's output for each shape and
+# requires the sentence to match, the OLD sentence to be gone where it named a
+# defect the reader does not have, and the dead-`let` sentence to be BYTE
+# IDENTICAL to 0.7.1 -- because five assertions pin it and the version number is
+# a PATCH on the strength of it.
+#
+# It also measures the public surface the way `LOOP.md` rule 58 says a version
+# number has to be measured: against the TAG. Every generated interface file must
+# be byte-identical to the one v0.7.1 shipped; one that is not means a consumer
+# could fail to compile and the increment is not the PATCH its version claims.
+#
+# The stage carries the same guard the 0505 / 0506 / 0642 / 0670 / 0671 / 0672
+# stages carry: it must APPEAR in the summary exactly once, and both READMEs must
+# name it.
+$S0675 = Join-Path $root '_verify\settle_0675_unused_local_origin.ps1'
+if (-not (Test-Path -LiteralPath $S0675 -PathType Leaf)) {
+  Write-Output ''
+  Write-Output 'MISSING: _verify\settle_0675_unused_local_origin.ps1'
+  $failed += 'unused-local-origin'
+} else {
+  Stage 'the three unused-local shapes, and the sentence each one gets' {
+    $prev = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+    $o = & powershell -NoProfile -ExecutionPolicy Bypass -File $S0675 2>&1 | Out-String
+    $code = $LASTEXITCODE
+    $ErrorActionPreference = $prev
+    foreach ($ln in ($o -split "`r?`n")) {
+      if ($ln -match '(MISMATCH|MISSING|GATE OK|ABORT)' -or $ln -match '^\s+[A]\d+\s') {
+        Write-Output ('  ' + $ln.Trim())
+      }
+    }
+    if ($code -ne 0) { $script:stageOk = $false }
+  }
+  if (-not $script:lastOk) { $failed += 'unused-local-origin' }
+  $stageName = 'the three unused-local shapes, and the sentence each one gets'
+  $seen = @($script:results | Where-Object { $_.Stage -eq $stageName }).Count
+  if ($seen -ne 1) {
+    Write-Output ''
+    Write-Output ('MISSING STAGE: "' + $stageName + '" ran ' + $seen + ' time(s); it must run once.')
+    $failed += 'unused-local-origin'
   }
 }
 

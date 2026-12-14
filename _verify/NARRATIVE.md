@@ -29501,3 +29501,148 @@ the package exactly as the two READMEs do.
 ⇒ ⇒ ⇒ ⇒ 而这一轮把上一章那条纪律**兑现**了：留红不是终点，**结掉它**才是；
        ⇒ ⇒ 结它的方式是**把两行都重新量一遍**，而不是把一个红项再抄一次。
 
+
+## 0675 -- THREE SHAPES WERE BEING TOLD ONE SENTENCE, AND ONE OF THEM NAMED A DEFECT THE READER DOES NOT HAVE (INCREMENT 0675)
+
+### 1. WHAT THE MEASUREMENT SAID
+
+⇒ 这一轮的起点不是代码，是 **12 条 actionable 逐条读出来的分布**。WorkBuddy 语料 70 个项目、
+12 条 actionable，按规则拆开：
+
+    规则              条数   字面为真   价值
+    MSA-003 UnusedLocal   5    5 / 5    低：4 条循环计数、1 条解构键
+    MSA-004 UnusedParam   4    4 / 4    中
+    MSA-015 DeadStore     3    3 / 3    中
+
+⇒ ⇒ 而 12 条**全部字面为真**。所以问题**不是「报错了」，是「把三件事报成同一句话」**：
+
+    let x = f()              没有任何人读 x；这次赋值是死的。
+    for i in 0..<n { .. }    MoonBit **接受** `for _ in 0..<n`。
+    let (a, b) = g()         同上，`_` 是同一种写法。
+
+⇒ ⇒ 后两种上，那句话**字面为真而建议不可执行**：读者被告知「有个值该用上」，
+   而他手上其实是一个**该写成 `_` 的绑定**。
+⇒ ⇒ 判据来自语言本身而不是风格：本仓库自己的 `src/flow/avail_test.mbt:24` 就是
+   `for _ in kinds {` —— `for _` 编得过。
+
+### 2. THE ONE MEASUREMENT THAT DECIDED THE VERSION NUMBER
+
+⇒ ⇒ 要做到这件事，得让走查器记住「这个绑定**从哪来**」。
+   ⇒ 而第一版想把 `origin` 加在 `Binding` 上 —— **`Binding` 是 `pub(all)`**。
+   ⇒ ⇒ 于是先量了一件事：**这条信息能不能只走私有类型**。
+      实测：`Entry` 是 `priv`，而 `bind` / `bind_add` / `collect_fn_bindings` /
+      `collect_stmt_bindings` / `collect_expr_bindings` **全是私有 `fn`**
+      ⇒ ⇒ 来源可以装在 `priv struct PendingBind { b : Binding, origin : BindOrigin }` 里，
+         在**唯一**的 `WalkResult` 边界（`project_bindings`）投影回 `Array[Array[Binding]]`。
+
+⇒ ⇒ ⇒ 于是版本号由**这件事**决定，而不是由「改得多不多」决定：
+
+    给 pub(all) Binding 加字段   ⇒ 构造它的外部使用者编不过 ⇒ MINOR
+    只动三个 priv 类型           ⇒ 没有任何使用者会编不过 ⇒ PATCH
+
+⇒ ⇒ 而「没有使用者会编不过」这句话**是断言**，所以它按规则 58/65 的读法**对着 tag 量**：
+   **17 份 `pkg.generated.mbti` 与 `v0.7.1` 逐字节相同**（新增 0 / 移除 0）。
+   ⇒ 对着 HEAD 量是**不可证伪**的：0672 一个 `src/` 字节都没改，HEAD 与 tag 恰好同解 ——
+     **能通过一次，不代表口径是对的。**
+
+### 3. A FOURTH VARIANT REFUSED BY MEASUREMENT
+
+⇒ 第一版写了四个来源：`Decl` / `ForLoop` / `Destructure` / `Comprehension`。
+⇒ ⇒ 而查证发现 `Comprehension` **永远不可达**：
+
+    全仓只有两处 audit_frame 调用        walk.mbt:1349（局部函数帧）、walk.mbt:2124（模块 pass）
+    推导式的帧                           walk_expr 的 EComp 臂 push 之后直接 pop，中途不审计
+
+⇒ ⇒ ⇒ 一条任何分支都到不了的句子，是**没人能核的断言** —— 它与「放松断言」是同一类东西。
+⇒ ⇒ 于是变体砍到三个，并把这条**范围限制**用一条测试钉住，断言的是**缺席**：
+   `fn f() -> Array[Int] { [for y in 0..<3 => 0] }` 必须产生 **0** 条。
+   ⇒ **那一天帧开始被审计，这条测试就红，第四句话必须被写出来** ——
+     「钉住缺席」比「留一句死码」诚实。
+
+### 4. TWO CONTROLS, AND WHY THE OLD SENTENCE HAD TO STAY BYTE-IDENTICAL
+
+⇒ ⇒ `Decl` 那一类**保留逐字节的原文**。理由不是保守，是**五条既有断言**钉着那段字符串：
+
+    src/report/report_0500_test.mbt:158 / :208
+    src/report/report_0523_test.mbt:75 / :210
+    src/sa/mermaid_test.mbt:87
+
+⇒ ⇒ 而这五条**全是 `let` 声明**（origin = `Decl`）⇒ 保留原文 ⇒ **一条都不用改**。
+   这正是这次能是 PATCH 的另一半理由：换了措辞就得换那些钉子，版本号也得跟着换。
+
+⇒ ⇒ 另一条控制是**豁免**：`for _ in 0..<3` 必须报 **0** 条。
+   分类最容易出错的地方就是**伸手到那个本该沉默的名字上**，所以这条控制不能假设。
+
+⇒ ⇒ 还有一条**机器通道**的约束：`Report::predicate` 从消息的**第一个**单引号段里
+   取 check id 与受试者名字（`predicate.mbt:59-66`）⇒ 两种新措辞都把名字放在第一个引号段
+   （`'_'` 在后）⇒ 每一句重写**仍然**给出 `local_never_read` 并带着正确的名字。
+   ⇒ **这是设计约束，不是运气。**
+
+### 5. THE PRICE: 53 ANCHORS, TWO OF THEM STALE, AND ONE COMPILE-ERR
+
+⇒ ⇒ `src/walk/walk.mbt` 上有 **53** 个变异 `Find` 块，分布在 18 个脚本。
+   改完之后逐道跑了这 18 道（不是抽样）：
+
+    16 道 GATE OK（存活项全是 [expected survivor]）
+    0439 M5   ABORT: 1 pattern(s) absent  —— 它锚的是 bind_pattern 的**整个函数体**
+    0502 M9   ABORT: 1 pattern(s) absent  —— 它锚的是 SLetDestruct 那一块
+    0502 M11  COMPILE-ERR                 —— 它的 Repl 生成两参 bind_add，而签名已是三参
+
+⇒ ⇒ ⇒ 三条**全部重锚，一条都没退役**：守卫都还活着，变异的意思也没变
+   （0439 M5 仍然是「模式名走真 bind」；0502 M9 仍然是「解构 let 的初始化式被丢掉」；
+   0502 M11 仍然是「赋值又引入了一个绑定」，只是补上新签名要的 `Decl`）。
+⇒ ⇒ 重锚后自检**恰好命中一次**（`.Replace` 会替换**每一处**；两处就扰动两个站点，
+   而那道红不属于任何一处）。重跑：**0439 = 7 killed**、**0502 = 12 killed**，都是 GATE OK。
+
+⇒ ⇒ 一条**预检的读法**顺便被确认：`PREFLIGHT AMBIGUOUS` 是**警告不失败**
+   （`mutate_lib.ps1` 明写「This WARNS and does not fail」），而 `0502` M6 的
+   `match arm.cond {` 出现 3 次在 **HEAD 上就是 3 次**（实测两处都是 6 行命中）
+   ⇒ 那是**改前就有**的歧义，不是这一轮引入的。
+
+### 6. THE ASSERTIONS, AND ONE THAT WAS MADE TO GO RED
+
+⇒ ⇒ 新增 **5** 条测试（1918 → 1923）：两种新形状、两条控制、一条钉住推导式限制的。
+
+⇒ ⇒ 而「新测试通过」不等于「它在断言新行为」 ⇒ 把 `unused_local_message` **退化**成
+   只返回 `Decl` 原文再跑：**两条新形状测试变红**（`false` is not true），
+   **两条控制保持绿** ⇒ **断言有分辨力**。恢复实现后 1923/1923 全绿。
+⇒ ⇒ 这是「变异门禁」那条纪律在**测试自己**身上的用法：不会变红的断言，
+   与一条注释没有区别。
+
+### 7. WHAT THIS INCREMENT DOES NOT DO
+
+⇒ ⇒ **不动严重度 / 置信度。** `FUnusedLocal => Warning` 写在 `src/core/core.mbt:1049`，
+   `Report` 没有逐条置信度字段（`src/report/report.mbt:12-18`），
+   `Report::confidence` 由**家族**推导（同文件 :214）
+   ⇒ 「`high` 只留给第一类」需要改公开面 ⇒ **不在这一轮**，也不该塞进一个 PATCH 里。
+
+⇒ ⇒ **不抑制任何一条。** 12 条判词已经判定字面全真；改的是**分类与措辞**，不是放行。
+
+⇒ ⇒ **不动 `0673`。** 把 `declined=6798` 拆成原因轴要落在 `Ir` 或 `TreeCost` 上，
+   而两者都是 `pub(all)` ⇒ 那是一次 **MINOR**，与这一轮的公开放面结论毫无关系，
+   所以它是**下一个**增量，不是这一轮的附带项。
+
+### 8. THE RELEASE: THE ANALYZER'S VERSION MOVED, AND NOT ONE NUMBER ELSE
+
+⇒ ⇒ 发布这一步要解决的是一个**互相指向**的问题：`check_readme_links` 要求 README 里凡是点名本包的地方
+都等于 `moon.mod` 的版本；`check_lunaflow_scan` 要求 README 点名**记录里那个** analyzer 版本
+⇒ ⇒ 两者只有在一个条件下同时为真：**pin 的 analyzer 等于 `moon.mod` 的版本**
+⇒ ⇒ 于是版本的每一次移动都**必须**伴随一次记录的量；而记录那句 pin 点的是「扫描**所用**的产物」，
+所以 0675 的发布不能只改一个字符串 —— 得先量清 0675 到底动没动这份语料的输出：
+
+- **0.1.44**：`moonrun <本树的 0.7.2 debug wasm> .repos/riantr/LunaFlow/0.1.44` 与
+  `moonx riantr/moonbit_static_analysis@0.7.1 riantr/LunaFlow@0.1.44` **正文逐行相同**
+  （各 443 行、0 行差异；只把描述「怎么调用」的那一行 `TARGET` 的首字段排除在外）⇒ 18 个字段一个不动。
+- **0.1.46**（注册表现在发的那个）：同样 **464 行、0 行差异** ⇒ 93 files / 90 parsed /
+  830 notices / 3 actionable / `top_findings` 49，两个仪器一致。
+
+⇒ ⇒ ⇒ **语料 pin 仍留在 `0.1.44`，这是有意的。** 换成 `0.1.46` 会同时移动**别人树上**的数字
+（88 files / 85 parsed / top 47 → 93 / 90 / top 49），那是**另一个**测量、另一个增量；
+在这里换等于把两个变量塞进一个版本号里，读者再也说不清是哪一个动了数。
+语料的陈旧**没有藏起来**：`check_lunaflow_scan -Live` 会点名注册表当前发的版本并判记录陈旧 ——
+这一轮之前它就已经这么说了。
+
+⇒ ⇒ 而提交进仓库的那份捕获用的是**经注册表**跑的那一次（`TARGET` 行能点名坐标，
+`settle_0672` 的 C1 行要求的正是这一点），校准由上面那两行承担；
+`settle_0672` 12 行全绿，其中 A2 逐字复述了这份捕获的字节数、行数与行尾。
+发布之后「已发布记录」那一段还会用 `@0.7.2` 把同一份捕获再取一次；那时数字仍不许动。

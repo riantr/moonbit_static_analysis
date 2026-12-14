@@ -239,7 +239,7 @@ Invoke-MutationGate -Name '0502' -Target 'wasm' -Mutations @(
     Find = @'
       SLetDestruct(names, init) => {
         for n in names {
-          bind_add(bs, { name: n, tyann: "", param: false, decl_span: s.span, })
+          bind_add(bs, { name: n, tyann: "", param: false, decl_span: s.span, }, Destructure)
         }
         collect_expr_bindings(bs, init)
       }
@@ -247,7 +247,7 @@ Invoke-MutationGate -Name '0502' -Target 'wasm' -Mutations @(
     Repl = @'
       SLetDestruct(names, _) => {
         for n in names {
-          bind_add(bs, { name: n, tyann: "", param: false, decl_span: s.span, })
+          bind_add(bs, { name: n, tyann: "", param: false, decl_span: s.span, }, Destructure)
         }
       }
 '@.Replace("`r`n", "`n")
@@ -301,7 +301,7 @@ Invoke-MutationGate -Name '0502' -Target 'wasm' -Mutations @(
               tyann: "",
               param: false,
               decl_span: target.span,
-            })
+            }, Decl)
           None => ()
         }
         collect_expr_bindings(bs, rhs)
