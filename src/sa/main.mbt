@@ -249,6 +249,54 @@ pub fn notice_lines(
 }
 
 ///|
+/// The lines `--show-unreliable` prints for ONE file: an `UNRELIABLE` header and
+/// the post-boundary findings that follow it, capped by `cap`.
+///
+/// 0677. THE FINDINGS BEHIND THE `unreliable` COUNT WERE NOT REACHABLE. A file
+/// that stopped at `region_line` had its post-boundary findings counted and left
+/// out of `findings`, and no output mode listed them -- causalnex's QA had to
+/// patch the source to read past the boundary. The count was honest and
+/// uncheckable at the same time. This is the function that makes it checkable
+/// without changing any count.
+///
+/// THE HEADER CARRIES THE WARNING, not only the documentation: a reader who
+/// skips the flag's help must still read that these findings come from a tree
+/// that had already failed to parse. The header's `count` is the length of the
+/// list handed in, so the number and the lines below it cannot disagree; the
+/// cap is `show_plan`, the same one every other finding line uses, and the
+/// overflow sentence says how many it hid.
+///
+/// It is `pub` so the shape is pinned by this package's own tests: a header
+/// whose count drifted from the lines below it, or a cap that was silently
+/// dropped, would otherwise print and nobody could tell.
+pub fn unreliable_lines(
+  kind : String,
+  region_line : Int32,
+  path : String,
+  reports : Array[@report.Report],
+  cap : Int32,
+) -> Array[String] {
+  let out : Array[String] = []
+  let m = reports.length()
+  if m <= 0 {
+    return out
+  }
+  out.push(
+    "UNRELIABLE\t\{kind}\tcount=\{m}\tafter line \{region_line}: from a tree that had already failed to parse -- evidence about the reader, not about the code\t\{path}",
+  )
+  let (shown, more) = show_plan(m, cap)
+  for i in 0..<shown {
+    out.push(reports[i].render())
+  }
+  if more {
+    out.push(
+      "...  \{m - shown} more unreliable after the boundary in this file",
+    )
+  }
+  out
+}
+
+///|
 /// The aggregated notices, counted BY SHAPE, and the number of them.
 ///
 /// The shape is the whole message, because the message is what says which
@@ -914,6 +962,16 @@ async fn flush_report(
 /// rest are counted by shape in the `NOTICES` table. `show_notices` prints
 /// every notice per line, which is what the tool did before 0506 and what
 /// every measurement that reads the rendered list needs.
+///
+/// 0677. `show_unreliable` is a SECOND flag of the same kind, for the other
+/// half of the output: a file that stopped at `region_line` has its post-boundary
+/// findings counted in `unreliable` and left out of `findings`, because they
+/// come from a tree that had already failed to read the file. The count was
+/// reachable and the findings were not -- causalnex's QA had to patch the source
+/// to read past the boundary and see them. `show_unreliable` lists them per file
+/// under an `UNRELIABLE` header, capped by `findings_shown_per_file` like every
+/// other finding line. It changes NO count: the SUMMARY is byte-identical
+/// either way, and the PARTIAL line's wording says which mode printed it.
 
 ///|
 /// The scan, as it was before 0655: the same scan, with no report FILE.
@@ -945,7 +1003,7 @@ pub async fn scan(
 ) -> Unit {
   scan_to(
     target, excludes, extern_iface_dirs, auto_fetch_deps, mmd_out, per_function,
-    findings_shown_per_file, show_notices, profile, metrics, contexts, taint_sources,
+    findings_shown_per_file, show_notices, false, profile, metrics, contexts, taint_sources,
     taint_sinks, "",
   )
 }
@@ -970,6 +1028,7 @@ pub async fn scan_to(
   per_function : Bool,
   findings_shown_per_file : Int32,
   show_notices : Bool,
+  show_unreliable : Bool,
   profile : Profile,
   metrics : Bool,
   contexts : Bool,
@@ -1152,7 +1211,9 @@ pub async fn scan_to(
       Some(t) => t
       None => iface_tab
     }
-    let (v, file_ctx) = analyze(f, tab, per_function, profile, contexts, taint)
+    let (v, file_ctx, unreliable_findings) = analyze(
+      f, tab, per_function, profile, contexts, taint,
+    )
     ctx_total = ctx_total.plus(file_ctx)
     verdicts.push(v)
     kind_files.set(v.kind, bump(kind_files, v.kind))
@@ -1207,10 +1268,19 @@ pub async fn scan_to(
       // partial file — one with pre-boundary findings is as blind after its
       // boundary as one without.
       let n = v.findings.length()
+      // 0677. THE FLAG CHANGES THE WORDING OF THIS LINE ONLY WHEN IT IS ON:
+      // with `show_unreliable` the findings after the boundary ARE listed
+      // below, so "not shown" would be false. The default output is
+      // byte-identical to what it was before the flag existed.
+      let after = if show_unreliable && v.unreliable > 0 {
+        "\{v.unreliable} after it listed below as UNRELIABLE"
+      } else {
+        "\{v.unreliable} after it not shown"
+      }
       if n > 0 {
         emit(
           lines,
-          "PARTIAL\t\{v.kind}\tdefects=\{n - v.notices}\tnotices=\{v.notices}\tunchecked=\{v.n_unchecked}\tread up to line \{v.region_line}, \{v.unreliable} after it not shown\t\{v.path}",
+          "PARTIAL\t\{v.kind}\tdefects=\{n - v.notices}\tnotices=\{v.notices}\tunchecked=\{v.n_unchecked}\tread up to line \{v.region_line}, \{after}\t\{v.path}",
         )
         let (printed, aggregated) = partition_findings(
           v.findings,
@@ -1230,6 +1300,29 @@ pub async fn scan_to(
             lines,
             "...  \{printed.length() - shown} more before the boundary in this file",
           )
+        }
+      }
+      // 0677. THE UNRELIABLE FINDINGS, WHEN ASKED FOR. They come from a tree
+      // that had already failed to read the file, so they are evidence about
+      // what the reader did not read, not about the code -- and the header says
+      // so on every file, because a reader who skips the flag's documentation
+      // must still see it. They are capped by the same per-file printing limit
+      // as every other finding line, and they change NO count: the SUMMARY is
+      // byte-identical with and without the flag.
+      if show_unreliable && unreliable_findings.length() > 0 {
+        // The list is BOUND before the loop: `moon fmt` splits a long `for`
+        // header across lines (`for` alone, the iterator on the next), and the
+        // reader does not read that shape (see the note beside `notice_lines`
+        // above). The bound name keeps the header on one line.
+        let ul = unreliable_lines(
+          v.kind,
+          v.region_line,
+          v.path,
+          unreliable_findings,
+          findings_shown_per_file,
+        )
+        for l in ul {
+          emit(lines, l)
         }
       }
     }
@@ -1772,6 +1865,12 @@ fn run_pipeline(
 /// no family, and no SUMMARY number, and putting it in `Verdict` would have made
 /// a diagnostic field part of the record that every other consumer of `Verdict`
 /// reads.
+///
+/// 0677. A THIRD VALUE, for the same reason the second one is not in `Verdict`:
+/// the post-boundary findings (the ones counted in `unreliable` and left out of
+/// `findings`) are a DIAGNOSIS of how far the reader got, not a result -- so
+/// they travel beside the verdict rather than inside it, and only
+/// `--show-unreliable` prints them. `Verdict` itself does not change shape.
 async fn analyze(
   p : String,
   extern_iface : @core.IfaceSymTab,
@@ -1779,7 +1878,7 @@ async fn analyze(
   profile : Profile,
   track : Bool,
   taint : @flow.TaintSpec,
-) -> (Verdict, @core.CtxLedger) {
+) -> (Verdict, @core.CtxLedger, Array[@report.Report]) {
   let src = read_or(p)
   let n = base_of(p)
   let k = kind_of(p)
@@ -1830,6 +1929,7 @@ async fn analyze(
           n_dotdot_call: 0,
         },
         @core.CtxLedger::zero(),
+        [],
       )
     }
     ".mbtp" => {
@@ -1862,6 +1962,7 @@ async fn analyze(
           n_dotdot_call: 0,
         },
         @core.CtxLedger::zero(),
+        [],
       )
     }
     ".mbt.md" => {
@@ -1874,8 +1975,13 @@ async fn analyze(
       // document that hits a real failure keeps everything before it.
       let cut = r.first_error_line
       let reliable : Array[@report.Report] = []
+      // 0677. THE POST-BOUNDARY FINDINGS ARE KEPT, not just counted: the
+      // `unreliable` count was reachable and the findings behind it were not,
+      // so `--show-unreliable` had nothing to print. Same split, one loop.
+      let post : Array[@report.Report] = []
       for rep in reports {
         if cut > 0 && rep.span.start.line >= cut {
+          post.push(rep)
           continue
         }
         reliable.push(rep)
@@ -1916,6 +2022,7 @@ async fn analyze(
           n_dotdot_call: 0,
         },
         r.ctx,
+        post,
       )
     }
     _ => {
@@ -1939,8 +2046,13 @@ async fn analyze(
       // disagree about what a notice is.
       let cut = r.first_error_line
       let reliable : Array[@report.Report] = []
+      // 0677. THE POST-BOUNDARY FINDINGS ARE KEPT, not just counted: the
+      // `unreliable` count was reachable and the findings behind it were not,
+      // so `--show-unreliable` had nothing to print. Same split, one loop.
+      let post : Array[@report.Report] = []
       for rep in reports {
         if cut > 0 && rep.span.start.line >= cut {
+          post.push(rep)
           continue
         }
         reliable.push(rep)
@@ -1977,6 +2089,7 @@ async fn analyze(
           n_dotdot_call: r.n_dotdot_call,
         },
         r.ctx,
+        post,
       )
     }
   }

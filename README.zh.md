@@ -422,6 +422,7 @@ moonx riantr/moonbit_static_analysis@latest <target> [旗标]
 | `--contexts` | 在 `SUMMARY` **之后**打印一行 `CONTEXTS`：行为透镜**执行**了多少个函数体（`executions`）、跨多少个不同签名（函数 + 抽象实参）、从多少条调用串到达、有多少签名被多于一条调用串到达、有多少次到达是递归截断、最深调用栈几层。属于 opt-in，理由与 `--metrics` 相同，但它回答的是**另一个**问题：不是"检查了多少"，而是"分析器把它的执行花在哪里"——本代码在每个调用点**重新执行**被调函数体，而不是把它摘要掉（书里 §8.4 的 functional 方法），因此 §8.3 的调用串上界从未被施加，递归截断是唯一的一处上下文合并。 |
 | `--findings-shown-per-file N` | 每个文件**打印**多少条发现（默认 40）。这是打印上限，不是分析上限：SUMMARY 的计数来自全部发现，所以调大它只是把本来已经计数的发现显示出来，不会改动 SUMMARY 里的任何数字。 |
 | `--show-notices` | **每一条** notice 都逐行打印，而不只是那些可能藏住一条发现的。默认只有当 notice 所在的区域落在某个函数体的范围内——也就是某个结论可能因为它而被压下——才逐行打印；其余的 notice 按形状汇总进扫描末尾的一张 `NOTICES` 表。这个开关把完整的逐行列表恢复回来，也就是 0.4.36 之前的样子，而且它不改动任何计数：两种模式下 SUMMARY 的数字完全一样。 |
+| `--show-unreliable` | 逐条列出文件**第一次解析失败之后**的发现——也就是 SUMMARY 计入 `unreliable`、默认输出不打印的那些。停在 `region_line` 的文件，这些发现来自一棵已经解析失败的树，所以每个文件的清单顶上一个 `UNRELIABLE` 头，头里写明 `evidence about the reader, not about the code`；头里的 `count` 就是 PARTIAL 行上的那个数，清单同样受 `--findings-shown-per-file` 限制。不开时输出与此前逐字节相同；打开时 PARTIAL 行改说这些发现 `listed below as UNRELIABLE`。它不改任何计数：两种模式下 SUMMARY 完全相同。 |
 | `--families MSA-007,MSA-002` | 只报这些家族，按它们的**稳定 id**。id 就是每条渲染出的发现、每条 JSON 记录都带的 `MSA-NNN` 码；完整名单见[置信度、id、profile 与 `nosec`](#置信度idprofile-与-nosec)。这个版本不认识的 id 只是一条 `WARNING`，扫描照跑——后来版本才加的家族不该让老分析器的 profile 用不了，而打错字该吵出来而不是直接崩掉。 |
 | `--exclude-families MSA-007` | 除了这些家族，其余全报。同一套 id 词汇、同一套规则。一个 id **既**被包含**又**被排除是 `ERROR`，扫描根本不跑：这两条规则互相矛盾，谁赢要由扫描器里两个 `if` 的先后决定。 |
 | `--honor-nosec` | 认被分析源码里的 `// nosec` 注释：`// nosec` 压掉那一行上的全部发现，`// nosec MSA-007` 只压掉那一行上的那一个家族。**默认关闭**，而这个默认是一个决定而不是遗漏：一个工具会因为被分析源码里的一句注释就不再报某条发现，那它的输出就得先读一遍源码才敢信。一条**什么都没压掉**的 `// nosec` 会被当成一条自己的发现报出来——过期的抑制是源码的事实，而源码正是这工具分析的东西。 |
@@ -450,8 +451,8 @@ CLEAN	.mbti	unchecked=0	.repos\moonbitlang\core\0.1.20261126+3c0520448/v128/pkg.
 FOUND	.mbt	defects=0	notices=25	unchecked=25	.repos\moonbitlang\core\0.1.20261126+3c0520448/bigint/bigint_js.mbt
 19:13 - notice: undefined variable 'N' (UndefinedName) [structural+type+behavior, MSA-002, low]
 PARTIAL	.mbt	defects=0	notices=5	unchecked=12	read up to line 106, 7 after it not shown	.repos\moonbitlang\core\0.1.20261126+3c0520448/string/internal/regex_parser/parser.mbt
-PARSED	1696/1758 files understood (96.4%); 62 more read only up to their first parse error
-SUMMARY	files=1758	parsed=1696	actionable=22	notices=14081	unreliable=955	withheld=100	unchecked=15038	total=15058	(actionable+notices+unreliable = total; withheld ⊆ unreliable; unchecked calls are not findings)
+PARSED	1700/1758 files understood (96.7%); 58 more read only up to their first parse error
+SUMMARY	files=1758	parsed=1700	actionable=22	notices=14108	unreliable=809	withheld=86	unchecked=15010	total=14939	(actionable+notices+unreliable = total; withheld ⊆ unreliable; unchecked calls are not findings)
 ```
 
 上面这段是对固定语料 `moonbitlang/core` 的一次扫描，路径相对本仓库；下面那张
@@ -462,7 +463,8 @@ SUMMARY	files=1758	parsed=1696	actionable=22	notices=14081	unreliable=955	withhe
 - **`PARSED` 才是头条。** 前端覆盖的是 MoonBit 的一个**子集**，所以它读不懂的部分量的是
   这工具的盲区，不是你的代码。
 - **读了一半的文件仍然值得读。** 解析器记下它**真正**失败的那一行；之前的发现照报
-  （`PARTIAL`），之后的计入 `unreliable` 且永不展示——那来自一棵已经不对的树，把它当结果
+  （`PARTIAL`），之后的计入 `unreliable` 且不进 `findings`（要逐条看就加 `--show-unreliable`，
+  它们会在 `UNRELIABLE` 头下列出）——那来自一棵已经不对的树，把它当结果
   端上来，就是这个工具当初要根治的那个毛病。
 - **被跳过的声明不会挪动这条边界。** 「这个 `test` 块没被分析」不影响后面的代码仍被读到，
   所以这样的文件是 `FOUND`。
@@ -474,8 +476,8 @@ SUMMARY	files=1758	parsed=1696	actionable=22	notices=14081	unreliable=955	withhe
   汇总进扫描末尾的一张 `NOTICES` 表：
 
 ```
-NOTICES	TOTAL	notices=14081	printed=1774	aggregated=12307	1774 of them are printed per line: the ones that can hide a finding, and the low-confidence ones, which name a place. The other 12307 are counted by shape below
-NOTICES	count=8390	test declaration is outside the analyzed subset; its body was not analyzed
+NOTICES	TOTAL	notices=14108	printed=1791	aggregated=12317	1791 of them are printed per line: the ones that can hide a finding, and the low-confidence ones, which name a place. The other 12317 are counted by shape below
+NOTICES	count=8394	test declaration is outside the analyzed subset; its body was not analyzed
 ```
 
   表里的 `notices` 就是 SUMMARY 的 `notices`，`printed` 加 `aggregated` 又等于它，而每一行
@@ -615,14 +617,14 @@ id 上，于是记号后面那个记号不是 id）。在本工具自己的源�
 签名从未被读到，就仍然是没检查的。0.4.37 之前，这几种情况工具一声不吭，于是「我没法检查这个」和「这里没
 东西可报」是同一份输出——一个既没有发现、又有四百次没检查的调用的文件，打印出来和一个干净
 文件一模一样。现在这个数出现在文件自己的判定行（`unchecked=N`）和 `SUMMARY` 上，并且**故意
-不参与**那个和式。在七个固定语料上实测：**30,837** 次没检查的调用，对应 **23** 条 actionable 发现
+不参与**那个和式。在七个固定语料上实测：**30,809** 次没检查的调用，对应 **23** 条 actionable 发现
 ——而前一个数就是那七个语料 pin 自己的和，所以发布门禁是从那些 pin **推导出**它，而不是从这份
 文档里读。
 
 **而这一段原先给出的第三个理由是错的，纠正写在这里，而不是留给读者自己去发现。** 它说的是
 *接口文件给的是名字，从来不给参数表*，而这句话曾经是源码里的一个事实。它**是假的**：
 接口文件**确实**带着参数表，`src/core/iface_sig.mbt` 把它读了出来，于是那些因此变得可检查的
-跨文件调用是被数着的——八个树上 **2,943** 个，其中 **2,281** 个声明的实参个数与调用一致
+跨文件调用是被数着的——八个树上 **2,941** 个，其中 **2,280** 个声明的实参个数与调用一致
 （见[跨文件签名](#而那些以前被丢掉的跨文件签名现在读进来了)）。一个被推翻过的说法，不该和
 推翻它的那个测量并排站着。
 
@@ -634,16 +636,16 @@ id 上，于是记号后面那个记号不是 id）。在本工具自己的源�
 
 | 原因 | 本仓库 | 七个语料 | 报吗 |
 |---|---:|---:|---|
-| 方法调用——这个透镜没有方法的签名 | **3,964** | **21,743** | 哑 |
-| 被调者不可调用 | **413** | **5,491** | 报（`MSA-008`） |
-| 跨文件的值，签名从来没读过 | **202** | **1,938** | 哑 |
+| 方法调用——这个透镜没有方法的签名 | **3,989** | **21,699** | 哑 |
+| 被调者不可调用 | **414** | **5,503** | 报（`MSA-008`） |
+| 跨文件的值，签名从来没读过 | **202** | **1,936** | 哑 |
 | `..` 链——这个透镜也没有它的签名 | **0** | **107** | 哑 |
-| 名字压根没解析出来 | **0** | **19** | 报（`MSA-002`） |
-| **剩下部分** | **4,579** | **29,298** | |
+| 名字压根没解析出来 | **0** | **18** | 报（`MSA-002`） |
+| **剩下部分** | **4,605** | **29,263** | |
 
-所以本仓库这 4,579 个没被验证的调用点里，**91.0 %** 是哑的，语料那 29,298 个里 **81.2 %**
+所以本仓库这 4,605 个没被验证的调用点里，**91.0 %** 是哑的，语料那 29,263 个里 **81.1 %**
 是哑的；而本仓库剩下部分的 **86.6 %** 是老那句话从来没点过的同一个原因——方法调用。七个语料
-加上本仓库自己的源码合起来是 **33,877** 个没被验证的调用点，其中 **25,707** 个是方法调用。
+加上本仓库自己的源码合起来是 **33,868** 个没被验证的调用点，其中 **25,688** 个是方法调用。
 老话对它点名的两个类并没有说错——那两个确实是会报出来的——但它对**整体**说错了，而读者无法
 分辨剩下那部分里哪一块是哪一块。这个拆分由分析器自己作为 `METRICS unverified-split` 一行
 打印出来，它的 `sum` 就是它拆的那个剩余数，所以这一行自证；上面两个数字由发布门禁钉住。
@@ -685,20 +687,20 @@ notice 都写明工具没读懂什么。
 
 每一个它读过去**却没有分析**的声明或表达式形式都会报成一条 notice，而那条 notice 说的是
 **工具**，不是你的代码——所以它渲染成 **`notice:`**，一个自己的标签，而不是借来的 `error:`。
-在本项目自己的源码上实测（297 个文件，把每个文件 40 条的打印上限放开，所以数的是全部
+在本项目自己的源码上实测（299 个文件，把每个文件 40 条的打印上限放开，所以数的是全部
 发现而不是每份文件的前 40 条）：
 
 | notice | 条数 | | notice | 条数 |
 |---|---:|---|---|---:|
-| `test` 声明 | 1926 | | `const` 声明 | 7 |
-| `if` 表达式 | 102 | | 短 lambda | 8 |
+| `test` 声明 | 1937 | | `const` 声明 | 7 |
+| `if` 表达式 | 103 | | 短 lambda | 8 |
 | `struct` 声明 | 123 | | `type` 声明 | 7 |
 | 匿名函数字面量 | 49 | | `try` 表达式 | 1 |
 | `enum` 声明 | 35 | | `recursive type` 声明 | 6 |
 
 去掉其中任何一行，都需要为那个形式做一个 AST 节点，所以它们是**功能**，不是措辞问题。
-真正要紧的区别不在措辞，而在**位置**：**160** 条落在某个函数体的范围内，会把那个函数体的
-审计整个关掉，所以它们逐行打印；其余 **2104** 条在所有函数体之外，什么也藏不住，于是在
+真正要紧的区别不在措辞，而在**位置**：**161** 条落在某个函数体的范围内，会把那个函数体的
+审计整个关掉，所以它们逐行打印；其余 **2115** 条在所有函数体之外，什么也藏不住，于是在
 扫描结束时按形状汇总成一张表。
 
 **这个划分来自分析器自己的几何，而不是来自措辞。** 落在函数体范围内的区域在那个函数的洞
@@ -739,9 +741,9 @@ notice 都写明工具没读懂什么。
 | 文件里的一个真缺陷 | `error:` | actionable |
 
 在七个固定语料和本项目自己的源码上实测（把每个文件 40 条的打印上限放开，所以数的是全部
-发现而不是每份文件的前 40 条）：**24,170** 条 notice——每一条声明过的范围限制，加上 0.4.38
-降级的那些低置信度发现。扫描自己也这么说：它的 `NOTICES` 表把其中 **4,055** 条算作逐行打印、
-**20,115** 条算作汇总，4,055 + 20,115 = 24,170，正好等于渲染出来的 notice 行数——范围限制
+发现而不是每份文件的前 40 条）：**24,222** 条 notice——每一条声明过的范围限制，加上 0.4.38
+降级的那些低置信度发现。扫描自己也这么说：它的 `NOTICES` 表把其中 **4,074** 条算作逐行打印、
+**20,148** 条算作汇总，4,074 + 20,148 = 24,222，正好等于渲染出来的 notice 行数——范围限制
 和降级的发现加在一起。这个家族的真缺陷会渲染成 `error:`，发布门禁单独数这一类并要求它为零，
 而一个都没有。
 
@@ -758,12 +760,12 @@ notice 都写明工具没读懂什么。
 的绑定仍然不会被报出来：那块区域可能读到过它，硬说它没被读过就是在正确代码上造假阳性。
 
 这是实测的，数字值得一读。把「区域关掉」那个开关拿掉之后（`Walker::holes_in` 里的一行，
-再和发布版对拍），在七个固定语料和本项目自己的源码上，工具会产出 **707** 条 `UnusedLocal`
-和 **1,350** 条 `UnusedParam`（这里的「自己的源码」就是上面那张通知表数的同一个 297 个文件；
+再和发布版对拍），在七个固定语料和本项目自己的源码上，工具会产出 **713** 条 `UnusedLocal`
+和 **1,350** 条 `UnusedParam`（这里的「自己的源码」就是上面那张通知表数的同一个 299 个文件；
 `_verify/` 里没有任何被跟踪的源码，所以被排除在外，这一对数字在干净检出上可复现）；
 开着的时候，也就是发布版，它只产出其中**一条**：
 `moonbit_labeler` 里一个赋值之后从未被读取的局部变量。所以被区域抑制藏起来的是
-**706** 条局部变量和 **1,350** 条参数。这次收窄在今天的语料上**一条**也没找回：
+**712** 条局部变量和 **1,350** 条参数。这次收窄在今天的语料上**一条**也没找回：
 那些绑定全都声明在各自区域的**之前**，那块区域仍然可能读到它们。它买到的是：
 区域现在是一个绑定一个绑定地判，所以当某块区域被**读懂**时（也就是去分析 `match`
 这件事本身），它恢复的是「其他区域够不着的那些绑定」的结论，而不是什么都恢复不了。
@@ -1630,13 +1632,13 @@ never the parameter list」*。接口给的就是参数表。现在 `src/core/if
 
 | 讲义 p.40 的那一对 | 数量 |
 |---|---|
-| 跨文件调用中，被调用者的 `.mbti` 声明了签名的数量 | **2,943** |
-| 其中声明的 arity 与该调用的实参个数一致的数量 | **2,281** |
+| 跨文件调用中，被调用者的 `.mbti` 声明了签名的数量 | **2,941** |
+| 其中声明的 arity 与该调用的实参个数一致的数量 | **2,280** |
 
 **而那 661 个不一致的不是算错了——它是对这张表的一个警告。** 接口表是**扁平的**：`.repos` 下的
 每个 `.mbti` 都被并进同一张表，而 `.mbti` 里的名字是不带限定的，所以一个包里声明的名字可以匹配
 另一个包里的调用。实测：`moonbit_image` **自己没有任何** `.mbti`，它的 74 个靶子里有 **73 个**
-不一致；而凡是调用有被声明到的语料，一致率落在 **63.6%**（`async`）到 **82.6%**
+不一致；而凡是调用有被声明到的语料，一致率落在 **63.6%**（`async`）到 **82.2%**
 （`moonbit_core`）之间——`proton` 80.4%、`moonbit_labeler` 78.2%、`moui` 77.7%。
 
 **所以这次推断是被计数的，而不是被执行的**——这不是回避，而是讲义 p.39 的教训：*「The reflective
@@ -1789,27 +1791,27 @@ y = x₂ + 7
 
 **讲义自己那条代价说法，实测。** 《Intermediate Representation》（`2_IR.pdf`）那一讲的 p.37 说「SSA 可能引入太多变量和 φ 函数」「在翻译成机器码时可能引入效率
 问题（因为拷贝操作）」——两条说法都不带数字。在讲义自己那个十二条指令的程序上：**8** 个变量变成 **16**
-个版本，出现 **8** 个 φ 函数，去掉它们需要 **16** 条拷贝。在本项目自己的源码上——279 个文件、1,490 个
-函数、9,646 条三地址码指令——同一个测量给出 **1,215** 个变量变成 **2,911** 个版本、**1,005** 个 φ 函数、
-**2,513** 条拷贝。这条说法不是修辞。
+个版本，出现 **8** 个 φ 函数，去掉它们需要 **16** 条拷贝。在本项目自己的源码上——281 个文件、1,494 个
+函数、9,685 条三地址码指令——同一个测量给出 **1,217** 个变量变成 **2,916** 个版本、**1,007** 个 φ 函数、
+**2,546** 条拷贝。这条说法不是修辞。
 
 这个测量是扫描器的一个模式，`--ssa-cost`，它打印一行，以及那一行下面的原因表：
 
 ```
-SSA-COST	files=279	unreadable=0	functions=1490	converted=5	partial=1485	declined=6845	…
-SSA-DECLINE	declined=6845	gap=6845	refuse=0	gap/expr-method-call=2213	…	gap/stmt-tail-expr=1359
+SSA-COST	files=281	unreadable=0	functions=1494	converted=5	partial=1489	declined=6879	…
+SSA-DECLINE	declined=6879	gap=6879	refuse=0	gap/expr-method-call=2228	…	gap/stmt-tail-expr=1363
 ```
 
 它把**覆盖率**和数字印在一起，因为没有覆盖率的数字只是一半个数字：读了哪些文件、量了多少个函数、
-以及 lowering 放弃了多少个单位（6,845 条——三地址码那层把它懂的形式转掉，其余的计数）。发布门禁把两行
+以及 lowering 放弃了多少个单位（6,879 条——三地址码那层把它懂的形式转掉，其余的计数）。发布门禁把两行
 都钉住，所以下一个动它们的增量必须**故意**去动那两个钉子。
 
 **而且它说出「为什么」，一个原因一格。** `declined` 原本只是一个整数，而一个整数分不出**能力缺口**和
 **正确地拒绝**——「这个分析器还不够强」和「这个分析器不肯猜」本来印出同一个数字。现在每个单位都带一个
-稳定 id，`gap/…` 或 `refuse/…`，各格相加等于总数。在本树上实测：6,845 条**全部**是 `gap`，`refuse`
+稳定 id，`gap/…` 或 `refuse/…`，各格相加等于总数。在本树上实测：6,879 条**全部**是 `gap`，`refuse`
 **一条也没有**——悬空的 `break` 根本编不过，所以「诚实」那一类住在夹具里而不是真实代码里，而这正是这条
-原因轴要回答的问题。最大的几格正是三地址码那层没有对应形式的东西：方法调用（2,213）、tail 表达式
-（1,359）、`for` 循环（535）、列表字面量（505）、字符串字面量（454）。
+原因轴要回答的问题。最大的几格正是三地址码那层没有对应形式的东西：方法调用（2,228）、tail 表达式
+（1,363）、`for` 循环（537）、列表字面量（506）、字符串字面量（455）。
 **这棵树比已发布的产物多一个增量。** `moon.mod` 写着 `0.7.2`，而源码在这个版本下又动过了 ——
 已发布的产物比这棵树旧。不在这里改版本号的理由是：这个增量（0673，`--ssa-cost` 下面的原因表）
 改了两个 `pub(all)` 结构，属于 MINOR，不能当作 0.7.x 发出去；它将以 `0.8.0` 发布，并同时把扫描记录
@@ -1819,7 +1821,7 @@ SSA-DECLINE	declined=6845	gap=6845	refuse=0	gap/expr-method-call=2213	…	gap/st
 
 ```bash
 moon check --target all --deny-warn   # 0 错 0 警（js / native / wasm / wasm-gc）
-moon test --deny-warn                # wasm 1926/1926；js 与 wasm-gc 1755/1755
+moon test --deny-warn                # wasm 1937/1937；js 与 wasm-gc 1762/1762
 moon run src/cli                     # 程序 demo + 文件种类 demo + 样例机器审计
 ```
 
@@ -1959,6 +1961,7 @@ stage，就是读者找不到的 stage：
     the published scan record, and the pin that has to re-derive from its own bytes
     the three unused-local shapes, and the sentence each one gets
     the reason table under the SSA cost, and the zero that must be reachable
+    the inclusive range, the tuple loop, and the findings the boundary hid
 
 这份名单是从 `_verify/release.ps1` **推出来的**，并由 `_verify/check_readme_links.ps1`
 检查：所以一个加了门禁、却没在这里点名的 stage，会让那道门禁变红，而不是悄悄地让门禁做的事

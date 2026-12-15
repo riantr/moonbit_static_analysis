@@ -362,6 +362,19 @@ fn count_range(s : String) -> Int32 {
 }
 
 ///|
+fn count_range_incl(s : String) -> Int32 {
+  let (toks, _, _) = @lexer.lex(s)
+  let mut n = 0
+  for t in toks {
+    match t {
+      TRangeIncl => n += 1
+      _ => ()
+    }
+  }
+  n
+}
+
+///|
 fn count_dots(s : String) -> Int32 {
   let (toks, _, _) = @lexer.lex(s)
   let mut n = 0
@@ -405,11 +418,14 @@ test "the question mark lexes as one token in both annotation positions" {
 test "an exclusive range is one token, its siblings are dot pairs" {
   assert_eq(count_range("a ..< b\n"), 1)
   assert_eq(count_dots("a ..< b\n"), 0)
-  // `..` and `..=` are not modelled: they stay two dots each
+  // a bare `..` is not a range: it stays two dots. The INCLUSIVE `..=` is one
+  // `TRangeIncl` token (0677; the toolchain accepts `0..=n` alongside
+  // `0..<=n`), so it no longer leaves dots behind.
   assert_eq(count_range("a..b\n"), 0)
   assert_eq(count_dots("a..b\n"), 2)
-  assert_eq(count_range("a ..= b\n"), 0)
-  assert_eq(count_dots("a ..= b\n"), 2)
+  assert_eq(count_dots("a ..= b\n"), 0)
+  assert_eq(count_range_incl("a ..= b\n"), 1)
+  assert_eq(count_range_incl("a ..<= b\n"), 1)
 }
 
 ///|

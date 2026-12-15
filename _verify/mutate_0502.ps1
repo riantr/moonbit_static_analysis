@@ -233,13 +233,23 @@ Invoke-MutationGate -Name '0502' -Target 'wasm' -Mutations @(
   # block reads it. The collector threw the initialiser away, so the frame
   # never learned `p`. Measured: moonbitlang/core
   # `internal/regex_engine/shared_types/rechar_set/rechar_set.mbt:202,214`.
+  #
+  # RE-ANCHORED 2026-12-15 (same rule -- 0.7.2's `moon fmt` pass, commit
+  # 0b865d7, reflowed this arm's `bind_add` call into the multi-line form
+  # below; the 0676 release gate's preflight found the old single-line Find
+  # absent and aborted before running a suite). The mutation is unchanged: the
+  # initialiser is still dropped. Only the whitespace of the anchor moved.
   @{
     Name = 'M9 a destructuring let''s initialiser is discarded'
     File = $WALK
     Find = @'
       SLetDestruct(names, init) => {
         for n in names {
-          bind_add(bs, { name: n, tyann: "", param: false, decl_span: s.span, }, Destructure)
+          bind_add(
+            bs,
+            { name: n, tyann: "", param: false, decl_span: s.span, },
+            Destructure,
+          )
         }
         collect_expr_bindings(bs, init)
       }
@@ -247,7 +257,11 @@ Invoke-MutationGate -Name '0502' -Target 'wasm' -Mutations @(
     Repl = @'
       SLetDestruct(names, _) => {
         for n in names {
-          bind_add(bs, { name: n, tyann: "", param: false, decl_span: s.span, }, Destructure)
+          bind_add(
+            bs,
+            { name: n, tyann: "", param: false, decl_span: s.span, },
+            Destructure,
+          )
         }
       }
 '@.Replace("`r`n", "`n")

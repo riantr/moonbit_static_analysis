@@ -268,7 +268,7 @@ way a hand-written table rots. **A QA that is not a gate is a comment.**
       actionable count — it has to, it needs the same scan for the notice table and
       the file set — but it no longer TAKES the verdict, because two assertions of
       one claim in two files is a second implementation of that claim. MEASURED:
-      `files=297 parsed=297 actionable=0 notices=2264`; the self-test plants a
+      `files=299 parsed=299 actionable=0 notices=2276`; the self-test plants a
       stale suppression in a copy and the count moves 0 -> 1. **RE-MEASURED 2026-11-21**
       (increment 0633): these counts moved in increment **0616**, which added
       `src/pipeline/pipeline_0616_test.mbt` and `src/sa/sa_0616_test.mbt` — the tree
@@ -277,7 +277,10 @@ way a hand-written table rots. **A QA that is not a gate is a comment.**
       (increment 0671; the counts moved with increment **0670**, which added
       `src/lexer/lexer_0670_test.mbt`): **296** and **2251**. **RE-MEASURED
       2026-12-15** (increment 0676; the counts moved with increments **0675**
-      and **0673**): the tree of today has **297** and **2264**. The pins in
+      and **0673**): the tree of today has **297** and **2264**. **RE-MEASURED
+      2026-12-15** (increment 0677; the counts moved with 0677's two new test
+      files `src/parser/parser_0677_test.mbt` and `src/sa/sa_0677_test.mbt`):
+      the tree of today has **299** and **2276**. The pins in
       `_verify/release.ps1` say the same.
 
 - [x] **T7. Register both gates.** The gate roster
@@ -471,8 +474,8 @@ fixed and measured.
 
 | # | candidate | the number that would rank it | step |
 |---|---|---|---|
-| C1 | the 1926 test-declaration bodies outside the subset | the largest blind region BY COUNT | 广 |
-| C2 | the 4579 unverified call sites (five reasons, three of them silent) | the largest blind region BY DEFECT RISK | 深 |
+| C1 | the 1937 test-declaration bodies outside the subset | the largest blind region BY COUNT | 广 |
+| C2 | the 4605 unverified call sites (five reasons, three of them silent) | the largest blind region BY DEFECT RISK | 深 |
 | C3 | the merge group `arg-type` hiding MSA-007/MSA-008 | how many corpus findings are merged echoes | 深 (report shape) |
 | C4 | MSA-001 never being actionable | how many corpus files are withheld | 广 |
 

@@ -4205,16 +4205,43 @@ fn Parser::parse_for_stmt(self : Parser, sp : @core.Span) -> @ast.Stmt {
   // One binder, or a comma-separated list of them: `for x in xs` is the
   // common form, `for k, v in entries { ... }` is pair destructuring
   // (measured blockers: `for k, _ in other.types {`, `for i, _ in
-  // verdicts {`). A tuple-paren pattern `for (a, b) in ...` is not
-  // modelled and still reports. The comma is only another binder when a
+  // verdicts {`). The comma is only another binder when a
   // pattern name follows it — `peek2_is_pattern_name` also refuses `in`,
   // so a malformed `for k, in` cannot eat the keyword.
-  let (first, vsp) = self.expect_name("loop variable")
-  let names : Array[String] = [first]
-  while self.at(TComma) && self.peek2_is_pattern_name() {
+  //
+  // A TUPLE-PAREN pattern `for (a, b) in ...` is the same list written inside
+  // parentheses. MEASURED 2026-12-15 on moonbit_causalnex: the compiler accepts
+  // it (`for (name, kind) in dist_type_schema`, `for (_, indices) in
+  // var_indices`, `for (name, x, y) in fixtures` — 4 files) while this reader
+  // stopped at the `(` with "expected loop variable", so those four files were
+  // PARTIAL and everything after the header was counted unreliable. The names
+  // go into the SAME array as the unparenthesised list, so the multi-binder
+  // desugar below (`SFor("$pair", ..)` + `SLetDestruct(names, $pair)`) carries
+  // the tuple form without a new node. A single name in parentheses is a
+  // grouping and takes the single-binder path.
+  let names : Array[String] = []
+  let vsp = self.span()
+  if self.at(TLParen) {
     let _ = self.bump()
-    let (n, _) = self.expect_name("loop variable")
-    names.push(n)
+    let (first, _) = self.expect_name("loop variable")
+    names.push(first)
+    while self.at(TComma) {
+      let _ = self.bump()
+      if self.at(TRParen) {
+        break
+      }
+      let (n, _) = self.expect_name("loop variable")
+      names.push(n)
+    }
+    self.expect(TRParen, "')' after the loop pattern")
+  } else {
+    let (first, _) = self.expect_name("loop variable")
+    names.push(first)
+    while self.at(TComma) && self.peek2_is_pattern_name() {
+      let _ = self.bump()
+      let (n, _) = self.expect_name("loop variable")
+      names.push(n)
+    }
   }
   if !self.at_name("in") {
     self.err("expected 'in'", self.span())

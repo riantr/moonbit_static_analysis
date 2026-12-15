@@ -80,13 +80,13 @@ CLEAN	.mbti	unchecked=0	.repos\moonbitlang\core\0.1.20261126+3c0520448/v128/pkg.
 FOUND	.mbt	defects=0	notices=25	unchecked=25	.repos\moonbitlang\core\0.1.20261126+3c0520448/bigint/bigint_js.mbt
 19:13 - notice: undefined variable 'N' (UndefinedName) [structural+type+behavior, MSA-002, low]
 PARTIAL	.mbt	defects=0	notices=5	unchecked=12	read up to line 106, 7 after it not shown	.repos\moonbitlang\core\0.1.20261126+3c0520448/string/internal/regex_parser/parser.mbt
-PARSED	1696/1758 files understood (96.4%); 62 more read only up to their first parse error
-NOTPARSE	62 files, 100 finding(s) withheld — they measure what this analyzer does not understand, not what your code does
-  4x  expected loop variable
-      e.g. .repos\moonbitlang\core\0.1.20261126+3c0520448/string/regex_utf16.mbt
+PARSED	1700/1758 files understood (96.7%); 58 more read only up to their first parse error
+NOTPARSE	58 files, 86 finding(s) withheld — they measure what this analyzer does not understand, not what your code does
   4x  unexpected token `~`
       e.g. .repos\moonbitlang\core\0.1.20261126+3c0520448/string/internal/regex_parser/parser.mbt
-SUMMARY	files=1758	parsed=1696	actionable=22	notices=14081	unreliable=955	withheld=100	unchecked=15038	total=15058	(actionable+notices+unreliable = total; withheld ⊆ unreliable; unchecked calls are not findings)
+  8x  unexpected token `.`
+      e.g. .repos\moonbitlang\core\0.1.20261126+3c0520448/string/internal/regex_engine/oracle_wbtest.mbt
+SUMMARY	files=1758	parsed=1700	actionable=22	notices=14108	unreliable=809	withheld=86	unchecked=15010	total=14939	(actionable+notices+unreliable = total; withheld ⊆ unreliable; unchecked calls are not findings)
 ```
 
 The excerpt above is one scan of the pinned `moonbitlang/core` corpus, with the paths
@@ -278,15 +278,15 @@ for one has been told nothing about the scale. `--metrics` appends the block
 that carries the scale:
 
 ```
-METRICS	read	files=297	parsed=297	partial=0	understood=100.0%
-METRICS	calls	sites=5829	checked=1250	not-verified=4579	checked-share=21.4%	(...)
-METRICS	unverified-split	sig-unknown=202	not-callable=413	unresolved=0	method=3964	dotdot=0	sum=4579	not-verified=4579	(...)
-METRICS	findings	total=2264	high=0	low=0	undecided=2264	(...)
-METRICS	family	MSA-001	ParseError	severity=error	high=0	low=0	undecided=2264	total=2264
+METRICS	read	files=299	parsed=299	partial=0	understood=100.0%
+METRICS	calls	sites=5858	checked=1253	not-verified=4605	checked-share=21.3%	(...)
+METRICS	unverified-split	sig-unknown=202	not-callable=414	unresolved=0	method=3989	dotdot=0	sum=4605	not-verified=4605	(...)
+METRICS	findings	total=2276	high=0	low=0	undecided=2276	(...)
+METRICS	family	MSA-001	ParseError	severity=error	high=0	low=0	undecided=2276	total=2276
 ```
 
-*(those are the analyzer's own tree, scanned by its own build — 297 files, every
-finding a declared scope limit, and a call-argument adequacy of 21.4%.)*
+*(those are the analyzer's own tree, scanned by its own build — 299 files, every
+finding a declared scope limit, and a call-argument adequacy of 21.3%.)*
 
   * **read** — `parsed/files`, the same ratio the `PARSED` line prints. A file
     the frontend did not understand is measured as blindness, not as a clean
@@ -299,8 +299,8 @@ finding a declared scope limit, and a call-argument adequacy of 21.4%.)*
     **2** sites and not 3 (measured). ⇒ the share is an **upper bound** on what
     was verified; it can overstate and cannot understate.
     `not-verified` has **FIVE** reasons, and the analyzer prints them in its own
-    `METRICS unverified-split` row: a method call (**3,964** on this tree), a callee
-    that is not callable (**413**, reported as `MSA-008`), a cross-file value whose
+    `METRICS unverified-split` row: a method call (**3,989** on this tree), a callee
+    that is not callable (**414**, reported as `MSA-008`), a cross-file value whose
     signature was never read (**202**), a `..` chain link (**0**), and a name that
     did not resolve at all (**0**, reported as `MSA-002`). Only **two** of the five
     are statements the analyzer *made* — the not-callable one and the unresolved one
@@ -313,7 +313,7 @@ finding a declared scope limit, and a call-argument adequacy of 21.4%.)*
     carrying the return hint) and is counted once. The `unchecked=` on the
     `SUMMARY` and per-file lines counts **visits**, not sites, so the two
     numbers are deliberately not arithmetically related — on this tree the naive
-    subtraction `sites - checked - unchecked` is **−202**.
+    subtraction `sites - checked - unchecked` is **−205**.
   * **findings / family** — one row per family that spoke, with its stable id
     and its severity, split by the axis that says how sure the analyzer was.
     `undecided` **is** the declared-scope-limit count: constructs it read and

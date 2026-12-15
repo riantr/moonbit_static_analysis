@@ -15,7 +15,17 @@ param([string]$Root = '')
 #     async               printed  252  total 1656   behavior 0
 #     proton              printed  497  total 1799   behavior 0
 #     proton_contract     printed    0  total   29   behavior 0
-#     moonbit_core        printed 1796  total 15058  behavior 8  only 7
+#     moonbit_core        printed 1813  total 14939  behavior 8  only 7
+#
+# CORRECTED 2026-12-15 (increment 0677). The moonbit_core row moved the other
+# way: printed 1796 -> 1813, total 15058 -> 14939; behavior 8 and only 7 did
+# not move. WHY IT MOVED. The `..=` lexer fix and the tuple-paren `for` reader
+# let FOUR more moonbit_core files parse (parsed 1696 -> 1700; unreliable
+# 955 -> 809, withheld 100 -> 86, notices 14081 -> 14108). What used to be
+# counted as post-boundary (unreliable) findings is now read before the
+# boundary and counted normally -- +27 notices, -146 unreliable, -119 total.
+# The behavior lens's own eight findings on that corpus did not move, and
+# neither did the other six corpora.
 #
 # CORRECTED 2026-11-23. THIS ROW MOVED WITH 0640, AND 0642 IS THE INCREMENT THAT
 # PAYS THE DEBT. The row said:

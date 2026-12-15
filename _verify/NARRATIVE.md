@@ -9507,7 +9507,7 @@ against this tree, so it cannot rot without the gate saying so.
     row 3  src/sa/profile.mbt:285       fn parse_nosec
     row 3  src/sa/profile.mbt:380       fn apply_nosec
     row 3  src/sa/profile.mbt:425       fn stale_report
-    row 3  src/sa/main.mbt:1710         fn filtered_reports
+    row 3  src/sa/main.mbt:1803         fn filtered_reports
     --- END TRANSFER MAP ---
 
 AND 0613 MOVED THREE OF THE LINES, and the map moved with them. The map is a map of
@@ -29794,3 +29794,68 @@ C2 重算的 sha256 与 pin 旁边记下的那一个相等。
 干净 wasm（`sha256 9D04D522…`，2,324,032 B）扫八棵树：`TOTAL-ON UnusedLocal=1 UnusedParam=0`，
 唯一一条是 `moonbit_labeler` 的 `d_off`（489:11）⇒ README 的「produces **one** of them …… in `moonbit_labeler`」成立，
 `707 − 1 = 706` 才是有根据的。
+
+## 0677 -- 工具链接受的两种拼写被读成边界，`unreliable` 有计数却没有清单 (INCREMENT 0677)
+
+### 1. QA 的反馈：138/143 与 `unreliable=36`，以及被逼去改源码的那一步
+
+`moonbit_causalnex` 的 QA 跑出 143 个文件、138 parsed、`unreliable=36`（9 条发现）。报告只给了
+计数，没有逐条列出这 9 条 —— QA 想先拿到内容，查了有没有直接输出的选项；没有，于是**在临时副本里
+把 `kernel.mbt:76` 的 `..=` 改成等价写法**，让解析器越过该行，再逐条复核。并且它点出了第二个缺口：
+`在 --show-notices 下，unreliable 仍然只给出计数，不会逐条输出`。
+
+⇒ ⇒ 判据：这不是「一个语法没认出来」的单点，是**两件事叠在一起** —— 读者停在工具链能编译的代码上；
+以及一个只可计数、不可枚举的数，把读者赶去改源码。
+
+### 2. 两种拼写的实测：`..=` 与 `for (a, b) in xs`
+
+先用工具链当 oracle（moon 0.1.20261207）：`0..=n` 0 errors、`0..<=n` 0 errors、`0..n` 3801、
+`0..=<n` 4108/3002 ⇒ `..=` 是合法写法。`src/lexer/lexer.mbt` 的 0.4.30 注释说 `..=` 被拒绝 ——
+那句话写下时是真的，**工具链走过之后它就陈旧了**。
+
+修复（A 半）：
+
+- lexer：`..` 后跟 `=` 时产出 `TRangeIncl`（与 `..<=` 同一个 inclusive-range notice）。
+- parser：`parse_for_stmt` 遇 `(` 收一个名字列表，走既有的 `$pair` + `SLetDestruct` 降糖；
+  单名 `for (x) in xs` 仍走单绑定路径。
+- 测试：`src/lexer/lexer_test.mbt` 增 `..=` 断言；新增 `src/parser/parser_0677_test.mbt`（7 个 test）。
+- 实测 causalnex：138/143 → **143/143**，`unreliable` 36 → **0**，notices 997，unchecked 4958。
+
+### 3. 没有清单的计数：`--show-unreliable`
+
+第二处（B 半）：`analyze` 把 post-boundary 的 reports 作为**第三个返回值**带出（不给 `Verdict`
+加字段）；`scan_to` 加一个 `show_unreliable : Bool`；新 `pub` 纯函数 `unreliable_lines` 渲染：
+`UNRELIABLE` 头（count = 传入列表长度 = PARTIAL 行上的数；头部自带警告「evidence about the
+reader, not about the code」）＋ 逐条 `render()`，受同一个 `findings_shown_per_file` 限制；
+flag 关时输出逐字不变，flag 开时 PARTIAL 行改说 `listed below as UNRELIABLE`。**SUMMARY 逐字节不变**。
+
+新增 `src/sa/sa_0677_test.mbt`（4 个 test）；新增 `_verify/settle_0677_grammar_and_unreliable.ps1`
+（8 行：A1 shapes / A2 notice / A3 binds / B1 default / B2 flag / B3 counts / B4 cap / B5 clean）。
+README 两版 flags 表加 `--show-unreliable` 行，stage 名
+`the inclusive range, the tuple loop, and the findings the boundary hid` 各出现一次。
+
+### 4. 落地时碰到的两件小事
+
+- **`moon fmt` 把长的 `for` 头折行，而读者不认这个形状**：`moon fmt --check` 要求把
+  `for l in unreliable_lines(...)` 折成 `for` 单独一行 —— 但本读取器在 `for` 后只认循环变量
+  （`src/sa/main.mbt` 里 `notice_lines` 旁的注释已记过这件事）。修法不是改读取器，而是把列表
+  **先绑定**（`let ul = unreliable_lines(...)`）再 `for l in ul {`。
+- **变异门禁 0502 的 M9 锚点被 0.7.2 的 `moon fmt` 重排过**：单行的 `bind_add(bs, { .. },
+  Destructure)` 被折成多行，旧 `Find` 文本消失 ⇒ 0676 门禁在 preflight 阶段 ABORT
+  （`ABORT: 1 pattern(s) absent`）。修法是 re-anchor（空行与缩进逐字），突变语义不动；
+  单独跑 `mutate_0502.ps1`：12 killed，M9 `[named test confirmed]`。顺带把全部 440 条 live 锚点
+  在 0677 树上重验一遍：0 absent。
+
+### 5. 数字的位移（全部实测，不手填）
+
+- self-scan：`files 297→299`、`notices 2264→2276`（`test declaration` 1926→1937、`if expression`
+  102→103）、`printed 160→161`、`aggregated 2104→2115`、`calls sites 5829→5858 / checked
+  1250→1253 / not-verified 4579→4605 / share 21.4%→21.3%`、`unchecked 4781→4810`。
+- 七语料：只有 `moonbit_core` 动了（parsed 1696→1700、notices 14081→14108、unreliable 955→809、
+  withheld 100→86、unchecked 15038→15010、total 15058→14939、calls 18629/3502/15127/18.7%、
+  split 414/3107/18/11539/49）。
+- 八树合计：notices 24222（含 0673 留下的 +13 陈旧差额：上一枚 pin 24170 从未把 0673 的
+  self-notice 位移带进来）、printed 4074 + aggregated 20148；iface-sig 2941 / 2280；
+  unverified-split 33868；suppression-off `UnusedLocal 707→713`（全在 core 的 363→369），
+  `UnusedParam 1350` 不动；SSA cost `files 279→281 / functions 1490→1494 / declined 6845→6879`
+  （全部 `gap`，`refuse` 仍 0）。

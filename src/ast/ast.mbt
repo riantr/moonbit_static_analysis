@@ -281,7 +281,9 @@ pub(all) enum EKind {
   /// becomes one — it yields `e` itself, so precedence and spans stay honest.
   ETuple(Array[Expr])
   /// An exclusive range expression `a..<b`, from the single `TRange` token.
-  /// Bare `..` and `..=` are not modelled and still error.
+  /// The inclusive spellings `a..<=b` and `a..=b` also become `ERange`, from
+  /// `TRangeIncl`, and carry a notice saying the bound was not analysed;
+  /// a bare `..` is not modelled and still errors.
   ERange(Expr, Expr)
   /// A REGEX LITERAL, `re"^a"`. The pattern text is carried, not analysed.
   ///

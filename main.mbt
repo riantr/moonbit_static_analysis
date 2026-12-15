@@ -53,6 +53,7 @@ async fn main {
   //                                          [--extern-iface-dir <dir>]...
   //                                          [--no-auto-fetch-deps]
   //                                          [--show-notices]
+  //                                          [--show-unreliable]
   //                                          [--findings-shown-per-file N]
   //   <target>                registry coordinate (author/module[@version]) or a path
   //   --exclude               a directory name to skip, repeatable
@@ -108,6 +109,18 @@ async fn main {
   //                           wants when they are looking for a specific
   //                           construct. It changes no count: the SUMMARY's
   //                           numbers are the same either way.
+  //   --show-unreliable       List the findings AFTER a file's first parse
+  //                           failure, which the SUMMARY counts in `unreliable`
+  //                           and the default output does not print. A file that
+  //                           stopped at `region_line` produces those findings
+  //                           from an already-wrong tree, so each one is listed
+  //                           under an `UNRELIABLE` header that says exactly
+  //                           that: evidence about the reader, not about the code.
+  //                           Before this flag the count was reachable and the
+  //                           findings were not -- causalnex's QA had to patch
+  //                           `..=` in a copy of the source to read past the
+  //                           boundary. It changes no count and is capped by
+  //                           `--findings-shown-per-file` like every other line.
   //   --findings-shown-per-file N
   //                           How many findings are PRINTED per file (default 40).
   //                           This is a PRINTING limit: the SUMMARY counts come
@@ -182,6 +195,9 @@ async fn main {
   let mut out_path = "@"
   let mut per_function = false
   let mut show_notices = false
+  // 0677. `--show-unreliable` lists the post-boundary findings of a partly-read
+  // file -- the ones counted in `unreliable` and left out of `findings`.
+  let mut show_unreliable = false
   let mut findings_shown_per_file = @sa.default_findings_shown_per_file
   // 0507. The family PROFILE: which families to report, and whether the
   // `nosec` comments in the analysed source are honoured. Both are off by
@@ -321,6 +337,8 @@ async fn main {
       per_function = true
     } else if a == "--show-notices" {
       show_notices = true
+    } else if a == "--show-unreliable" {
+      show_unreliable = true
     } else if a == "--no-auto-fetch-deps" {
       auto_fetch_deps = false
     } else if a == "--explain" {
@@ -399,6 +417,7 @@ async fn main {
     per_function,
     findings_shown_per_file,
     show_notices,
+    show_unreliable,
     @sa.Profile::{
       include_ids: family_include,
       exclude_ids: family_exclude,

@@ -136,9 +136,11 @@ pub(all) enum Tok {
   /// "Missing `=` after `..` in range expression" and names both real forms in
   /// its hint.
   TRange
-  /// `..<=` — the INCLUSIVE range operator, four characters. Settled the same
-  /// way, one form per package beside a broken canary: `0..<=n` is 0 errors and
-  /// `0..=<n` is rejected, so this is the spelling and not `..=`.
+  /// `..<=` or `..=` — the INCLUSIVE range operator. `..<=` is four characters;
+  /// `..=` is three. Both are accepted by the toolchain (MEASURED 2026-12-15 on
+  /// moon 0.1.20261207: `0..=n` 0 errors, `0..<=n` 0 errors, `0..n` rejected
+  /// 3801, `0..=<n` rejected 4108/3002); `..=` is the form moonbit_causalnex
+  /// writes (`src/datagen/kernel.mbt:76`, `for j in 0..=i`).
   ///
   /// A separate token rather than another `TRange` because the parser turns it
   /// into the same `ERange` node but says out loud that the INCLUSIVE end is
@@ -2452,6 +2454,24 @@ fn Lexer::lex_op(self : Lexer) -> Tok {
     self.pos += 4
     self.col += 4
     self.emit(TRangeIncl, l, c0, 4)
+    return TRangeIncl
+  }
+  // `..=` — the INCLUSIVE range spelled with an equals sign, three characters.
+  // The 0.4.30 note above said `..=` was rejected, and that was the toolchain
+  // at the time; MEASURED 2026-12-15 on moon 0.1.20261207 both `0..=n` and
+  // `0..<=n` compile (0 errors) while `0..n` is rejected 3801 and `0..=<n` is
+  // rejected 4108/3002. moonbit_causalnex writes this form at
+  // `src/datagen/kernel.mbt:76` (`for j in 0..=i`), and before this branch the
+  // two dots lexed as TDots, the parser read `..=` as a `..` method chain and
+  // reported "expected method name after '..'", so the whole file after line
+  // 76 was counted unreliable instead of read.
+  if c == '.' &&
+    next == Some('.') &&
+    self.pos + 2 < self.chars.length() &&
+    self.chars[self.pos + 2] == '=' {
+    self.pos += 3
+    self.col += 3
+    self.emit(TRangeIncl, l, c0, 3)
     return TRangeIncl
   }
   // three-char operators: `..<` is ONE token (an exclusive range). Without

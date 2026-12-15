@@ -80,7 +80,7 @@ pub fn scan_artifact_stem(ScanProvenance, String) -> String
 
 pub fn scan_report_name(ScanProvenance, String) -> String
 
-pub async fn scan_to(String, Array[String], Array[String], Bool, String, Bool, Int32, Bool, Profile, Bool, Bool, Array[String], Array[String], String) -> Unit
+pub async fn scan_to(String, Array[String], Array[String], Bool, String, Bool, Int32, Bool, Bool, Profile, Bool, Bool, Array[String], Array[String], String) -> Unit
 
 pub fn show_plan(Int32, Int32) -> (Int32, Bool)
 
@@ -95,6 +95,8 @@ pub fn stamp_utc(Int64) -> String
 pub fn tally_partial_reasons(Array[Verdict]) -> (Map[String, Int32], Map[String, Array[String]])
 
 pub fn target_version(String, String) -> String
+
+pub fn unreliable_lines(String, Int32, String, Array[@report.Report], Int32) -> Array[String]
 
 pub fn validate_profile(Array[String], Array[String]) -> (Array[String], String)
 
