@@ -149,8 +149,14 @@ try {
     if ($k -eq 'self') { $scanArgs += @('--exclude', '_verify') }
     Start-Process -FilePath $moonrun -ArgumentList $scanArgs -RedirectStandardOutput $o -RedirectStandardError $e -NoNewWindow -Wait | Out-Null
     $all = ([System.IO.File]::ReadAllText($o, [System.Text.Encoding]::UTF8)) -split "`r?`n"
-    $ul = @($all | Where-Object { $_ -match "local variable '.*' assigned but may not be used" }).Count
-    $up = @($all | Where-Object { $_ -match "parameter '.*' may not be used" }).Count
+    # THE COUNT IS BY FAMILY TAG, NOT BY SENTENCE TEXT. 0675 split the
+    # FUnusedLocal sentence into three (Decl / ForLoop / Destructure), so the
+    # old text regex stopped matching 74 of the findings on the suppression-off
+    # corpora and the total silently read 633 instead of 707 -- an UNDERCOUNT
+    # that looks exactly like a mechanism improvement. The family tag
+    # `(UnusedLocal)` is what the finding IS; the sentence is how it reads.
+    $ul = @($all | Where-Object { $_ -match '\(UnusedLocal\)\s*\[' }).Count
+    $up = @($all | Where-Object { $_ -match '\(UnusedParam\)\s*\[' }).Count
     $gotLocal += $ul
     $gotParam += $up
     # THE FILE COUNT IS PRINTED, because a number that says "across eight trees"

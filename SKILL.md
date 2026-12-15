@@ -278,14 +278,14 @@ for one has been told nothing about the scale. `--metrics` appends the block
 that carries the scale:
 
 ```
-METRICS	read	files=296	parsed=296	partial=0	understood=100.0%
-METRICS	calls	sites=5798	checked=1245	not-verified=4553	checked-share=21.4%	(...)
-METRICS	unverified-split	sig-unknown=202	not-callable=413	unresolved=0	method=3938	dotdot=0	sum=4553	not-verified=4553	(...)
-METRICS	findings	total=2251	high=0	low=0	undecided=2251	(...)
-METRICS	family	MSA-001	ParseError	severity=error	high=0	low=0	undecided=2251	total=2251
+METRICS	read	files=297	parsed=297	partial=0	understood=100.0%
+METRICS	calls	sites=5829	checked=1250	not-verified=4579	checked-share=21.4%	(...)
+METRICS	unverified-split	sig-unknown=202	not-callable=413	unresolved=0	method=3964	dotdot=0	sum=4579	not-verified=4579	(...)
+METRICS	findings	total=2264	high=0	low=0	undecided=2264	(...)
+METRICS	family	MSA-001	ParseError	severity=error	high=0	low=0	undecided=2264	total=2264
 ```
 
-*(those are the analyzer's own tree, scanned by its own build — 296 files, every
+*(those are the analyzer's own tree, scanned by its own build — 297 files, every
 finding a declared scope limit, and a call-argument adequacy of 21.4%.)*
 
   * **read** — `parsed/files`, the same ratio the `PARSED` line prints. A file
@@ -299,13 +299,13 @@ finding a declared scope limit, and a call-argument adequacy of 21.4%.)*
     **2** sites and not 3 (measured). ⇒ the share is an **upper bound** on what
     was verified; it can overstate and cannot understate.
     `not-verified` has **FIVE** reasons, and the analyzer prints them in its own
-    `METRICS unverified-split` row: a method call (**3,938** on this tree), a callee
+    `METRICS unverified-split` row: a method call (**3,964** on this tree), a callee
     that is not callable (**413**, reported as `MSA-008`), a cross-file value whose
     signature was never read (**202**), a `..` chain link (**0**), and a name that
     did not resolve at all (**0**, reported as `MSA-002`). Only **two** of the five
     are statements the analyzer *made* — the not-callable one and the unresolved one
     — and the other three are **SILENT**: the lens has no signature to check against,
-    so it says nothing at all. On this tree the silent three are **90.9 %** of the
+    so it says nothing at all. On this tree the silent three are **91.0 %** of the
     remainder, so "not-verified" is mostly the lens saying nothing rather than the
     analyzer saying something. (The README's coverage section carries the full table,
     for this tree and for the corpora.) `sites` is **site-based**: a call in a
@@ -313,7 +313,7 @@ finding a declared scope limit, and a call-argument adequacy of 21.4%.)*
     carrying the return hint) and is counted once. The `unchecked=` on the
     `SUMMARY` and per-file lines counts **visits**, not sites, so the two
     numbers are deliberately not arithmetically related — on this tree the naive
-    subtraction `sites - checked - unchecked` is **−196**.
+    subtraction `sites - checked - unchecked` is **−202**.
   * **findings / family** — one row per family that spoke, with its stable id
     and its severity, split by the axis that says how sure the analyzer was.
     `undecided` **is** the declared-scope-limit count: constructs it read and

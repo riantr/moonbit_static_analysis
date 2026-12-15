@@ -1503,7 +1503,12 @@ $NOTICE_SPLIT_AGGREGATED = '20115'
 # 0670. AND AGAIN: 295 -> 296. One new file under `src/`: the ten tests of
 # this increment's own guard, `src/lexer/lexer_0670_test.mbt`.
 # MEASURED with the gate's own command against the tree's own build.
-$SELF_FILES = '296'
+# 0673. AND AGAIN: 296 -> 297. The new file is NOT 0673's: it is 0675's,
+# `src/pipeline/pipeline_0675_test.mbt`. 0675 was released as 0.7.2 WITHOUT a
+# full gate run, so nothing re-measured this pin then; 0673 then edited only
+# files that already existed (`src/flow/*`, `src/sa/*`). MEASURED on a
+# `git archive HEAD` copy, so the number does not depend on the working tree.
+$SELF_FILES = '297'
 # 0648. AND THE TABLE GREW A KIND. The type lens's own notice is a scope limit
 # with its own wording, so it is counted under its own kind: `recursive type
 # declaration`, SIX of them -- the recursive types in this tree's own source
@@ -1521,17 +1526,48 @@ $SELF_FILES = '296'
 # declaration` 33, `type declaration` 7, `const declaration` 7,
 # `recursive type declaration` 6) -- so the fix changed no notice in this
 # tree but the one the new tests are.
-$SELF_NOTICES = 'anonymous function literal=48|const declaration=7|enum declaration=33|if expression=102|recursive type declaration=6|short lambda=8|struct declaration=121|test declaration=1918|try expression=1|type declaration=7'
+# 0673. AND FOUR ROWS MOVED, ALL OF THEM BY DECLARATIONS THIS PROJECT ADDED:
+# `test declaration` 1918 -> 1926 (+8: 0675's new file holds FIVE `test`
+# declarations, 0673 took `src/flow/ir_test.mbt` from 12 to 15), `struct
+# declaration` 121 -> 123 (+2: `pub(all) struct DeclineCount` in
+# `src/flow/ir.mbt` by 0673, `priv struct PendingBind` in `src/walk/walk.mbt`
+# by 0675), `enum declaration` 33 -> 35 (+2: `pub(all) enum Decline` by 0673,
+# `priv enum BindOrigin` by 0675), and `anonymous function literal` 48 -> 49.
+# THE OTHER SIX ROWS ARE BYTE-IDENTICAL (`const declaration` 7, `if
+# expression` 102, `recursive type declaration` 6, `short lambda` 8, `try
+# expression` 1, `type declaration` 7).
+# THE ARITHMETIC THAT MAKES THIS A COUNT AND NOT A COINCIDENCE: the total went
+# 2251 -> 2264, and 8 + 2 + 2 + 1 = 13. It also splits the way the printer
+# says it must: `printed` +1 (the anonymous function literal, which sits inside
+# a function's extent) and `aggregated` +12 (the eight tests and the four type
+# declarations, none of which can hide a finding).
+# AND THE `.mbti` MIRROR DOES NOT DOUBLE-COUNT: `Decline` and `DeclineCount`
+# each appear TWICE in the diff -- once in `src/flow/ir.mbt` and once in
+# `src/flow/pkg.generated.mbti` -- and the table moved by ONE each, so a
+# declaration repeated in an interface file does not add a notice. Counting
+# the diff lines instead of the declarations would have predicted +3 and +3.
+$SELF_NOTICES = 'anonymous function literal=49|const declaration=7|enum declaration=35|if expression=102|recursive type declaration=6|short lambda=8|struct declaration=123|test declaration=1926|try expression=1|type declaration=7'
 # 0648. AND AGAIN: 158 -> 159 printed, 1996 -> 2022 aggregated. The printed one
 # is the `if expression` in the new src/types/typegraph.mbt, which sits inside
 # a function's extent and can therefore hide a finding.
-$SELF_PRINTED = '159'
+# 0673. AND IT MOVED BY ONE: 159 -> 160. The notice that can hide a finding is
+# the `anonymous function literal` 0675 added in `src/walk/walk.mbt` -- it sits
+# inside a function's extent, so it is printed per line rather than aggregated.
+# Every other notice either side added is a declaration or a test body, which
+# lie outside every function's extent.
+$SELF_PRINTED = '160'
 # 0670. AND WITH IT: 2082 -> 2092 aggregated. The ten `test declaration`
 # notices are aggregated ones -- a test body lies outside every function's
 # extent, so they hide nothing and are counted by shape rather than
 # printed. The PRINTED half did not move (159): a notice is printed only
 # when it sits inside a function's extent, and the ten new ones are not.
-$SELF_AGGREGATED = '2092'
+# 0673. AND WITH IT: 2092 -> 2104. The twelve aggregated ones are the eight
+# `test declaration` notices (five in 0675's new test file, three in 0673's
+# `ir_test.mbt`) and the four type declarations (`Decline`, `DeclineCount`,
+# `BindOrigin`, `PendingBind`). MEASURED, and it closes the pair: 160 + 2104 =
+# 2264, which is the `notices=` the same scan prints, and the pin cannot be
+# moved on one half alone without breaking that sum.
+$SELF_AGGREGATED = '2104'
 #   $SELF_SAMPLES  the embedded sample set the CLI demo runs over: the entries of
 #                  `src/samples/samples.mbt`'s `all()` array.
 #
@@ -1578,7 +1614,15 @@ $SELF_SAMPLES = '6'
 # 0670. AND AGAIN: 5797 -> 5798 sites, 4552 -> 4553 not verified. ONE new
 # call site, in the new test file, and it is one the lens could not type.
 # The checked share did not move (21.4%), and the row still adds up.
-$SELF_CALLS = 'sites=5798|checked=1245|not-verified=4553|checked-share=21.4%'
+# 0673. AND AGAIN, BY THE CALLS THE TWO INCREMENTS' NEW TESTS MAKE: 5798 ->
+# 5829 sites, 1245 -> 1250 checked, 4553 -> 4579 not verified. THE ROW'S OWN
+# ARITHMETIC HOLDS: checked + not-verified = 1250 + 4579 = 5829 = sites. And
+# the share did NOT move: 1245/5798 = 21.47 %, 1250/5829 = 21.44 %, and both
+# round to the pinned 21.4 % -- so this is 31 more call sites whose 5 checked
+# and 26 unchecked split in the same proportion as before, which is what
+# "the tests call things" looks like and is NOT what "the lens learned to
+# check" would look like.
+$SELF_CALLS = 'sites=5829|checked=1250|not-verified=4579|checked-share=21.4%'
 #   $SELF_UNCHECKED  the `unchecked=` on this tree's own SUMMARY: the number of call
 #                   VISITS the lens could not type, counted before de-duplication.
 #
@@ -1600,7 +1644,13 @@ $SELF_CALLS = 'sites=5798|checked=1245|not-verified=4553|checked-share=21.4%'
 # with the four new files.
 # 0670. AND AGAIN: 4748 -> 4749. One more VISIT the lens could not type --
 # the same one call site, counted in the other unit.
-$SELF_UNCHECKED = '4749'
+# 0673. AND AGAIN: 4749 -> 4781, by the same two increments' new tests. This
+# is `SUMMARY`'s `unchecked=`, which counts VISITS undeduplicated, so it is NOT
+# the `not-verified=4579` of the row above and the 32 is not the 26: the
+# analyzer's own METRICS line says the two are not arithmetically related, and
+# moving this pin by the other row's delta would be a coincidence dressed as a
+# derivation.
+$SELF_UNCHECKED = '4781'
 #   $SELF_SURFACE   the deck's p.57 question over this repository's own source:
 #                   the hand-modelled native surface measured against the
 #                   DECLARED one.
@@ -1701,7 +1751,14 @@ $UNVERIFIED_SPLIT_CORPORA = 'sig-unknown=1938|not-callable=5491|unresolved=19|me
 # method 25680, dotdot 107, not-verified 33850.
 # 0671. And one unverified METHOD call came with that test file: method
 # 25680 -> 25681, not-verified 33850 -> 33851, measured by the corpus stage.
-$UNVERIFIED_SPLIT_EIGHT = 'sig-unknown=2140|not-callable=5904|unresolved=19|method=25681|dotdot=107|not-verified=33851'
+# 0673. AND WITH THE SELF-TREE CALLS ROW: method 25681 -> 25707, not-verified
+# 33851 -> 33877 (+26 each; the other four reasons did not move). The SEVEN
+# CORPORA pin did not move either, so the whole delta is this repository's own
+# tree -- and that is what makes this row re-derivable: the tree's own split
+# row in `METRICS` reads sig-unknown=202 not-callable=413 unresolved=0
+# method=3964 dotdot=0 sum=4579, and 25707 - 21743 = 3964, 33877 - 29298 = 4579.
+# THE IDENTITY HOLDS: 2140 + 5904 + 19 + 25707 + 107 = 33877 = not-verified.
+$UNVERIFIED_SPLIT_EIGHT = 'sig-unknown=2140|not-callable=5904|unresolved=19|method=25707|dotdot=107|not-verified=33877'
 #   $SUPPOFF_LOCAL   what the region suppression hides, measured by
 #   $SUPPOFF_PARAM   `_verify/measure_suppression_off.ps1` with the
 #                    suppression switched OFF.
@@ -2281,7 +2338,14 @@ $SSA_DECLINE = 'declined=6845|gap=6845|refuse=0|gap/expr-bigint=60|gap/expr-catc
 # history), the tagged 0.7.0 release that had no published-bytes row, and the
 # two drifts that belonged to the world rather than to the release. It moved no
 # analyzer behaviour and no public interface, and it moved no other pin.
-$NARRATIVE_CHAPTERS = '210'
+# 0676. AND AGAIN: 210 -> 211, with chapter 0676, which is the NARRATIVE's
+# account of the repair of the gate's four reds: the self-scan pins that were
+# last measured at 0.7.1, the 0.7.2 row the release left out of the
+# transfer-scope ledger, and the suppression-off ruler that counted SENTENCES
+# (0675 split the FUnusedLocal sentence into three, and 74 findings dropped out
+# of the count). It moved no analyzer behaviour and no public interface, and it
+# moved no other pin.
+$NARRATIVE_CHAPTERS = '211'
 
 # 0628. THE PIN THAT HOLDS THE LOOP'S OWN RULE LIST. The goal this repository
 # is written against is "compile the LOOP, and complete every task in

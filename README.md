@@ -745,17 +745,17 @@ the sentence named are the only two that **report** anything. The other three ar
 
 | reason | this tree | the seven corpora | reports? |
 |---|---:|---:|---|
-| a method call — the lens has no signature for a method | **3,938** | **21,743** | silent |
+| a method call — the lens has no signature for a method | **3,964** | **21,743** | silent |
 | a callee that is not callable | **413** | **5,491** | reports (`MSA-008`) |
 | a cross-file value whose signature was never read | **202** | **1,938** | silent |
 | a `..` chain link — the lens has no signature for it | **0** | **107** | silent |
 | a name that did not resolve at all | **0** | **19** | reports (`MSA-002`) |
-| **the remainder** | **4,553** | **29,298** | |
+| **the remainder** | **4,579** | **29,298** | |
 
-So **90.9 %** of this tree's 4,553 unverified call sites are silent, **81.2 %** of the
-corpora's 29,298 are, and **86.5 %** of this tree's remainder is one reason the old
+So **91.0 %** of this tree's 4,579 unverified call sites are silent, **81.2 %** of the
+corpora's 29,298 are, and **86.6 %** of this tree's remainder is one reason the old
 sentence never named — a method call. Across the seven corpora and this repository's own
-source together: **33,851** unverified call sites, of which **25,681** are method calls.
+source together: **33,877** unverified call sites, of which **25,707** are method calls.
 The old sentence was not wrong about the two classes it named — those are the two that
 report — but it was wrong about the **whole**, and a reader could not tell which part of
 the remainder was which. The split is printed by the analyzer as its own
@@ -805,21 +805,21 @@ implements, and the one place where the framework and this tree disagree — are
 Every declaration or expression form it reads past **without analysing** is reported as a
 notice, and the notice is a statement about the tool, not about your code — so it is
 rendered **`notice:`**, a label of its own rather than a borrowed `error:`. Measured on this
-project's own source (296 files), with the per-file printing cap lifted so the count is the
+project's own source (297 files), with the per-file printing cap lifted so the count is the
 whole finding set:
 
 | notice | n | | notice | n |
 |---|---:|---|---|---:|
-| `test` declaration | 1918 | | `const` declaration | 7 |
+| `test` declaration | 1926 | | `const` declaration | 7 |
 | `if` expression | 102 | | `short lambda` | 8 |
-| `struct` declaration | 121 | | `type` declaration | 7 |
-| `anonymous function literal` | 48 | | `try` expression | 1 |
-| `enum` declaration | 33 | | `recursive type` declaration | 6 |
+| `struct` declaration | 123 | | `type` declaration | 7 |
+| `anonymous function literal` | 49 | | `try` expression | 1 |
+| `enum` declaration | 35 | | `recursive type` declaration | 6 |
 
 Removing one of those rows needs an AST node for that form, which is why they are features
 and not notices to be reworded. The distinction that matters is not the wording but the
-**position**: **159** of them sit inside a function's extent and can switch that body's
-audit off, so they are printed one per line; the other **2092** sit outside every function's
+**position**: **160** of them sit inside a function's extent and can switch that body's
+audit off, so they are printed one per line; the other **2104** sit outside every function's
 extent, hide nothing, and are counted by shape in one table at the end of the scan.
 
 **The split is the analyzer's own geometry, and it is a position rather than a wording.**
@@ -899,7 +899,7 @@ false positive on correct code.
 Measured, and the number is the reason this is worth reading. With the region suppression
 switched off — one line in `Walker::holes_in`, and the diff against the shipped build —
 the tool produces **707** `UnusedLocal` and **1,350** `UnusedParam` findings across the
-seven pinned corpora and this repository's own source — the same 296 files the notice table
+seven pinned corpora and this repository's own source — the same 297 files the notice table
 above counts, with `_verify/` excluded because it holds no tracked source, so the pair is
 reproducible from a clean checkout. With it on, as it ships, it
 produces **one** of them: a local assigned and never read, in `moonbit_labeler`. So the

@@ -29266,6 +29266,23 @@ the package exactly as the two READMEs do.
        ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ 0.7.0 的生命周期漏了最后一步；这一轮补上，
             ⇒ ⇒ 而**不是**把它写进 0.7.1 的名下。
 
+  ⇒ ⇒ **0.7.2 发布之后，同一件事做了第三次，两路同样到同一个数：**
+
+    the local registry copy     re-hashed SHA-256: F5052230F024038A1D7674F93D646C2D629A6B0EB3EDFD101953B83930799B14
+                                size: 758,854 bytes
+    the registry's API          checksum: c2c39d67987044fe7c753c4f71ac944fdc3ab4fa8e373c9225fc857011c32a67
+                                created_at: 2026-12-14T00:57:02.207064+00:00
+
+    published 0.7.2  wasm F5052230F024038A1D7674F93D646C2D629A6B0EB3EDFD101953B83930799B14  758854 bytes  checksum c2c39d67987044fe7c753c4f71ac944fdc3ab4fa8e373c9225fc857011c32a67  2026-12-14T00:57:02.207064+00:00
+
+  ⇒ ⇒ 这一条多出**第三道**：注册表给的 `checksum` 与本机 `0.7.2.zip` 的 sha256 **逐字相同**
+       ⇒ ⇒ ⇒ 于是「注册表说有这份字节」和「我手里这份就是它」不再是两个说法
+       ⇒ ⇒ ⇒ ⇒ 边界也自洽：`created_at` 落在 CI publish run 的窗口内
+            ⇒ ⇒ （run `49188318908` 起于 `2026-12-14T00:56:30Z`，耗时 40 s）
+  ⇒ ⇒ 而 0.7.2 打 tag 时**漏了这一行**，是 `check_transfer_scope.ps1` 的
+       ⇒ ⇒ 「a TAGGED release has no published-bytes row」抓出来的 —— 补在这里，
+       ⇒ ⇒ 而不是把 0.7.2 从标签里撤掉。
+
 ### 5. THE DRIFTS WERE THE WORLD, NOT THE RELEASE
 
 ⇒ ⇒ **output-examples。** `SKILL.md` 里贴的那行扫描器输出说
@@ -29742,3 +29759,38 @@ C2 重算的 sha256 与 pin 旁边记下的那一个相等。
 相加过 —— `TreeCost` 只累加 `ir.skipped_count()`。合并会同时动三个 `pub(all) struct`，还会把
 「边」与「语句」两个量纲放进同一张表。⇒ ⇒ 要拆那两处，应当给 CFG 侧一张**自己的**表
 （`Cfg.declines`），而不是把两个计数器的格子混在一起。
+
+## 0676 -- 门禁的三处红：两处是 pin 陈旧，第三处是**口径**陈旧 (INCREMENT 0676)
+
+### 1. `self-scan` 的六个数：pin 的测量点是 0.7.1，0675 与 0673 都落在它之后
+
+`$SELF_*` 的 pin 最后一次由 `527a13b`（0.7.1）设置，之后的两个增量各动了 `src/` 一次。实测本树：
+`files 296→297`、`notices 2251→2264`、`printed 159→160`、`aggregated 2092→2104`、
+`calls sites=5798→5829 / checked=1245→1250 / not-verified=4553→4579`、`unchecked 4749→4781`。
+
+归因：`527a13b..HEAD -- src` 的新增测试文件 = 0675 的 `src/pipeline/pipeline_0675_test.mbt`（5 个 `test`）
+加上 0673 把 `src/flow/ir_test.mbt` 12→15（+3）= 8；顶层新类型恰好 4 个：
+`pub(all) enum Decline`、`priv enum BindOrigin`（enum +2）、`pub(all) struct DeclineCount`、`priv struct PendingBind`（struct +2）。
+恒等式持有：`160 + 2104 = 2264`；`1250 + 4579 = 5829`；`2140 + 5904 + 19 + 25707 + 107 = 33877`。
+`.mbti` 镜像**不**重复计 notice —— `Decline` 与 `DeclineCount` 在 diff 里各出现两次，表只 +1、+2 各一次。
+
+### 2. `transfer-scope` 的 FAIL 是 0.7.2 发布时漏写的一行，不是判据变严
+
+0.7.2 已发布，而台账里缺它的 published-bytes 行。补的数是**从两个独立面推出来**的：
+`checksum` = 已发布 `.zip` 的 sha256（`c2c39d67…`），先在 0.7.0/0.7.1 两行验证，再由注册表 manifest API 独立确认；
+`created_at` = `metadata.created_at` = `2026-12-14T00:57:02.207064+00:00`，落在 CI publish run `49188318908` 的窗口里。
+
+### 3. 第三处红是**尺子**错了：`633` 不是机制变好，是句子变了
+
+`measure_suppression_off.ps1` 一直用**整句**计数（`local variable '.*' assigned but may not be used`）。
+0675 把 `FUnusedLocal` 的句子拆成三句，循环计数器与解构元素不再包含这句 ⇒ 74 条掉出计数，实测 `633`（而 pin 是 `707`）。
+**一个数变小，最容易被读成「机制改进了」**，但 `UnusedParam=1350` 逐字未动，且差额的分布
+（moui +3、labeler +5、image +3、async +12、proton +16、core +27、self +8，合计 +74）随句子走。
+改口为**家族标签** `(UnusedLocal)` / `(UnusedParam)` 后，实测 `TOTAL UnusedLocal=707 UnusedParam=1350`，与 pin 逐字一致。
+⇒ ⇒ **pin 没动，README 的 707 / one / hiding 706 三段也没动**；动的是那把用句子当键的尺子。
+
+### 4. 「机制开着」的读数是独立量出来的，不是从 706 反推的
+
+干净 wasm（`sha256 9D04D522…`，2,324,032 B）扫八棵树：`TOTAL-ON UnusedLocal=1 UnusedParam=0`，
+唯一一条是 `moonbit_labeler` 的 `d_off`（489:11）⇒ README 的「produces **one** of them …… in `moonbit_labeler`」成立，
+`707 − 1 = 706` 才是有根据的。
