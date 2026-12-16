@@ -15,17 +15,17 @@ It reads every MoonBit toolchain file kind — `.mbt` / `.mbtx` / `.mbti` / `.mb
 `.mbtp` — and it **never modifies the target**: the analysed repository neither depends on
 this module nor is touched by it.
 
-Measured on the **published** `riantr/moonbit_static_analysis@0.7.2` over the published
-`riantr/LunaFlow@0.1.46` (93 files): **90 parsed (96.7%), 3 actionable** — and all three are in
+Measured on the **published** `riantr/moonbit_static_analysis@0.7.3` over the published
+`riantr/LunaFlow@0.1.48` (101 files): **99 parsed (98.0%), 3 actionable** — and all three are in
 the package's own `fixtures/eva_demo/lib.mbt`, a demo file whose comments announce the first two
 (`DIVISION BY ZERO, definite`, `OUT OF BOUNDS, negative`); the third is a dead store, the initial
 `None` of a mutable Option that both branches overwrite before anything reads it. On the product
-source (`src/`) there is **no** actionable finding, and the three files the frontend could not
+source (`src/`) there is **no** actionable finding, and the two files the frontend could not
 finish are reported `PARTIAL` with **0** findings withheld from them. `moon check --target all` on
-that same tree reports **116 warnings and no error**: the compiler does not diagnose the two
+that same tree reports **117 warnings and no error**: the compiler does not diagnose the two
 runtime-fatal shapes above (measured with a positive control beside it — it does diagnose a type
 mismatch in the same probe). Reproduce it with
-`moonx riantr/moonbit_static_analysis@0.7.2 riantr/LunaFlow@0.1.46`.
+`moonx riantr/moonbit_static_analysis@0.7.3 riantr/LunaFlow@0.1.48`.
 
 ## Contents
 
@@ -103,14 +103,14 @@ callee's signature was never read. A boundary without a named cause is an excuse
 ## Installation
 
 ```bash
-moon add riantr/moonbit_static_analysis@0.7.2
+moon add riantr/moonbit_static_analysis@0.7.3
 ```
 
 Then import it in your `moon.mod`:
 
 ```moonbit
 import {
-  "riantr/moonbit_static_analysis@0.7.2",
+  "riantr/moonbit_static_analysis@0.7.3",
 }
 ```
 
@@ -122,7 +122,7 @@ supply every one of them when the module is instantiated. `moonx` supplies them 
 async runtime that ships with **your** MoonBit toolchain.
 
 **The set is measured, not stated, and it is a FLOOR rather than a mirror.** The published
-0.7.2 artifact imports **95** symbols; this tree's own release build of the *same source* —
+0.7.3 artifact imports **95** symbols; this tree's own release build of the *same source* —
 rebuilt against the toolchain this host now has, and carrying `--out` — imports **95** as well — and
 the contract is **96**, one wider than either, because a floor has to cover the artifact an older build
 produced as well as the one this build produces. `moon publish` uploads the **source** and
@@ -405,7 +405,7 @@ time.
 is stated in the diagram**, in the header and in a note on the file, so a truncated diagram
 cannot be read as a clean one. Files are ranked by descending **actionable** count, not raw
 findings: on `riantr/LunaFlow` the largest raw-finding file is `src/app/model.mbt` at
-**49** findings — every one of them a notice, and none of them a defect — and ranking by
+**50** findings — every one of them a notice, and none of them a defect — and ranking by
 raw count put it first in a diagram whose job is to lead with what to fix.
 
 ### Provenance — the artifact name
@@ -414,7 +414,7 @@ A scan result is a claim about a specific tree, read by a specific toolchain, at
 moment. All three go in the filename — `<package>_<version>_<moonbit>_<stamp>.mmd`:
 
 ```
-moonbit_static_analysis_0.7.2_0.1.20261023_20261024T060000Z.mmd
+moonbit_static_analysis_0.7.3_0.1.20261023_20261024T060000Z.mmd
 moonbitlang-core_0.1.20261105+65efd5b93_0.1.20261104_20261114T060000Z.mmd
 tree_unknown_unknown_0.1.20261104_20261114T055946Z.mmd     # version not determined
 ```
@@ -769,9 +769,9 @@ itself; both figures above are pinned by the release gate.
 ### What this tool does not compete with
 
 On `.mbt`, this tool does **not** compete with the toolchain's compiler: `moon check` has a
-real parser and reads the **whole** language. On `riantr/LunaFlow` it reports **116 warnings and
+real parser and reads the **whole** language. On `riantr/LunaFlow` it reports **117 warnings and
 no error**; this tool's `.mbt` frontend reads a **subset**
-and parses **90 of 93** files (96.7%); `.mbti` and `.mbt.md` are 100%.
+and parses **99 of 101** files (98.0%); `.mbti` and `.mbt.md` are 100%.
 
 What this tool can do that the compiler cannot: the three file kinds the compiler does not
 audit at all — `.mbti`, `.mbt.md`, `.mbtp` — plus cross-package semantics.
@@ -2197,13 +2197,7 @@ stable id, `gap/…` or `refuse/…`, and the cells add up to the total. Measure
 lives in the fixtures rather than in real code, and that is the answer the axis was built to give.
 The largest cells are the ones the 3AC layer has no form for: method calls (2,228), tail
 expressions (1,363), `for` loops (537), list literals (506), string literals (455).
-**THIS TREE IS ONE INCREMENT AHEAD OF THE RELEASED ARTIFACT.** `moon.mod` says `0.7.2`, and the source
-has moved under that version -- the released artifact is older than this tree. The version is not
-renumbered here because the increment (0673, the reason table under `--ssa-cost`) changes two
-`pub(all)` structs, so it is a MINOR and cannot ship as a 0.7.x: it lands as `0.8.0`, together with
-the scan record re-captured from the published artifact. Until then
-`riantr/moonbit_static_analysis@0.7.2` is what a user installs, and the numbers quoted here are this
-tree's own.
+
 ## Verification
 
 ```bash

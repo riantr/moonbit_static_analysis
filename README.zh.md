@@ -13,15 +13,15 @@
 它能读 MoonBit 工具链的每一种文件后缀 —— `.mbt` / `.mbtx` / `.mbti` / `.mbt.md` /
 `.mbtp` —— 而且 **绝不修改被扫描的目标**：被分析的仓库既不依赖本模块，也不会被本模块改动。
 
-在**已发布的** `riantr/moonbit_static_analysis@0.7.2` 上、对着已发布的 `riantr/LunaFlow@0.1.46`
-（93 个文件）实测：**解析 90 个（96.7%），actionable 3 条**——三条**全在**包自带的
+在**已发布的** `riantr/moonbit_static_analysis@0.7.3` 上、对着已发布的 `riantr/LunaFlow@0.1.48`
+（101 个文件）实测：**解析 99 个（98.0%），actionable 3 条**——三条**全在**包自带的
 `fixtures/eva_demo/lib.mbt` 里，那是一个连注释都把前两条说破了的 demo 文件
 （`DIVISION BY ZERO, definite`、`OUT OF BOUNDS, negative`）；第三条是死存储：一个可变 Option 的
 初始 `None`，两个分支都在任何读取之前就把它覆盖掉了。产品源码（`src/`）上**没有** actionable
-发现；前端读不完的那三个文件按 `PARTIAL` 报，从它们那里**扣下 0 条**发现。同一棵树上
-`moon check --target all` 报 **116 条 warning、零条 error**：编译器不诊断上面那两个运行时致命的
+发现；前端读不完的那两个文件按 `PARTIAL` 报，从它们那里**扣下 0 条**发现。同一棵树上
+`moon check --target all` 报 **117 条 warning、零条 error**：编译器不诊断上面那两个运行时致命的
 形状（这旁边有阳性对照：同一个探针里它确实诊断出了类型不匹配）。用
-`moonx riantr/moonbit_static_analysis@0.7.2 riantr/LunaFlow@0.1.46` 可以复现这一整行。
+`moonx riantr/moonbit_static_analysis@0.7.3 riantr/LunaFlow@0.1.48` 可以复现这一整行。
 
 ## 目录
 
@@ -94,14 +94,14 @@
 ## 安装
 
 ```bash
-moon add riantr/moonbit_static_analysis@0.7.2
+moon add riantr/moonbit_static_analysis@0.7.3
 ```
 
 然后在 `moon.mod` 里引入：
 
 ```moonbit
 import {
-  "riantr/moonbit_static_analysis@0.7.2",
+  "riantr/moonbit_static_analysis@0.7.3",
 }
 ```
 
@@ -111,7 +111,7 @@ import {
 进程调用、事件循环——实例化模块时**宿主**必须把这些符号全都提供出来。`moonx` 提供的是
 **你的** MoonBit 工具链自带的那个异步运行时。
 
-**这个集合是量出来的，不是一句声明，而且它是下限而不是镜像。** 发布出去的 0.7.2 产物导入了
+**这个集合是量出来的，不是一句声明，而且它是下限而不是镜像。** 发布出去的 0.7.3 产物导入了
 **95** 个符号；**同一份源码**在本机构建出来（对着本机现在的工具链、带着 `--out`）的也是 **95** 个
 ——而契约是 **96**，比两者各宽一个，因为一条下限必须同时罩住「旧构建产出的那份产物」和「这次构建产出的
 那一份」。原因是 `moon publish` 上传的是**源码**，wasm 由 mooncakes **在服务端**编译，所以产物
@@ -356,7 +356,7 @@ pyroduct 的测试挂掉，强制一次复审。同一次运行还会列出它**
 `per_file` 和 `max_files` 给绘图封顶，`0` 表示不封。**被封顶砍掉的部分会在图里写明**，
 写在头部和文件上的一条注里，所以被截断的图不会被读成干净的图。文件按 **actionable**
 条数降序排，而不是按原始发现数：在 `riantr/LunaFlow` 上，原始发现最多的文件是
-`src/app/model.mbt`，**49** 条发现——全是 notice、零缺陷；按原始数排会把它放在一张
+`src/app/model.mbt`，**50** 条发现——全是 notice、零缺陷；按原始数排会把它放在一张
 「该把注意力放在哪」为职责的图的第一位。
 
 ### 出处 —— 产物的文件名
@@ -365,7 +365,7 @@ pyroduct 的测试挂掉，强制一次复审。同一次运行还会列出它**
 主张。这三样都进文件名 —— `<package>_<version>_<moonbit>_<stamp>.mmd`：
 
 ```
-moonbit_static_analysis_0.7.2_0.1.20261023_20261024T060000Z.mmd
+moonbit_static_analysis_0.7.3_0.1.20261023_20261024T060000Z.mmd
 moonbitlang-core_0.1.20261105+65efd5b93_0.1.20261104_20261114T060000Z.mmd
 tree_unknown_unknown_0.1.20261104_20261114T055946Z.mmd     # 版本没定下来
 ```
@@ -655,8 +655,8 @@ id 上，于是记号后面那个记号不是 id）。在本工具自己的源�
 ### 这个工具不跟谁竞争
 
 在 `.mbt` 上，本工具 **不与工具链的编译器竞争**：`moon check` 有真正的解析器，读的是**整个**
-语言。在 `riantr/LunaFlow` 上它报 **116 条 warning、零条 error**；本工具的 `.mbt`
-前端读的是一个 **子集**，解析 **93 个文件里的 90 个**（96.7%）；`.mbti` 和 `.mbt.md` 是 100%。
+语言。在 `riantr/LunaFlow` 上它报 **117 条 warning、零条 error**；本工具的 `.mbt`
+前端读的是一个 **子集**，解析 **101 个文件里的 99 个**（98.0%）；`.mbti` 和 `.mbt.md` 是 100%。
 
 本工具能做而编译器不能做的：编译器**根本不审**的那三种文件——`.mbti`、`.mbt.md`、
 `.mbtp`——以及跨包语义。
@@ -1812,11 +1812,7 @@ SSA-DECLINE	declined=6879	gap=6879	refuse=0	gap/expr-method-call=2228	…	gap/st
 **一条也没有**——悬空的 `break` 根本编不过，所以「诚实」那一类住在夹具里而不是真实代码里，而这正是这条
 原因轴要回答的问题。最大的几格正是三地址码那层没有对应形式的东西：方法调用（2,228）、tail 表达式
 （1,363）、`for` 循环（537）、列表字面量（506）、字符串字面量（455）。
-**这棵树比已发布的产物多一个增量。** `moon.mod` 写着 `0.7.2`，而源码在这个版本下又动过了 ——
-已发布的产物比这棵树旧。不在这里改版本号的理由是：这个增量（0673，`--ssa-cost` 下面的原因表）
-改了两个 `pub(all)` 结构，属于 MINOR，不能当作 0.7.x 发出去；它将以 `0.8.0` 发布，并同时把扫描记录
-换成从已发布产物重取的那一份。在那之前，用户装到的是 `riantr/moonbit_static_analysis@0.7.2`，
-而这里引用的数字是这棵树自己的。
+
 ## 验证
 
 ```bash

@@ -2218,3 +2218,37 @@ match **宽**，因为任何前端没读过的 span 都是 region——测试跟
   ⇒ **跨项目通用**：任何「把不可见的东西放出来」的改动，先问四句 —— ① 不开的时候输出是否逐字不变；
   ② 开的时候有没有承诺清单却没打印的路径（计数 vs 列表同源）；③ 我据以修法的语法/语义断言，今天
   还成立吗（量它，别背它）；④ 我动过的文件上，有没有写死源码文本的守卫需要跟着重锚。
+
+78. **pin 的陈旧是外部版本先动；一条 pin 是一个测量集合（分析器行 + 编译器行 + 归因 + 两 README），而对照的前提也会过期 —— 过期时写出它、换成检查截断，不放宽合同。**
+
+  这一条来自 0678：0677 整跑门禁的唯一红是 `lunaflow-scan-live`，两行 staleness 探针：
+  `the latest of riantr/moonbit_static_analysis 0.7.2 FAIL (the registry now serves 0.7.3)` 与
+  `the latest of riantr/LunaFlow 0.1.46 FAIL (the registry now serves 0.1.48)`。同一阶段里的 live 复测
+  九个字段全 OK ⇒ 走掉的是版本，不是测量。
+
+  ⇒ **第一件事：记录过期先在 `-Live` 的输出里读「谁动了」，再重新采集。** 采集必须在仓库外
+  （`moonx` 在 cwd 下建 `.repos/`，而仓库的语料 A/B 读 `.repos/`），capture 文件名带**两个**版本
+  （`lunaflow_scan_0.7.3_0.1.48.out`），旧文件 rename/删除而不是并排留；注释里的 sha256 必须对这份
+  字节重算（settle C2）。
+  ⇒ ⇒ **一条 pin 是测量集合，不是一个数字**：`$LUNAFLOW_SCAN` 的 16 个字段 + `$LUNAFLOW_MOONCHECK`
+  的编译器行 + 两个 README 的引用（analyzer 坐标、corpus 坐标、parsed/actionable、compiler 行、
+  top file、defects_in、reproduce command）都由派生检查对着同一份 pin；只改扫描行会在 live 阶段
+  被编译器行（116→117）打红。
+
+  ⇒ **第二件事：对照的前提过期时，把口径换成更强的那条，不放宽断言。** `settle_0672` 的 A5 原本要求
+  「四舍五入 != 打印值」—— 85/88=96.5909%（截断 96.5 / 四舍五入 96.6）成立；新语料 99/101=98.0198%
+  二者同为 98.0，旧判据把一枚正确 pin 判红。新判据要求「打印值 == pin == 截断（`parsed*1000/files`）」，
+  在四舍五入恰好相等时明说「此语料上两种推导一致」，而不是悄悄把对照删掉或放宽。
+
+  ⇒ **第三件事：两道门禁对同一份文档提出不相容的版本要求时，先量清冲突再让用户选路线。**
+  `check_lunaflow_scan` 要 README 写 pin 里的 analyzer 坐标（0.7.3），`check_readme_links` 要
+  README/zh/SKILL 的每一处 `moonbit_static_analysis@X` 等于 `moon.mod` 的版本（0.7.2）——不能同时为真。
+  选定路线（bump `moon.mod` 到 0.7.3）之后要一起看后果：`check_release_freshness` 的锚点变成设置
+  版本的提交 ⇒ 必须删掉「已发布产物比这棵树旧」的声明；`check_host_requirements` 用 `$mv` 去找
+  registry cache 里的 0.7.3 wasm 并重读导入数（95/95/96 不变）；`selfscan_published` 真的去扫已发布的
+  0.7.3 源码（298 files / actionable=0）。
+
+  ⇒ **跨项目通用**：任何「已发布版本号被外部走了一步」的场合，先问四句 —— ① 门禁的 staleness 行说的是
+  版本还是数字；② 重采之后哪些下游 pin / 文档派生自这一行（集合，不是一行）；③ 对照的「必须不同」
+  前提在当前数值上还成立吗（不成立就换更强的判据，别删对照）；④ 生态里还有哪道门禁对同一份文档有
+  不同的版本契约，改版本号会拉动哪些门禁的锚点。

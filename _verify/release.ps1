@@ -2432,7 +2432,7 @@ $SSA_DECLINE = 'declined=6879|gap=6879|refuse=0|gap/expr-bigint=60|gap/expr-catc
 # 0677. AND AGAIN: 211 -> 212, with chapter 0677, the NARRATIVE's account of
 # the two grammar spellings the toolchain accepts and the count the flag would
 # not list.
-$NARRATIVE_CHAPTERS = '212'
+$NARRATIVE_CHAPTERS = '213'
 
 # 0628. THE PIN THAT HOLDS THE LOOP'S OWN RULE LIST. The goal this repository
 # is written against is "compile the LOOP, and complete every task in
@@ -2604,7 +2604,7 @@ $NARRATIVE_CHAPTERS = '212'
 # way to list its members sends the reader to patch the source; and a comment
 # that says the toolchain rejects a spelling ages exactly as fast as the
 # toolchain does.
-$LOOP_RULES = '77'
+$LOOP_RULES = '78'
 
 # 0631. THE PIN THAT SAYS WHICH CORE THIS TREE WAS RE-GATED AGAINST. The CI
 # workflows install the toolchain with NO version, so the runner gets the
@@ -2894,8 +2894,55 @@ $CORE_REGATED = '1.0.0-rc2+ca74ebe6d'
 # size and a line count are not identity; a hash inherited from the previous record
 # is a claim about bytes that nobody re-read.
 #
-# the capture's sha256 dafa805a1506c700ca901620f6b889bfef50e39aecc6c0f4e91e2a1a799ea756
-$LUNAFLOW_SCAN = 'analyzer=0.7.2|corpus=0.1.46|files=93|parsed=90|pct=96.7|actionable=3|notices=830|unreliable=39|withheld=0|unchecked=3467|total=872|notparse=3|src_actionable=0|defects_in=fixtures/eva_demo/lib.mbt|top_file=src/app/model.mbt|top_findings=49'
+# 0678. AND THE RECORD WENT STALE ON BOTH VERSIONS AT ONCE, AND THIS WAS THE
+# ONLY RED OF THE PREVIOUS FULL GATE RUN. The live stage said so in its own
+# words:
+#
+#     the latest of riantr/moonbit_static_analysis   0.7.2  FAIL (the registry now serves 0.7.3) -- the record is stale and must be re-measured
+#     the latest of riantr/LunaFlow                 0.1.46  FAIL (the registry now serves 0.1.48) -- the record is stale and must be re-measured
+#
+# and the live re-measurement of the OLD pair reproduced all nine SUMMARY
+# fields -- so what moved was the VERSION, not a count. The candidate the gate
+# printed from `@latest` agreed with the capture taken here, field for field.
+#
+# BOTH ROWS WERE TAKEN AGAIN over the tree the registry now serves, in a scratch
+# directory OUTSIDE this tree:
+#
+#     the analyzer's row   93 files / 90 parsed (96.7%) / 830 notices / 39 unreliable / 3 notparse / top 49
+#                      -> 101 / 99 (98.0%) / 912 / 24 / 2 / top 50   (3 actionable, src/ 0, withheld 0)
+#     the compiler's row   116 warnings / 0 errors
+#                      -> 117 / 0                    (same core, `$CORE_REGATED`)
+#
+# THE CAPTURE IS `_verify/fixtures/lunaflow_scan_0.7.3_0.1.48.out` (36,885 bytes,
+# 478 lines, LF, no BOM), the output of
+# `moonx riantr/moonbit_static_analysis@0.7.3 riantr/LunaFlow@0.1.48`, and the
+# `0.7.2_0.1.46` capture was RENAMED AWAY rather than kept beside it: the name
+# carries both versions, and two captures are two records for one pin. NOTPARSE
+# is 2 files: `expected ')'` in `src/command/command.mbt` and `unexpected token
+# ','` in `src/app/ffi.mbt`. The `expected loop variable` row is gone because the
+# tuple-paren `for` head is read by 0.7.3.
+#
+# THE ANALYZER'S VERSION ROW MOVED TOO, AND WITH IT `moon.mod`. The pin names
+# `analyzer=0.7.3`, and `_verify/check_lunaflow_scan.ps1` requires the READMEs to
+# name the coordinate the capture was taken with -- while
+# `_verify/check_readme_links.ps1` requires every `moonbit_static_analysis@X` in
+# the READMEs and SKILL.md to be the version `moon.mod` declares. The two gates
+# only agree after `moon.mod` says `0.7.3` (the version the registry already
+# serves) and the documents say `0.7.3` wherever they name this package. This is
+# a version ALIGNMENT, not a publish: nothing is tagged or pushed by this
+# increment.
+#
+# AND `_verify/check_release_freshness.ps1` FOLLOWS FROM THAT: its anchor is the
+# commit that set the version, so under `0.7.3` the source has not moved after the
+# anchor, and the documents must NOT carry the "one increment ahead" sentence.
+# It was removed from both READMEs (0673 had added it while `moon.mod` still said
+# `0.7.2`).
+#
+# THE HASH BELOW IS THE HASH OF THESE BYTES, re-hashed by
+# `_verify/settle_0672_lunaflow_remeasured.ps1` row C2.
+#
+# the capture's sha256 22e652b14d1ca7950793f87655f952aac615877705151d4136fe7577fd043ea5
+$LUNAFLOW_SCAN = 'analyzer=0.7.3|corpus=0.1.48|files=101|parsed=99|pct=98.0|actionable=3|notices=912|unreliable=24|withheld=0|unchecked=3703|total=939|notparse=2|src_actionable=0|defects_in=fixtures/eva_demo/lib.mbt|top_file=src/app/model.mbt|top_findings=50'
 
 # 0650. AND THE COMPILER'S ROW, which is a DIFFERENT tool's measurement and is
 # pinned separately so that the two are never confused for each other: `moon
@@ -2935,7 +2982,13 @@ $LUNAFLOW_SCAN = 'analyzer=0.7.2|corpus=0.1.46|files=93|parsed=90|pct=96.7|actio
 # because the compiler moved: the core string is the one the previous row was
 # measured with, and the analyzer's row on that same tree was re-taken in the same
 # run.
-$LUNAFLOW_MOONCHECK = 'warnings=116|errors=0'
+# 0678. RE-MEASURED OVER 0.1.48, AND IT MOVED AGAIN FOR THE SAME REASON. `moon
+# check --target all` over `riantr/LunaFlow@0.1.48` reports 117 warnings and 0
+# errors under moonc `1.0.0-rc2+ca74ebe6d`, which IS `$CORE_REGATED`. 116 became
+# 117 because one more warning arrived with the corpus -- 101 files against 93 --
+# and not because the compiler moved: the analyzer's row on that same tree was
+# re-taken in the same run.
+$LUNAFLOW_MOONCHECK = 'warnings=117|errors=0'
 
 #   $SOUNDINESS_SOUND    the deck's three-way verdict, DERIVED per family by
 #   $SOUNDINESS_SOUNDY   `_verify/check_family_roster.ps1` from the SOURCE, and

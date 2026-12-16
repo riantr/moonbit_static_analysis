@@ -29859,3 +29859,81 @@ README 两版 flags 表加 `--show-unreliable` 行，stage 名
   unverified-split 33868；suppression-off `UnusedLocal 707→713`（全在 core 的 363→369），
   `UnusedParam 1350` 不动；SSA cost `files 279→281 / functions 1490→1494 / declined 6845→6879`
   （全部 `gap`，`refuse` 仍 0）。
+
+## 0678 -- 上一轮的唯一红是注册表走过了两格；记录重采之后，「四舍五入不同于打印值」的对照在 99/101 上失效 (INCREMENT 0678)
+
+### 1. 唯一的红：两条版本都过期，测量本身没有变化
+
+0677 整跑 `release.ps1`（日志 2,136 行），除 `lunaflow-scan-live` 外全部阶段为 True。红的是
+staleness 探针的两行：
+
+    the latest of riantr/moonbit_static_analysis  0.7.2  FAIL (the registry now serves 0.7.3) -- the record is stale and must be re-measured
+    the latest of riantr/LunaFlow                  0.1.46  FAIL (the registry now serves 0.1.48) -- the record is stale and must be re-measured
+
+同一阶段里的 live 复测（`moonx @0.7.2 @0.1.46`）九个字段全部 OK、编译器行 116/0 OK ⇒ 走掉的是
+**版本号**，不是任何一条测量。门禁顺手打出的 `@latest` 候选与这里重新采集的 capture 逐字一致。
+
+### 2. 重新采集：仓库外跑，文件名带两个版本
+
+在仓库外的临时目录（`%TEMP%\lunaflow_capture_073_2d455891`）跑
+`moonx riantr/moonbit_static_analysis@0.7.3 riantr/LunaFlow@0.1.48`（0.7.3 的预构建 wasm 已在本地
+registry cache；478 行、EXIT=0），写入
+`_verify/fixtures/lunaflow_scan_0.7.3_0.1.48.out`（36,885 bytes / 478 lines / LF / no BOM，sha256
+`22e652b14d1ca7950793f87655f952aac615877705151d4136fe7577fd043ea5`）；旧 capture
+`lunaflow_scan_0.7.2_0.1.46.out` 用 `git rm` 去掉（文件名带两版本，两份 capture 就是一份 pin 的两条记录）。
+
+| 行 | 旧（0.7.2 / 0.1.46） | 新（0.7.3 / 0.1.48） |
+|---|---|---|
+| files / parsed / pct | 93 / 90 / 96.7% | 101 / 99 / 98.0% |
+| actionable / notices / unreliable / withheld | 3 / 830 / 39 / 0 | 3 / 912 / 24 / 0 |
+| unchecked / total / notparse | 3467 / 872 / 3 | 3703 / 939 / 2 |
+| src_actionable / defects_in | 0 / `fixtures/eva_demo/lib.mbt` | 0 / `fixtures/eva_demo/lib.mbt` |
+| top_file @ findings | `src/app/model.mbt` @ 49 | `src/app/model.mbt` @ 50 |
+| 编译器行 | 116 warnings / 0 errors | 117 / 0（同 `$CORE_REGATED`，moonc 1.0.0-rc2+ca74ebe6d）|
+
+NOTPARSE 2 条：`expected ')'`（`src/command/command.mbt`）与 `unexpected token ','`（`src/app/ffi.mbt`）；
+`expected loop variable` 那一行已经不在（tuple-paren `for` 头由 0.7.3 读）。
+capture 行求和：rows 101、rowDefects 3、rowNotices 912；3+912+24=939、99+2=101，A7 自洽。
+
+### 3. 两道门禁的版本契约正面冲突，处理是把版本号对齐到 pin 的名字
+
+`check_lunaflow_scan.ps1` 从 pin 派生 README 期望（`riantr/moonbit_static_analysis@<analyzer>` 与
+复现命令），re-pin 之后是 `@0.7.3`；`check_readme_links.ps1` 的版本规则要求 README.md / README.zh.md /
+SKILL.md 里每一处 `moonbit_static_analysis[@_]X` 都等于 `moon.mod` 的版本（0.7.2）。两句话不能同时为真。
+
+处理（用户选定）：**`moon.mod` 升到 0.7.3，并把全部提及同步为 0.7.3** —— 安装行、import 行、两个
+README 的扫描测量句与复现命令、两处 `.mmd` 示例文件名、README/zh 的「published 0.7.3 artifact imports
+**95** symbols」句。导入数实测未变：0.7.3 已发布 wasm 导入 95、本树 release 构建导入 95、契约 96，
+与 0.7.2 相同。没有发布动作：不打 tag、不 push。
+
+它带来两个后果，都写在这里而不是藏起来：
+
+- `check_release_freshness.ps1` 的锚点是「设置该版本的提交」；新提交把 `moon.mod` 设为 0.7.3 且 `src/`
+  在它之后未动 ⇒ 该门禁判定「源码没有在该版本下移动」⇒ 要求两 README 里「这棵树比已发布产物多一个增量」
+  的那段声明**消失**。它与 zh 对应段一起删掉了（它是 0673 在 `moon.mod` 仍为 0.7.2 时加的）。
+- 注册表上的 0.7.3 是另一条线发布的（自测 298 files / actionable=0；它自己的 CHANGELOG 自述基于
+  0.7.2 lineage + tuple-binder 修复，并带 `lunaflow_scan_0.7.3_0.1.46.out`），与本树 HEAD 的差异是
+  298 vs 299 个文件。版本号对齐不等于发布，这一点在 `release.ps1` 的注释里写明。
+
+### 4. A5 的前提过期：99/101 的四舍五入与截断相等
+
+`settle_0672_lunaflow_remeasured.ps1` 的 A5 原判据是「pin 的 pct == 打印值 且 **四舍五入 != 打印值**」
+（85/88 = 96.5909%：截断 96.5、四舍五入 96.6，二者不同才是对照）。新语料 99/101 = 98.0198%：截断 98.0、
+四舍五入 98.0 ⇒ 旧判据会把一枚**逐字正确**的 pin 判红。
+
+改写（取「更强且从不更弱」的口径）：打印值必须 == pin，且必须 == `parsed/files` 的**截断**
+（分析器自己的整数算术 `parsed * 1000 / files`，打印为 `pct / 10`.`pct % 10`）；当四舍五入恰好相等时，
+A5 明说「在本语料上两种推导一致，按四舍五入重算的 pin 在这里抓不到、在二者不同的语料上抓得到」。
+旧行从未校验截断，所以新行严格更强。文件头的 A5 说明段同步改写。
+
+### 5. 落地清单
+
+- `moon.mod`：`0.7.2` → `0.7.3`。
+- `_verify/release.ps1`：`$LUNAFLOW_SCAN`（analyzer=0.7.3|corpus=0.1.48|files=101|parsed=99|pct=98.0|
+  actionable=3|notices=912|unreliable=24|withheld=0|unchecked=3703|total=939|notparse=2|src_actionable=0|
+  defects_in=fixtures/eva_demo/lib.mbt|top_file=src/app/model.mbt|top_findings=50）、哈希行、0678 注释、
+  `$LUNAFLOW_MOONCHECK`（116→117）、`$NARRATIVE_CHAPTERS` 212→213、`$LOOP_RULES` 77→78。
+- `_verify/settle_0672_lunaflow_remeasured.ps1`：A5 块与文件头 A5 段重写。
+- `README.md` / `README.zh.md` / `SKILL.md`：0.7.3 / 0.1.48 / 101 / 99（98.0%）/ 117 / 50 / 两处文件名；
+  删「多一个增量」段。
+- `_verify/NARRATIVE.md`：本章；`LOOP.md`：规则 78。
