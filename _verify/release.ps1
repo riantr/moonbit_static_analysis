@@ -2990,8 +2990,9 @@ $CORE_REGATED = '1.0.0-rc2+ca74ebe6d'
 # THE HASH BELOW IS THE HASH OF THESE BYTES, re-hashed by
 # `_verify/settle_0672_lunaflow_remeasured.ps1` row C2.
 #
-# 0679. RE-MEASURED OVER 0.1.50 WITH THIS RELEASE'S OWN BUILD, AND BOTH ROWS
-# MOVED WITH THE CORPUS. `riantr/LunaFlow@0.1.50` is what the registry serves:
+# 0679. RE-MEASURED OVER 0.1.50 WITH THIS RELEASE'S OWN BUILD (see the 0680 note
+# right below: after the publish the corpus moved on to 0.1.51).
+# `riantr/LunaFlow@0.1.50` was what the registry served:
 # 101 -> 106 files, 99 -> 104 parsed (98.1 %), notices 912 -> 977, unreliable
 # 24 -> 26, total 939 -> 1006, unchecked 3703 -> 4073, actionable stays 3,
 # notparse stays 2 (`expected ')'` src/command/command.mbt, `unexpected token
@@ -2999,18 +3000,45 @@ $CORE_REGATED = '1.0.0-rc2+ca74ebe6d'
 # --target all` over 0.1.50: 117 -> 118 warnings, 0 errors (same
 # `$CORE_REGATED`).
 #
-# THE CAPTURE IS `_verify/fixtures/lunaflow_scan_0.7.4_0.1.50.out` (40,158
+# THE CAPTURE AT 0679 WAS `_verify/fixtures/lunaflow_scan_0.7.4_0.1.50.out` (40,158
 # bytes, 523 lines, LF, no BOM), taken in a scratch directory OUTSIDE this tree
 # (`%TEMP%\lf074_b6803b05`) with this tree's local 0.7.4 debug wasm through
 # `moonrun ... riantr/LunaFlow@0.1.50 --extern-iface-dir .repos
 # --no-auto-fetch-deps --findings-shown-per-file 1000000` -- NOT with
-# `moonx @0.7.4`, because 0.7.4 is not on the registry yet (this release's
-# publish is pending). The `0.7.3_0.1.48` capture is removed, not kept beside
-# it. After the tag publishes, the published artifact re-measures the record and
-# replaces these bytes if they differ.
+# `moonx @0.7.4`, because 0.7.4 was not on the registry yet when it was taken.
+# After the tag published, the published artifact re-measured the record over the
+# tree the registry now serves (0.1.51) and its bytes are the capture now -- see
+# the 0680 note below. `0.7.3_0.1.48` and `0.7.4_0.1.50` are removed, not kept
+# beside it.
 #
-# the capture's sha256 d33fa9950e3d4b4bdb8f0d12b6f9e2a99e99d9bb04b52e68b650c4cb43863a85
-$LUNAFLOW_SCAN = 'analyzer=0.7.4|corpus=0.1.50|files=106|parsed=104|pct=98.1|actionable=3|notices=977|unreliable=26|withheld=0|unchecked=4073|total=1006|notparse=2|src_actionable=0|defects_in=fixtures/eva_demo/lib.mbt|top_file=src/app/model.mbt|top_findings=50'
+# 0680. AFTER THE PUBLISH THE CORPUS MOVED AGAIN (0.1.50 -> 0.1.51), AND IT
+# MOVED FOR SOMEBODY ELSE'S REASON -- the same shape as 0672 and 0673. The full
+# gate said, in its own words:
+#
+#     the latest of riantr/LunaFlow  0.1.50  FAIL (the registry now serves 0.1.51)
+#     -- the record is stale and must be re-measured
+#
+# Against the PINNED 0.1.50 the published 0.7.4 reproduced every field. LunaFlow
+# 0.1.51 added one file of its own (`src/app/qa_round12_wbtest.mbt`, 106 -> 107
+# files) and changed six files the analyzer already reads (`abs.mbt`,
+# `funnel.mbt`, `interp.mbt`, `minimize.mbt`, `report.mbt`, `scope.mbt`) and the
+# PARTIAL boundary of `command.mbt` (read up to line 180 -> 185). The record was
+# re-measured with the PUBLISHED 0.7.4 artifact (`moonx
+# riantr/moonbit_static_analysis@0.7.4 riantr/LunaFlow@0.1.51`, scratch dir
+# outside this tree):
+#
+#     the analyzer's row   106 / 104 / 977 / 26 / 4073 / 1006      (3 actionable, top 50)
+#                      ->  107 / 105 (98.1%) / 987 / 28 / 4094 / 1018   (3 actionable, top 50)
+#     the compiler's row   118 warnings / 0 errors  ->  118 / 0   (re-measured, unmoved)
+#
+# pct is still 98.1 (105*1000/107 = 981), notparse is still 2, withheld 0,
+# actionable 3 (all in fixtures/eva_demo/lib.mbt), top_file src/app/model.mbt at 50.
+#
+# THE CAPTURE IS `_verify/fixtures/lunaflow_scan_0.7.4_0.1.51.out` (40,851 bytes,
+# 532 lines, LF, no BOM), the published artifact's own output over 0.1.51.
+#
+# the capture's sha256 f480a25b77e89230ca49d72ebc360be2aaca6e1fc65308b9d49961e9d832ea5b
+$LUNAFLOW_SCAN = 'analyzer=0.7.4|corpus=0.1.51|files=107|parsed=105|pct=98.1|actionable=3|notices=987|unreliable=28|withheld=0|unchecked=4094|total=1018|notparse=2|src_actionable=0|defects_in=fixtures/eva_demo/lib.mbt|top_file=src/app/model.mbt|top_findings=50'
 
 # 0650. AND THE COMPILER'S ROW, which is a DIFFERENT tool's measurement and is
 # pinned separately so that the two are never confused for each other: `moon
@@ -3061,6 +3089,9 @@ $LUNAFLOW_SCAN = 'analyzer=0.7.4|corpus=0.1.50|files=106|parsed=104|pct=98.1|act
 # errors under moonc `1.0.0-rc2+ca74ebe6d`, which IS `$CORE_REGATED`. 117 -> 118
 # because one more warning arrived with the corpus -- 106 files against 101 --
 # and not because the compiler moved.
+# 0680. RE-MEASURED OVER 0.1.51, AND IT DID NOT MOVE: `moon check --target all`
+# over `riantr/LunaFlow@0.1.51` reports 118 warnings and 0 errors under moonc
+# `1.0.0-rc2+ca74ebe6d`, which IS `$CORE_REGATED`.
 $LUNAFLOW_MOONCHECK = 'warnings=118|errors=0'
 
 #   $SOUNDINESS_SOUND    the deck's three-way verdict, DERIVED per family by

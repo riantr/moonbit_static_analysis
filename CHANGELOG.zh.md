@@ -5847,3 +5847,20 @@ capture 是 `_verify/fixtures/lunaflow_scan_0.7.4_0.1.50.out`（40,158 字节、
 BOM，sha256 `d33fa995...`）；`0.7.3_0.1.48` 那一份被去掉，不并排留下。它由本树的 0.7.4 本地
 debug wasm 采得（本 tag 发布之前 0.7.4 还不在注册表上）；发布之后会用已发布产物复测记录，
 字节若不同就替换。
+
+**发布之后：语料又动了，记录对着 `0.1.51` 重新量了一遍。** 发布树上的完整门禁只红在一个阶段，
+就是陈旧探针，它自己的原话是：`the latest of riantr/LunaFlow  0.1.50  FAIL (the registry
+now serves 0.1.51) -- the record is stale and must be re-measured`。对着被 pin 的 0.1.50 重测，
+发布的 0.7.4 逐字段复现。LunaFlow 0.1.51 自己新增了一个文件（`src/app/qa_round12_wbtest.mbt`），
+并改了分析器本来就能读的六个文件（`abs.mbt`、`funnel.mbt`、`interp.mbt`、`minimize.mbt`、
+`report.mbt`、`scope.mbt`，外加 `command.mbt` 的 PARTIAL 边界 180 → 185），所以两行都对着注册表
+现在发的树重量了一次，用的是**已发布的 0.7.4**：
+
+    分析器那一行   106 个文件 / 104 解析 / 977 notice / 4073 unchecked / 1006 总计
+                -> 107 / 105（98.1%）/ 987 / 4094 / 1018      （actionable 3，src/ 0，top 50）
+    编译器那一行   118 条 warning / 0 error -> 118 / 0    （重量过，没动）
+
+捕获是 `_verify/fixtures/lunaflow_scan_0.7.4_0.1.51.out`（40,851 字节、532 行、LF、无 BOM，
+sha256 `f480a25b...`）；`0.1.50` 那一份被去掉，没有并排留下。已发布 0.7.4 自己的字节也有了行：
+wasm sha256 `A93A922D...`（765,679 字节）、源码 checksum `d0a673d0...`、创建于
+2026-12-17T18:36:11Z。

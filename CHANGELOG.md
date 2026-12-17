@@ -6784,3 +6784,22 @@ LF, no BOM, sha256 `d33fa995...`); the `0.7.3_0.1.48` capture is removed, not ke
 It was taken with this tree's local 0.7.4 debug wasm (0.7.4 is not on the registry until
 this tag publishes); the published artifact re-measures the record after the tag, and
 replaces the bytes if they differ.
+
+**AFTER THE RELEASE: THE CORPUS MOVED AGAIN, AND THE RECORD WAS RE-MEASURED OVER `0.1.51`.**
+The full gate on the published tree went red on ONE stage, and it was the staleness probe,
+in its own words: `the latest of riantr/LunaFlow  0.1.50  FAIL (the registry now serves
+0.1.51) -- the record is stale and must be re-measured`. Against the pinned 0.1.50 the
+published 0.7.4 reproduced every field. LunaFlow 0.1.51 added one file of its own
+(`src/app/qa_round12_wbtest.mbt`) and changed six files the analyzer already read
+(`abs.mbt`, `funnel.mbt`, `interp.mbt`, `minimize.mbt`, `report.mbt`, `scope.mbt`, plus
+`command.mbt`'s PARTIAL boundary 180 -> 185), so both rows were taken again over the tree
+the registry serves, with the PUBLISHED 0.7.4 artifact:
+
+    the analyzer's row   106 files / 104 parsed / 977 notices / 4073 unchecked / 1006 total
+                     ->  107 / 105 (98.1%) / 987 / 4094 / 1018      (3 actionable, src/ 0, top 50)
+    the compiler's row   118 warnings / 0 errors  ->  118 / 0   (re-measured, unmoved)
+
+The capture is `_verify/fixtures/lunaflow_scan_0.7.4_0.1.51.out` (40,851 bytes, 532 lines,
+LF, no BOM, sha256 `f480a25b...`); the `0.1.50` capture was removed, not kept beside it.
+The published 0.7.4's own bytes have a row too: wasm sha256 `A93A922D...` (765,679 bytes),
+source checksum `d0a673d0...`, created 2026-12-17T18:36:11Z.

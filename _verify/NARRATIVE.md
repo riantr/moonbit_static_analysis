@@ -30306,3 +30306,59 @@ worktree 没有自己的 `.repos` ⇒ 从 worktree 根跑的 A/B 就是无索引
   0.7.4、0.1.50、106/104(98.1%)、118、五字段文件名、24,230、300、1943、9、2123、21.4%、
   3,987、4,603、33,866、25,686、SSA 282/1496/9682/6881、demoted 16。
 - CHANGELOG.md / CHANGELOG.zh.md：0.7.4 节；LOOP.md：规则 79。
+
+### 8. 发布之后：0.7.4 的字节行，以及用发布的那一份重新取的记录
+
+⇒ ⇒ 完整门禁跑完之后：打 annotated tag `v0.7.4`（指向 `fe6f46a`），master 与 tag 推送到
+   gitee 与 github（本机到 `github.com:443` 的连接被重置，改走 ssh-over-443 的
+   `ssh.github.com` 推送；tag push 触发 publish.yml）。publish.yml 全绿（含 `Publish to
+   Mooncakes` 与 `Create GitHub Release`），registry 的 `latest_version` 变成 0.7.4
+   ⇒ ⇒ 字节行是量出来的，两条独立的路：
+
+    the local registry copy    0.7.4  wasm sha256 A93A922D9A009E36583F58D3D5FD3702EA9D3D59E65CBE6901B6B5C126857BCD
+                                      size 765,679 bytes
+    the registry's index       0.7.4  checksum d0a673d09eab4d1061af45a2fcb0c0d1e38b956c61b0b716d33f761e7c17e836
+                                      created_at 2026-12-17T18:36:11.653299+00:00
+
+⇒ ⇒ 行（门禁对每一行重新 hash 本机那一份，对不上就红）：
+
+    published 0.7.4  wasm A93A922D9A009E36583F58D3D5FD3702EA9D3D59E65CBE6901B6B5C126857BCD  765679 bytes  checksum d0a673d09eab4d1061af45a2fcb0c0d1e38b956c61b0b716d33f761e7c17e836  2026-12-17T18:36:11.653299+00:00
+
+⇒ ⇒ 发布之后，`check_lunaflow_scan.ps1 -Live` 用**发布的 0.7.4** 重跑被 pin 的记录
+   （`moonx riantr/moonbit_static_analysis@0.7.4 riantr/LunaFlow@0.1.50`）：files 106 /
+   parsed 104 / actionable 3 / notices 977 / unreliable 26 / withheld 0 / unchecked 4073 /
+   total 1006 / notparse 2 全部 OK，编译器那一行 118/0 OK —— 发布版与本地 debug wasm 采的
+   那一份逐字段一致；`selfscan_published.ps1` 用发布的 0.7.4 自扫 300 个文件、parsed
+   300/300、actionable=0、notices=2284 —— 也绿。
+   ⇒ ⇒ 但同一次跑里还有一行红：`the latest of riantr/LunaFlow  0.1.50  FAIL (the registry
+   now serves 0.1.51) -- the record is stale and must be re-measured`。
+
+### 9. 完整门禁跑在发布之后：唯一的红是注册表把 LunaFlow 推到了 0.1.51
+
+⇒ ⇒ 发布之后注册表发的是 `riantr/LunaFlow@0.1.51`（0672/0673 的同一种形状：陈旧探针，不是
+   缺陷）。对着被 pin 的 `0.1.50` 的 live 重测逐字段 OK；动的是**别人的包**。逐文件对比两
+   份捕获：0.1.51 **新增一个文件** `src/app/qa_round12_wbtest.mbt`（文件数 106 → 107），
+   并改了分析器本来就读的六个文件（`abs.mbt`、`funnel.mbt`、`interp.mbt`、`minimize.mbt`、
+   `report.mbt`、`scope.mbt`）以及 `command.mbt` 的 PARTIAL 边界（读到第 180 行 → 第 185
+   行）。两行都用**已发布的 0.7.4** 对着注册表现在发的树重量了一次（`moonx
+   riantr/moonbit_static_analysis@0.7.4 riantr/LunaFlow@0.1.51`，临时目录在树外）：
+
+    分析器那一行   106 files / 104 parsed / 977 notices / 26 unreliable / 4073 unchecked / 1006 total
+                 -> 107 / 105（98.1%）/ 987 / 28 / 4094 / 1018          （3 actionable，src/ 0，top 50）
+    编译器那一行   118 warnings / 0 errors -> 118 / 0                    （重量过，没动）
+
+   `pct` 仍是 98.1（105*1000/107 = 981），`notparse` 仍是 2（`expected ')'`
+   `src/command/command.mbt`、`unexpected token ','` `src/app/ffi.mbt`），`withheld` 仍是 0，
+   `actionable` 仍是 3（全在 `fixtures/eva_demo/lib.mbt`），`top_file` 仍是 `src/app/model.mbt`
+   的 50。
+
+⇒ ⇒ 捕获换成 `_verify/fixtures/lunaflow_scan_0.7.4_0.1.51.out`（40,851 字节、532 行、LF、
+   无 BOM，sha256 `f480a25b...`）；`0.7.4_0.1.50` 那一份**去掉**，不并排留下（一次 pin 只有
+   一份捕获）。`release.ps1` 的 `$LUNAFLOW_SCAN`、`# the capture's sha256`、`$LUNAFLOW_MOONCHECK`
+   注记，两份 README 的记录行都一起改；两份 README 的「Coverage and limits」段还留着 0678 的
+   旧数（117 warnings / 99 of 101 / 98.0%）—— 它没跟着 0679 动，这一并改到 118 / 105 of 107。
+
+⇒ ⇒ 对照项：`check_lunaflow_scan.ps1`（18 条文档行 + 捕获不变量）LUNAFLOW SCAN OK；
+   `-Live` 8 个字段 + 编译器行 + 两个 latest（0.7.4 / 0.1.51）全 OK；`check_transfer_scope.ps1`
+   的 v0.7.4 行也在位；`settle_0672_lunaflow_remeasured.ps1` 全 OK；完整门禁在发布后的树上
+   全绿。
