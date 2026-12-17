@@ -267,8 +267,10 @@ way a hand-written table rots. **A QA that is not a gate is a comment.**
       `release.ps1`. The release gate's self-scan stage still MEASURES the
       actionable count — it has to, it needs the same scan for the notice table and
       the file set — but it no longer TAKES the verdict, because two assertions of
-      one claim in two files is a second implementation of that claim. MEASURED:
-      `files=299 parsed=299 actionable=0 notices=2276`; the self-test plants a
+      one claim in two files is a second implementation of that claim. MEASURED
+      (the quoted line is corrected IN PLACE, and the history follows; the pins
+      in `release.ps1` say the same): `files=300 parsed=300 actionable=0
+      notices=2284`; the self-test plants a
       stale suppression in a copy and the count moves 0 -> 1. **RE-MEASURED 2026-11-21**
       (increment 0633): these counts moved in increment **0616**, which added
       `src/pipeline/pipeline_0616_test.mbt` and `src/sa/sa_0616_test.mbt` — the tree
