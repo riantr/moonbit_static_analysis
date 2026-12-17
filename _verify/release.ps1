@@ -6356,7 +6356,7 @@ $PERFN_DEMOTED = [ordered]@{
   'async'           = '0'
   'proton'          = '0'
   'proton_contract' = '0'
-  'moonbit_core'    = '16'
+  'moonbit_core'    = '18'
 }
 # 0570. THE DEMOTED SET SHRANK, 22 -> 17, and every one of the five that left
 # was a false positive that the analyzer no longer stands behind: twelve hex
@@ -6366,7 +6366,28 @@ $PERFN_DEMOTED = [ordered]@{
 # division and a name. The two that proton had are gone because the corpus
 # under it changed: the re-pin replaced a core the toolchain could not
 # type-check with one it can, and the demoted findings came with it.
-$PERFN_DEMOTED_TOTAL = '16'
+#
+# 0673. THE PIN WAS STALE BEFORE THIS INCREMENT TOUCHED IT, AND THE MEASUREMENT
+# THAT SAYS SO IS AN A/B. The stage said:
+#
+#     [DRIFT ] moonbit_core  actionable pinned 38, actual 38; demoted pinned 16, actual 18
+#     FAIL: demoted total 18, pinned 16.
+#
+# MEASURED ON TWO TREES, not derived: the PUBLISHED 0.7.2's own wasm build
+# (444b909, which already carries 0675) returns demoted=18, and this tree
+# (0675 + 0673) returns demoted=18 as well. So 0673's share is ZERO and the pin
+# had already moved with 0675 -- the published 0.7.2 was red against its own
+# tree on this stage too, and nothing said so because that release never ran
+# the per-function census.
+#
+# WHAT THE 18 ARE, by family: B (a BigInt literal's `N` suffix read as a name)
+# 8, and L 10 -- eight documented `#doc(hidden)` `io` `new_uninitialized` sites
+# plus two `lexbuf` calls naming a `#alias(from_fn)` of the constructor, which
+# the interface index does not bind. Every one carries the confidence `low`.
+# The actionable half did not move (38 in both trees, total 39), and the
+# control's 13 files are the files carrying an ACTIONABLE finding, so
+# `$CONTROL_N` is untouched (control re-run: 13 of 13, GATE OK).
+$PERFN_DEMOTED_TOTAL = '18'
 # THE POSITIVE CONTROL'S FILE COUNT, pinned here for the same reason the census
 # total is: it is a corpus number, and the corpus numbers live in ONE place.
 # `_verify/check_readme_links.ps1` DERIVES the README's expectation from this
@@ -7010,6 +7031,55 @@ if (-not (Test-Path -LiteralPath $S0672 -PathType Leaf)) {
     Write-Output ''
     Write-Output ('MISSING STAGE: "' + $stageName + '" ran ' + $seen + ' time(s); it must run once.')
     $failed += 'scan-record-remeasured'
+  }
+}
+
+# --- the 0673 stage ------------------------------------------------------------
+# 0673. A FILE THE ANALYSER CANNOT READ IS A FILE IT SAYS NOTHING ABOUT.
+#
+# The frontend read a `for` head as a NAME, or as a comma-separated LIST of names,
+# and refused the parenthesised form `for (a, b) in pairs`.  `src/types/typegraph.mbt`
+# had to be REWRITTEN to avoid the shape in the analyser's own source, because the
+# self-scan read that file up to the `for` and no further -- and a file the analyser
+# cannot read is a file it says NOTHING about: the report is not "this file has no
+# findings", it is "this file was not analysed", and the two look the same to a reader.
+#
+# The settle asks the COMPILER first, because guessing what a construct MEANS from the
+# corpus sites is how a reader ends up modelling a shape the toolchain refuses.  Every
+# row has a control beside it, and the controls are the rows that carry the weight: a
+# settle whose controls fail is measuring the fixture, and every claim below would then
+# be evidence about nothing.  The sharp rows are not ACCEPT/REJECT rows -- "it compiles"
+# says the shape is legal, not whether the tuple's two halves bind the two FIELDS of the
+# element -- so the scope probes are programs that can only compile if the answer is a
+# particular one.
+#
+# The stage carries the same guard the 0505 / 0506 / 0642 / 0670 / 0671 / 0672 stages
+# carry: it must APPEAR in the summary exactly once, and both READMEs must name it.
+$S0673 = Join-Path $root '_verify\settle_0673_tuple_for_binder.ps1'
+if (-not (Test-Path -LiteralPath $S0673 -PathType Leaf)) {
+  Write-Output ''
+  Write-Output 'MISSING: _verify\settle_0673_tuple_for_binder.ps1'
+  $failed += 'tuple-for-binder'
+} else {
+  Stage 'the tuple-paren binder of a for head, measured against the toolchain' {
+    $prev = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+    $o = & powershell -NoProfile -ExecutionPolicy Bypass -File $S0673 2>&1 | Out-String
+    $code = $LASTEXITCODE
+    $ErrorActionPreference = $prev
+    foreach ($ln in ($o -split "`r?`n")) {
+      if ($ln -match '(MISMATCH|MISSING|GATE OK|ABORT)' -or $ln -match '^\s*(ctl_|C\d+_)') {
+        Write-Output ('  ' + $ln.Trim())
+      }
+    }
+    if ($code -ne 0) { $script:stageOk = $false }
+  }
+  if (-not $script:lastOk) { $failed += 'tuple-for-binder' }
+  $stageName = 'the tuple-paren binder of a for head, measured against the toolchain'
+  $seen = @($script:results | Where-Object { $_.Stage -eq $stageName }).Count
+  if ($seen -ne 1) {
+    Write-Output ''
+    Write-Output ('MISSING STAGE: "' + $stageName + '" ran ' + $seen + ' time(s); it must run once.')
+    $failed += 'tuple-for-binder'
   }
 }
 

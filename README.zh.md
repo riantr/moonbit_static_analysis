@@ -826,19 +826,19 @@ notice 都写明工具没读懂什么。
 > 两个 `Array[Int]` 的 `a == b` 和一句 `c + 'z'` 的单文件程序上，`moon check --target all`
 > 退出码是 **0**，而分析器的逐函数视图报 `actionable=0`。
 >
-> **还有 16 条被降级了。** 0.4.38 起，分析器站不住脚的发现渲染成 `notice:`、算作 notice 而
+> **还有 18 条被降级了。** 0.4.38 起，分析器站不住脚的发现渲染成 `notice:`、算作 notice 而
 > 不是 actionable，而普查把降级的那一组单列一张表、单列一个总数——一组离开普查的发现，就是
-> 一组可能悄悄消失的发现。这 16 条全都带着 `low` 置信度，而且全都是分析器解不出来的名字。
+> 一组可能悄悄消失的发现。这 18 条全都带着 `low` 置信度，而且全都是分析器解不出来的名字。
 >
-> **模块视图数到的是 12 条，而且不是同样的那 12 条。** 两个视图是两次分析——这个视图把每个
+> **模块视图数到的是 15 条，而且不是同样的那 15 条。** 两个视图是两次分析——这个视图把每个
 > 函数都当成入口，模块视图拿的是整个模块——所以它们找到的不是同一批名字：在 `moonbit_core`
-> 里这个视图报 16 条、模块视图报 12 条，其中只有 **8** 条是同一个位置。这和上面 38 对 22 的
+> 里这个视图报 18 条、模块视图报 15 条，其中只有 **8** 条是同一个位置。这和上面 38 对 22 的
 > 差别是同一回事，两个视图始终是分开的，不能相加。
 >
 > | 降级家族 | 条数 | 透镜当时主张什么 |
 > |---|---:|---|
 > | B | 8 | BigInt 字面量的 `N` 后缀（`0N`）没被读出来 |
-> | L | 8 | 已记录的 `#doc(hidden)` 边界 |
+> | L | 10 | 已记录的 `#doc(hidden)` 边界（8 条），加上两条接口索引没有绑定的 `#alias` 调用 |
 >
 > **A 家族没了，而且它没了是因为它被修掉了。** 它是十六进制浮点：词法器把 `0x1.0p1023` 读成
 > 整数 `0x1` 加一个名字 `p1023`，于是每一个它读不出来的指数部分都成了未定义名。现在词法器把
@@ -858,11 +858,13 @@ notice 都写明工具没读懂什么。
 > 错误从来没出现过。重新锁定到 `0.1.20261105+65efd5b93` 换来了一棵本工具链能从头查到尾的语料，
 > 这一行也跟着变绿了。）
 >
-> **L 家族那八条是「已记录的边界」而不是缺陷**：跨包的 `#doc(hidden)` 函数没法从依赖的
-> **源码**索引——只能从它的 `.mbti`——所以 `io` 的 `new_uninitialized` 构造器仍然报未定义函数：
-> `@io.Utf8TextView::new_uninitialized` 四处、`@io.Utf8Writer::new_uninitialized` 两处、
-> `@io.Utf8Reader::new_uninitialized` 两处。要回答它们，就得把这个分析器长成源码索引器，那是
-> 另一个项目。**拿它来看透镜，不要拿它卡构建。**
+> **L 家族的十条是索引的边界，而不是缺陷。** 其中八条是已记录的 `#doc(hidden)` 边界：跨包的
+> `#doc(hidden)` 函数没法从依赖的**源码**索引——只能从它的 `.mbti`——所以 `io` 的
+> `new_uninitialized` 构造器仍然报未定义函数：`@io.Utf8TextView::new_uninitialized` 四处、
+> `@io.Utf8Writer::new_uninitialized` 两处、`@io.Utf8Reader::new_uninitialized` 两处。另外两条
+> 在 `lexbuf`：`@lexbuf.Lexbuf::from_fn` 与 `@lexbuf.AsyncLexbuf::from_fn` 指向构造器的
+> `#alias(from_fn)`，`.mbti` 把它写在构造器上一行，而接口索引没有绑定它。要回答它们，就得把
+> 这个分析器长成源码索引器，那是另一个项目。**拿它来看透镜，不要拿它卡构建。**
 >
 > （这条注记原本写的是 **116 → 2**，而那个「2」是**六个**语料的普查——`moonbit_core`
 > 不在其中，而它的发现数比其余六个加起来还多。那个数字对**量过的**语料是真的，对
@@ -1955,6 +1957,7 @@ stage，就是读者找不到的 stage：
     the interpolation lookahead and the directory count, measured against the toolchain
     the host contract, the symbols the artifact asks for, and a floor that did not move
     the published scan record, and the pin that has to re-derive from its own bytes
+    the tuple-paren binder of a for head, measured against the toolchain
     the three unused-local shapes, and the sentence each one gets
     the reason table under the SSA cost, and the zero that must be reachable
     the inclusive range, the tuple loop, and the findings the boundary hid

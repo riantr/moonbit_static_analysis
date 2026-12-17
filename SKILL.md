@@ -74,7 +74,7 @@ understood and what it refused to guess at:
 ```
 TARGET	.repos\moonbitlang\core\0.1.20261126+3c0520448	.repos\moonbitlang\core\0.1.20261126+3c0520448
 SCANNED	1758 files under .repos\moonbitlang\core\0.1.20261126+3c0520448
-IFACE	types=1623	values=12536	(dirs=3)
+IFACE	types=1504	values=11438	(dirs=3)
 PRIVTAB	packages=133	names=12353	(package-private top-level names, sibling files only)
 CLEAN	.mbti	unchecked=0	.repos\moonbitlang\core\0.1.20261126+3c0520448/v128/pkg.generated.mbti
 FOUND	.mbt	defects=0	notices=25	unchecked=25	.repos\moonbitlang\core\0.1.20261126+3c0520448/bigint/bigint_js.mbt

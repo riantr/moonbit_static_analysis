@@ -27,6 +27,25 @@ param([string]$Root = '')
 # The behavior lens's own eight findings on that corpus did not move, and
 # neither did the other six corpora.
 #
+# and 1796 / 15058 was RIGHT for the published 0.7.2: re-measured with THAT release's
+# own wasm build, over the same corpus and the same arguments, this file's counter
+# returns exactly 1796 and 15058. The row was not stale; it was about the earlier
+# analyser.
+#
+# 0673 reads `for (a, b) in` heads, so four more files of moonbit_core are parsed
+# rather than reported PARTIAL, and the row moves. MEASURED ON THE TWO TREES, not
+# derived: the published 0.7.2 -- which already carries 0675 -- returns 1796 / 15058,
+# and this tree (0675 + 0673) returns 1813 / 14939. So 0673's share ON TOP OF 0675 is
+# +17 printed lines and -119 findings.
+#
+# THE 1791 THAT WAS WRITTEN THERE WAS A DIFFERENT MEASURE. 1791 is the NOTICE count
+# the analyzer prints in its own report (`notices=14108 printed=1791
+# aggregated=12317`); THIS table's `printed` is the number of FINDING lines this
+# stage's own regex counts, and the two are different numbers by construction. A
+# re-pin that carried the report's notice count into this column looked like a
+# measurement and was a substitution -- and this table caught it, because this file
+# reads its own header back. That is the whole reason the header is a checked claim.
+#
 # CORRECTED 2026-11-23. THIS ROW MOVED WITH 0640, AND 0642 IS THE INCREMENT THAT
 # PAYS THE DEBT. The row said:
 #

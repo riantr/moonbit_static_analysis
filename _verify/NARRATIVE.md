@@ -29519,6 +29519,280 @@ the package exactly as the two READMEs do.
        ⇒ ⇒ 结它的方式是**把两行都重新量一遍**，而不是把一个红项再抄一次。
 
 
+## 0673 -- 一条 `for` 头的元组绑定读不出来，于是那个文件被报成「只读了一半」，而读了一半的文件是**关于这个工具**的一句话 (INCREMENT 0673)
+
+### 1. 这个形状，以及它让工具说的话变了
+
+⇒ `for (a, b) in pairs` 是合法的 MoonBit。而前端在 `(` 的位置要一个**名字**
+   （`expect_name("loop variable")`）⇒ ⇒ 于是这个文件从那一行起被读成
+   「expected loop variable」，从那一行往后**不再读**。
+
+⇒ ⇒ 而「读了一半」对读者是最坏的结局：报告里 `PARTIAL` 那一行说的是**这个工具**，
+   不是你的代码 —— 可是读者拿到的、**关于他自己那个文件**的结论，和一个干净文件
+   **长得一模一样**。
+
+⇒ ⇒ ⇒ 本仓库自己写下的判据是：**一个分析器读不了自己的源码，就等于把自己的源码
+   挪出了检查自己的那个范围**（0.3.x 变更日志原话）。
+
+### 2. 实测：同样的两个文件，前后两版
+
+    published 0.7.1   PARSED 1/2 files understood (50.0%)
+                      1 more read only up to their first parse error
+                      unreliable=2  withheld=2
+
+    this tree        PARSED 2/2 files understood (100.0%)
+                      0 more read only up to their first parse error
+                      unreliable=0  withheld=0
+
+⇒ ⇒ 那两条被**扣下**的 finding 不是「被修正的 finding」，是**这个工具做不出来的 finding**
+   —— 因为那个文件根本没读完。而扣下的 finding 是一句**它没有说**的话，
+   读者分不出它和一个干净文件。
+
+### 3. 自己仓库里的源码被迫改写，这是最难看的证据
+
+⇒ ⇒ 解析器自己的注释写着「A tuple-paren pattern `for (a, b) in ...` is not modelled
+   and still reports」，而 `src/types/typegraph.mbt` **被迫改写**来躲开这个形状 ——
+   因为自扫描读到那个 `for` 就停了。
+
+### 4. 对着编译器 settle，而不是猜
+
+⇒ ⇒ `_verify/settle_0673_tuple_for_binder.ps1`：2 个对照、8 行、GATE OK。工具链**接受**
+
+       for (a) in xs          for (a, b) in pairs       for (a, b, c) in triples
+       for (a, _) in pairs    for (a, b) in ps; len = 0 { .. }
+
+   而**拒绝**嵌套模式（`for (a, (b, c)) in x` 是 REJECT(4014)）与活过循环的绑定（4021）
+   ⇒ ⇒ ⇒ 所以头是**任意长度的名字列表**；嵌套模式**不读**（和 `let (a, (b, c)) = ..`
+   已经在跟的同一条规则）；绑定不活过循环。
+
+⇒ ⇒ settle 还直接量了「两半是**两个独立的绑定**」（C2）—— 这正是下面那个脱糖
+   是源码自己的形状、而不是它的第二种拼写的原因。
+
+### 5. 模型就是逗号形式**已经有的**那个模型 ⇒ AST 一个节点都没动
+
+⇒ ⇒ 元组头被脱糖成 `$pair` 循环加上 `for k, v in entries` 早就用的那个解构 `let`：
+   循环的元素**就是**那个元组，于是 `let (a, b) = $pair` 取它的两个字段。
+
+⇒ ⇒ ⇒ 所以公开接口不变：`src/ast/pkg.generated.mbti` 不动
+   （`git diff v0.7.2 HEAD -- '*.mbti'` **为空**），使用者的构建不可能编不过 ⇒ PATCH。
+
+### 6. 六行断言，而且是**成对**的
+
+⇒ ⇒ `src/parser/parser_0673_test.mbt`：合法头被读出来 **且** 脱糖的节点**种类**被断言
+   —— 不只是「它能解析」（`parser_0470_test.mbt` 说过为什么：绿色的套件和蓝色的检查器
+   曾经在报告一个什么也不做的函数）；三元的头；单元素的头就是那一个绑定；
+   **嵌套**的头仍然被拒；读者本来就读的那两种形式不变。
+
+⇒ ⇒ 这些行是**活的**：故意写错一条断言，套件只在那一行红，别处不红。
+
+### 7. typegraph 那个文件**保持原样** —— 这是决定，不是疏漏
+
+⇒ ⇒ 它按**字段**读那个元组的两半（`let a = e.0`），而这个子集里没有元组类型可以按字段走
+   ⇒ ⇒ ⇒ 所以字段访问是对那段代码**更精确**的读法；把模式放回去只会让分析器对自己源码的
+   模型**更差** —— 与这次修补的目的正好相反。
+
+### 8. 这一版是 0.7.3，而不是 0.7.2
+
+⇒ ⇒ ⇒ 0.7.2 **已经被发布**了（另一个会话发的），所以版本号只能往后走一位
+   ⇒ ⇒ 而这个发布**建立在那条已发布的 0.7.2 血统上** ⇒ ⇒ ⇒ 于是有一个必须写出来的后果：
+   **已发布那一版的 pin 是过期的**（它没有跟着 0675 走），本次发布**重新量了每一个 pin**，
+   而不是把旧的加一。
+
+### 9. A/B：同一个环境、同一份语料、两个分析器
+
+⇒ ⇒ 这是本轮唯一一件**能把归属说清楚**的测量：在 `sa_base_075`（已发布的 0.7.2 代码，
+   带 0675）与本树之间，对**同一份** `moonbitlang/core` 语料、**同一套**参数各跑一次。
+
+       IFACE 索引          types=1504 values=11438      两边**逐字相同**
+       PARSED              1696/1758 (96.4%)  ->  1700/1758 (96.7%)
+       NOTPARSE            62 files, 100 findings  ->  58 files, 86 findings
+       NOTICES TOTAL       14081 (1774/12307)  ->  14108 (1791/12317)
+       SUMMARY             unreliable=955 withheld=100 total=15058
+                        -> unreliable=809 withheld=86  total=14939
+       iface-sig (core)    available=381 agrees=312  ->  available=379 agrees=311
+       unverified-split    414/3095/21/11583/49  ->  412/3107/20/11539/49
+
+⇒ ⇒ ⇒ 整个语料里**只有七个文件的行变了**，而且七个都是写着 `for (a, b) in` 的文件
+   ⇒ ⇒ ⇒ 而且**没有一个文件少了一条 notice**：四个文件多读了（`diff/diff.mbt`、
+   `immut/hashmap/HAMT.mbt`、`builtin/float_total_compare_test.mbt`、
+   `string/regex_utf16.mbt`），两个文件读得更远了 —— NOTPARSE 表里那行
+   `unexpected token `,` **消失了**，取而代之的是它们**后面**那个错误。
+
+⇒ ⇒ ⇒ 而 `IFACE` 索引两边**逐字相同** ⇒ ⇒ 所以 `SKILL.md` 里原来那个
+   `types=1623 values=12536` 是**文档过期**，不是 0673 的效果 —— 这两件事必须分开说，
+   否则就是把「口径」写成了「现实」。
+
+### 10. 已发布那一版的 pin，过期到什么程度
+
+⇒ ⇒ 用同一套 A/B 可以算出三栏：**已发布那一版写的 pin**、**已发布那一版的分析器在今天
+   这套语料上量出来的数**、**本树量出来的数**。
+
+    自有源码        已发布的 pin    base 实测     本树实测     0673 的份额
+    files           296             297           298          +1
+    notices         2251            2259          2265         +6
+    printed         159             160           160           0
+    aggregated      2092            2099          2105         +6
+    test 声明       1918            1923          1929         +6
+    调用点          5798            5804          5814        +10
+    checked         1245            1246          1246          0
+    未验证          4553            4558          4568        +10
+    method          3938            3943          3953        +10
+    unchecked 访问  4749            4755          4765        +10
+    iface-sig       229/229         229/229       229/229       0/0
+    SSA files       278             279           280          +1
+    SSA functions   1479            1483          1484         +1
+    SSA declined    6798            6807          6820        +13
+
+⇒ ⇒ ⇒ 所以：**已发布那一版的 pin 落后了 0675 的那一份**（它没有跟着走），
+   而 0673 自己带来的那一份，**全部落在最后那一列里**。
+   ⇒ ⇒ ⇒ 而 0675 改的是**走查器**，所以它的影响不止在自有源码那一半 ——
+   **语料那一半也跟着动了**（core 语料的 sig-unknown 416 → 414、unresolved 19 → 21），
+   而已发布的 pin 里那一半同样没跟着走 ⇒ ⇒ ⇒ ⇒ 所以「已发布的 pin 是过期的」这句话，
+   对**两半**都成立，而这一版**两半都重新量了**。
+
+### 11. 记录（`riantr/LunaFlow@0.1.46`）与那个**空掉的**控制项
+
+⇒ ⇒ 记录用**这一棵树自己的 wasm 构建**重取：parsed 90 → 91、notparse 3 → 2、
+   unreliable 39 → 24、total 872 → 857 —— `src/app/ipc.mbt` 现在**读完了**
+   （它用的就是元组头），而 NOTPARSE 表里那行 `expected loop variable` **没有了**。
+
+⇒ ⇒ ⇒ 而记录里那个**百分比**的控制项在 91/93 上**是空的**：97.8494% 截断成 97.8、
+   四舍五入也成 97.8，两个推导**一致** ⇒ ⇒ ⇒ 旧的那行要求两者**必须不同**，
+   于是在一个**完全正确**的 pin 上变红 ⇒ ⇒ 这一版把那一行改成检查分析器**自己用的**规则
+   （`parsed * 1000 / files` 的截断），并**说清**这个语料属于哪一种情况 ——
+   旧的那行**从来就没有检查过截断**，所以新的一行严格更强，从来不更弱。
+
+### 12. 这一版发布时，量过的东西
+
+⇒ ⇒ 八个树的自有源码那一半、七个语料那一半、八棵树的聚合、记录那两行、
+   以及**门禁自己的那一行**（本文件自己的 sha256）—— 全部重新量过，
+   全部写成**计数过的**替换（数不对就中止，而不是悄悄改数）。
+
+⇒ ⇒ ⇒ 而这一版**没有**做的事也说清楚：公共接口一个字节没动（`*.mbti` 的 diff 为空），
+   所以它是 PATCH；`moon check` / `moon test`（wasm 1929/1929，js 与 wasm-gc 1758/1758）
+   在这一版上重新跑过。
+
+### 13. 被发布的那一版**没有**那一行，而门禁是**按 release** 点名的
+
+⇒ ⇒ 门禁红在一个和这一版的代码**无关**的地方：
+
+    FAIL: a TAGGED release has no published-bytes row: 0.7.2
+
+⇒ ⇒ `v0.7.2` 有 tag、注册表在发、字节在盘上，而记录里**没有那一行** ——
+   它是读者核对「拿到的字节就是这次发布的字节」用的唯一一行。
+⇒ ⇒ 这一行只能在发布**之后**写（hash 在注册表编出字节之前不存在），
+   而 0.7.2 是**另一个会话**切的，它没有回来补 ⇒ ⇒ 于是这种缺口**没有症状**：
+   发布、安装、扫描全部照常，只有**按 release 问「有没有行」**的检查能抓住它。
+
+⇒ ⇒ **这一行是量出来的，而且先把方法在已经公布的三处上复现了一遍：**
+
+    the local registry index   0.7.0  checksum=c914bfba…  created_at=2026-12-07T23:45:08.966833+00:00   == 记录里那一行
+    the local registry index   0.7.1  checksum=a749c483…  created_at=2026-12-12T08:05:12.914130+00:00   == 记录里那一行
+    the local registry copy    0.7.1  wasm sha256 8399AB04…  758,089 bytes                              == 记录里那一行
+    the checksum IS the ZIP    0.7.2.zip sha256 C2C39D67…                                              == 索引里的 checksum
+
+⇒ ⇒ 四处复现全部命中，所以 0.7.2 这一行的四个数来自**两条独立的路**：
+
+    the local registry copy    0.7.2  wasm sha256 F5052230F024038A1D7674F93D646C2D629A6B0EB3EDFD101953B83930799B14
+                                      size 758,854 bytes
+    the registry's index       0.7.2  checksum c2c39d67987044fe7c753c4f71ac944fdc3ab4fa8e373c9225fc857011c32a67
+                                      created_at 2026-12-14T00:57:02.207064+00:00
+
+⇒ ⇒ 而这一行不是「写进去就算」：门禁对**每一行**都重新 hash 本机那一份，
+   对不上就红 ⇒ ⇒ 所以它从写下的那一刻起就是一条**被检查过的**事实。
+
+    published 0.7.2  wasm F5052230F024038A1D7674F93D646C2D629A6B0EB3EDFD101953B83930799B14  758854 bytes  checksum c2c39d67987044fe7c753c4f71ac944fdc3ab4fa8e373c9225fc857011c32a67  2026-12-14T00:57:02.207064+00:00
+
+### 14. 逐函数普查的降格钉子也过期了，而「过期」是拿 A/B 量出来的
+
+⇒ ⇒ 门禁第二次跑（`-SkipMutations`）红在一行：
+
+    [DRIFT ] moonbit_core  actionable pinned 38, actual 38; demoted pinned 16, actual 18
+    FAIL: demoted total 18, pinned 16.
+
+⇒ ⇒ 归因用 A/B 量：**在同一语料、同一环境上**，已发布 0.7.2 的 wasm 构建也量出
+   `demoted=18`（`census_base.txt`），这一棵树也量出 `18`（`census_cur.txt`）⇒ ⇒
+   **0673 的份额是零**；钉子 16 在已发布的 0.7.2 里就已经落后了（它跟着 0675 动了，
+   而 0675 的发布没有跑过这一段）。两棵树逐字相同 ⇒ 这一条是**记录漂移**，不是代码缺陷。
+
+⇒ ⇒ 18 条拆开：B（BigInt 字面量的 `N` 后缀，8 条）+ L（10 条），全部 `low` 置信度；
+   actionable 两端都是 38（core）+ 1（labeler）= 39，没动。而 **L 的 10 条不是同一种**：
+   八条是已记录的 `#doc(hidden)`（`io` 的 `new_uninitialized` 构造器：`Utf8TextView` 四、
+   `Utf8Writer` 二、`Utf8Reader` 二），另外两条在 `lexbuf`——`@lexbuf.Lexbuf::from_fn` 与
+   `@lexbuf.AsyncLexbuf::from_fn` 指向构造器的 `#alias(from_fn)`，`.mbti` 把别名写在构造器
+   上一行，接口索引没有绑定它。家族名是那个占多数的已记录边界（分类器按消息形状
+   `^undefined function '@.*::` 分，两种成因都落进来）。
+
+⇒ ⇒ 模块视图那一半也同样量了（`demoted_views.py`，两棵树都跑）：
+   模块视图 **15**（原先文档写的 12）、逐函数 **18**（原先 16）、**同址 8**（没变）；
+   模块视图 actionable 22 对逐函数 38（没变）。于是 README.md / README.zh.md 的
+   16→18、12→15、家族 L 8→10 是**同一个漂移**的第二处。
+
+⇒ ⇒ 而对照项没有跟着动：`control_perfunction_census.ps1` 问的是**带 actionable 发现的
+   文件**数，它读到的是 **13 / 13**（`census_control.txt`，`GATE OK`），所以 `$CONTROL_N`
+   保持 13 不动。改的是 `$PERFN_DEMOTED['moonbit_core']` 与 `$PERFN_DEMOTED_TOTAL`
+   （16 → 18），并附 # 0673. 注记。
+
+### 15. 发布之后：0.7.3 的字节行，以及用发布的那一份重新取的记录
+
+⇒ ⇒ `-SkipMutations` 门禁全绿之后：打 annotated tag `v0.7.3`（指向 `5d12066`），
+   master 与 tag 推到 gitee 和 github（github 的 tag push 触发 publish.yml）。注册表随后
+   把 0.7.3 摆出来（`latest_version` = 0.7.3）⇒ ⇒ 字节行是量出来的，两条独立的路：
+
+    the local registry copy    0.7.3  wasm sha256 F8A09696C50B3CDC1146CCB0A3CECB6C9A1D52762323E045F749885E15CBAC4E
+                                      size 759,244 bytes
+    the registry's index       0.7.3  checksum 2d0bbfb616833b5e55e424ff1bab7c04249c91b39b061f55bad401d45dfc8306
+                                      created_at 2026-12-14T17:24:27.423853+00:00
+    the checksum IS the ZIP    0.7.3.zip sha256 2d0bbfb616833b5e55e424ff1bab7c04249c91b39b061f55bad401d45dfc8306
+
+⇒ ⇒ 行（门禁对每一行重新 hash 本机那一份，对不上就红）：
+
+    published 0.7.3  wasm F8A09696C50B3CDC1146CCB0A3CECB6C9A1D52762323E045F749885E15CBAC4E  759244 bytes  checksum 2d0bbfb616833b5e55e424ff1bab7c04249c91b39b061f55bad401d45dfc8306  2026-12-14T17:24:27.423853+00:00
+
+⇒ ⇒ 发布之后，两个只有注册表到位才跑得了的检查都绿了，而 READMEs 不需要再改：
+   `check_lunaflow_scan.ps1 -Live` —— 用**发布的 0.7.3** 重跑记录（`moonx
+   riantr/moonbit_static_analysis@0.7.3 riantr/LunaFlow@0.1.46`）：files 93 / parsed 91 /
+   actionable 3 / notices 830 / unreliable 24 / withheld 0 / unchecked 3467 / total 857 /
+   notparse 2 全部 OK，`LUNAFLOW SCAN OK`；`selfscan_published.ps1` —— 发布的 0.7.3
+   自扫 298 个文件、parsed 298/298、actionable=0、notices=2265、unchecked=4765，GATE OK。
+   ⇒ ⇒ 发布版取的那一份 capture 与仓库里提交的 fixture 按行多重集比对，**只有三行不同**：
+   两行带临时目录的 `Fetching` / `Success` 路径，以及 `OUT` 行的时间戳（`132403Z` 对
+   `172506Z`）—— 记录本身逐行相同。
+
+### 16. 完整门禁跑在发布之后：156 ok / 1 红，而那一红是注册表把 LunaFlow 推到了 0.1.47
+
+⇒ ⇒ 完整门禁（含 89 个变异门）在发布树上跑完：**156 个阶段 ok、1 个阶段红**（89 个变异门
+   全绿）。唯一的红是发布扫描记录的 live 阶段：
+
+       live files 93 / parsed 91 / actionable 3 / notices 830 / unreliable 24 /
+       withheld 0 / unchecked 3467 / total 857 / notparse 2      全部 OK
+       the compiler's row 116/0                                     OK
+       the latest of riantr/LunaFlow  0.1.46  FAIL (the registry now serves 0.1.47)
+       -- the record is stale and must be re-measured
+
+   ⇒ ⇒ 对着被 pin 的 `0.1.46` 的 live 重测全部 OK ⇒ 不是已发布的分析器变了，而是**别人的包又
+   往前走了**（0672 的同一种形状：陈旧探针，不是缺陷）。门禁还当场把候选行量了出来。
+
+⇒ ⇒ 归因按行比对 `0.1.46` 与 `0.1.47` 两份捕获：**旧文件的逐文件状态一个都没变**（文件
+   93 → 95：0.1.47 自己新增 `src/app/interp_gap_test.mbt` 与 `src/app/interp_marker_wbtest.mbt`；
+   两个 PARTIAL 仍是 `src/command/command.mbt` 与 `src/app/ffi.mbt`；三条 actionable 仍在
+   `fixtures/eva_demo/lib.mbt`；top 仍是 `src/app/model.mbt` 49 条）。
+
+⇒ ⇒ 于是记录对着注册表现在发的 `riantr/LunaFlow@0.1.47` 重量（用**已发布的 0.7.3**，
+   `moonx riantr/moonbit_static_analysis@0.7.3 riantr/LunaFlow@0.1.47`，临时目录在仓库外）：
+
+       分析器那一行   93 files / 91 parsed / 830 notices / 3467 unchecked / 857 total
+                  ->  95 / 93 (97.8%) / 839 / 3501 / 866      (3 actionable, src 0, top 49)
+       编译器那一行   116 warnings / 0 errors  ->  116 / 0   （重量过，没动）
+   补一项：`pct` 仍是 97.8（93*1000/95 = 978），`notparse` 仍是 2，`withheld` 仍是 0。
+
+⇒ ⇒ 捕获换成 `_verify/fixtures/lunaflow_scan_0.7.3_0.1.47.out`（36,238 字节、472 行、LF、
+   无 BOM，sha256 `ca6645c9...`）；`0.1.46` 那一份**改名挪走**，没有并排留下（一次 pin 只有
+   一份捕获，`check_package_contents` 要求 `lunaflow_scan_*` 恰好一份）。`release.ps1` 里
+   `# the capture's sha256` 那一行、字节数与行数，`$LUNAFLOW_SCAN`、两份 README 里的记录行，
+   以及 `# 0673.` 注记一起改；编译器那一行 `$LUNAFLOW_MOONCHECK` 保持 116/0（注释里写明
+   已对着 0.1.47 重量过）。
+
 ## 0675 -- THREE SHAPES WERE BEING TOLD ONE SENTENCE, AND ONE OF THEM NAMED A DEFECT THE READER DOES NOT HAVE (INCREMENT 0675)
 
 ### 1. WHAT THE MEASUREMENT SAID
