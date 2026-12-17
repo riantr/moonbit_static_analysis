@@ -107,16 +107,17 @@ $FAMILIES = @(
   @{ Name = 'K  a local call with a named argument'
      Then = '^no method matching array_to_json'
      What = 'array_to_json(f = ...) is read as a method call on array_to_json' }
-  # 0673. THE FAMILY HAS TWO MEMBERS, NOT ONE. The classifier is the message
-  # shape (an undefined `@pkg::Type::fn`), so it catches BOTH causes: the eight
-  # documented `#doc(hidden)` `new_uninitialized` constructors of `io`, and two
-  # `lexbuf` calls that name a `#alias(from_fn)` of a constructor -- the alias
-  # sits on the `.mbti` line ABOVE the constructor and the interface index does
-  # not bind it. Eight + two = ten, measured on this tree AND on the published
-  # 0.7.2; the family is named for the documented limit that dominates it.
+  # 0673. THE FAMILY HAS TWO POSSIBLE MEMBERS, NOT ONE. The classifier is the
+  # message shape (an undefined `@pkg::Type::fn`), so it catches BOTH the eight
+  # documented `#doc(hidden)` `new_uninitialized` constructors of `io` and two
+  # `lexbuf` calls that name a `#alias(from_fn)` of a constructor. 0679: the
+  # lexbuf pair appears ONLY when the run has no interface index (a worktree
+  # without `--extern-iface-dir` pointing at `.repos`) -- with the index the
+  # census passes, the two aliases resolve and the family has eight members.
+  # The family is named for the documented limit that dominates it.
   @{ Name = 'L  the documented #doc(hidden) limit'
      Then = "^undefined function '@.*::"
-     What = 'a cross-package #doc(hidden) function cannot be indexed from the dependency''s SOURCE, only from its .mbti; two MORE are a #alias(from_fn) of a lexbuf constructor, which the interface index does not bind' }
+     What = 'a cross-package #doc(hidden) function cannot be indexed from the dependency''s SOURCE, only from its .mbti; two MORE are a #alias(from_fn) of a lexbuf constructor and appear only when the run has no interface index (0679)' }
   @{ Name = 'M  a dead store -- a value nobody reads'
      Then = "^the value (bound to|stored in) '.*' is read on no path"
      What = 'the value the write put in the name is read on no path: dead weight, and the lens''s own claim about the code -- the same claim the module view makes (0565)' }

@@ -123,6 +123,38 @@ if (-not $vm.Success) {
   Write-Output ('  moon.mod says: ' + $thisVersion)
 }
 
+# 0679. AND THE ANALYZER'S OWN NAME AND VERSION, which the artifact filename now
+# carries, are a SECOND place the version is written. `src/sa/provenance.mbt` has
+# no `moon.mod` to read at run time, so `ANALYZER_VERSION` is a constant there --
+# and a constant that does not match `moon.mod` would put a filename on a scan
+# that names the WRONG analyzer release. Held equal here, in the one gate that
+# already reads `moon.mod` as the authority.
+$provPath = Join-Path $root (Join-Path 'src' (Join-Path 'sa' 'provenance.mbt'))
+if (-not (Test-Path -LiteralPath $provPath)) {
+  Write-Output '  FAIL: src/sa/provenance.mbt is missing, so ANALYZER_VERSION cannot be checked.'
+  $fail++
+} else {
+  $provTxt = [System.IO.File]::ReadAllText($provPath, [System.Text.Encoding]::UTF8)
+  $mn = [regex]::Match($provTxt, 'const\s+ANALYZER_NAME\s*(?::\s*String\s*)?=\s*"([^"]+)"')
+  $mv = [regex]::Match($provTxt, 'const\s+ANALYZER_VERSION\s*(?::\s*String\s*)?=\s*"([^"]+)"')
+  if (-not $mn.Success -or -not $mv.Success) {
+    Write-Output '  FAIL: src/sa/provenance.mbt declares no ANALYZER_NAME / ANALYZER_VERSION constant.'
+    $fail++
+  } else {
+    Write-Output ('  provenance.mbt says: ' + $mn.Groups[1].Value + ' ' + $mv.Groups[1].Value)
+    if ($mn.Groups[1].Value -ne 'moonbit_static_analysis') {
+      Write-Output ('  FAIL: ANALYZER_NAME is ' + $mn.Groups[1].Value + ', not moonbit_static_analysis.')
+      $fail++
+    }
+    if ($mv.Groups[1].Value -ne $thisVersion) {
+      Write-Output ('  FAIL: ANALYZER_VERSION is ' + $mv.Groups[1].Value + ' but moon.mod says ' + $thisVersion + ' -- the filename would name the wrong analyzer release.')
+      $fail++
+    } else {
+      Write-Output '  the analyzer name and version in provenance.mbt match moon.mod  OK'
+    }
+  }
+}
+
 # Every document the registry serves, and every version reference in each of them.
 $docs = @('README.md','README.zh.md','SKILL.md')
 $ownRef = 'moonbit_static_analysis[@_](\d+\.\d+\.\d+)'

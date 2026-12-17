@@ -5794,3 +5794,56 @@ now serves 0.1.47) -- the record is stale and must be re-measured`。LunaFlow 0.
 
 捕获是 `_verify/fixtures/lunaflow_scan_0.7.3_0.1.47.out`（36,238 字节、472 行、LF、无 BOM，
 sha256 `ca6645c9...`）；`0.1.46` 那一份被改名挪走，没有并排留下。
+
+## 0.7.4 —— 产物文件名自己报出分析器是谁，而这一版的每一枚 pin 都在合并后的树上重新量过
+
+**本版建在已发布的 0.7.3 血统上**（`for` 头元组绑定修复，v0.7.3），并把从 0.7.2 继续下来的
+本地线（0676、0677、0678 与 SSA 放弃原因表那一章 0674）合并成一棵树。
+
+**文件名现在报出分析器自己。** 扫描产物原来是 `<package>_<version>_<moonbit>_<stamp>.mmd`
+四个字段，现在是 `<package>_<version>_<analyzer>-<analyzer-version>_<moonbit>_<stamp>.mmd`
+五个字段，`analyzer` = `moonbit_static_analysis-0.7.4`。理由和 `moonbit` 在名字里的理由
+一样：一个版本能读的形状下一个版本未必能读，所以产物必须说明是**哪一枚分析器**产出的，而
+不只是哪个编译器读的目标。`.mmd` 图与 `.md` 文本报告共用同一主干名，默认报告路径是
+`_build/qa/<package>_<version>_<analyzer>-<analyzer-version>_<toolchain>_<stamp>.md`。
+
+**公开接口没有动**：分析器的名字和版本是 `src/sa/provenance.mbt` 里的私有常量，而
+`_verify/check_readme_links.ps1` 现在要求 `ANALYZER_VERSION` 等于 `moon.mod` 的版本——版本
+写两处，第二处就会和注册表读的那一处漂开。测试：wasm 1943/1943，js 与 wasm-gc 1768/1768。
+
+**记录在注册表当前服务的 `riantr/LunaFlow@0.1.50` 上重新量过**：
+
+    分析器那一行   riantr/moonbit_static_analysis@0.7.4 对 riantr/LunaFlow@0.1.50
+                   106 个文件 / 解析 104 个（98.1%）/ actionable 3 条 / notice 977 条 /
+                   unreliable 26 / withheld 0 / unchecked 4073 / 总数 1006 / notparse 2
+    编译器那一行   同一棵树上的 `moon check --target all`：118 条 warning、0 条 error
+                   （moonc 1.0.0-rc2+ca74ebe6d）
+
+三条 actionable 还是那三条：全在 `fixtures/eva_demo/lib.mbt`，`src/` 一条也没有。两个
+PARTIAL 文件是 `src/command/command.mbt`（`expected ')'`）与 `src/app/ffi.mbt`
+（`unexpected token ','`）。
+
+**一枚陈旧 pin 在发版路上被改正：per-function 的 demoted 是 16，不是 18。** 0.7.3 的记录
+带着 18 条降级发现（B 家族 8 + L 家族 10，多出的两条是 `@lexbuf.Lexbuf::from_fn` 与
+`@lexbuf.AsyncLexbuf::from_fn`）。在普查实际使用的接口索引下量这棵树，是 16 条（L = 8：
+只有 `@io.*` 的 `new_uninitialized` `#doc(hidden)` 位点）。定案的 A/B 跑了六个提交——
+444b909（已发布的 0.7.2）、5d12066（把 pin 设成 18 的 0.7.3 线提交）、0676、0677、0678 与
+0.7.4——`--extern-iface-dir` 全部指向本仓库的 `.repos`：每一个都返回 actionable=38、
+demoted=16。**同一个** wasm 跑**同一个** core 语料，只把 `--extern-iface-dir` 省掉，就返回
+demoted=18，两条 lexbuf notice 原样回来：worktree 里没有它自己的 `.repos`，从那里跑的 A/B
+就是无索引的那一次。18 量的是错误的环境，不是另一棵树。模块视图没有动：demoted 15、
+actionable 22、共同位点 8。
+
+**合并还带来一个重号的章节**：本地线上讲 SSA 覆盖轴的那一章（`--ssa-cost` 的
+`SSA-DECLINE` 表）和 0.7.3 线上讲元组 `for` 头的那一章都编号 0673。本地那一章改号 0674，
+已发布的那一章保留原号。这是 NARRATIVE 编号的唯一改动。
+
+七个语料自己的 pin 没有动；动的是派生的八树行：notice 24,230（逐行 4,074 + 汇总 20,156）、
+self-scan 300 个文件 2284 条 notice（161 + 2123）、calls 5858 / 已检查 1255 / 未验证 4603
+（21.4%）、unchecked 4808、unverified 拆分的 method 25,686 / not-verified 33,866；SSA 282 个
+文件、1496 个函数、9682 条指令、6881 条 declined（全是 `gap`，`refuse` 0）。
+
+capture 是 `_verify/fixtures/lunaflow_scan_0.7.4_0.1.50.out`（40,158 字节、523 行、LF、无
+BOM，sha256 `d33fa995...`）；`0.7.3_0.1.48` 那一份被去掉，不并排留下。它由本树的 0.7.4 本地
+debug wasm 采得（本 tag 发布之前 0.7.4 还不在注册表上）；发布之后会用已发布产物复测记录，
+字节若不同就替换。

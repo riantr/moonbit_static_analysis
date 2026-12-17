@@ -15,17 +15,17 @@ It reads every MoonBit toolchain file kind — `.mbt` / `.mbtx` / `.mbti` / `.mb
 `.mbtp` — and it **never modifies the target**: the analysed repository neither depends on
 this module nor is touched by it.
 
-Measured on the **published** `riantr/moonbit_static_analysis@0.7.3` over the published
-`riantr/LunaFlow@0.1.48` (101 files): **99 parsed (98.0%), 3 actionable** — and all three are in
+Measured on the **published** `riantr/moonbit_static_analysis@0.7.4` over the published
+`riantr/LunaFlow@0.1.50` (106 files): **104 parsed (98.1%), 3 actionable** — and all three are in
 the package's own `fixtures/eva_demo/lib.mbt`, a demo file whose comments announce the first two
 (`DIVISION BY ZERO, definite`, `OUT OF BOUNDS, negative`); the third is a dead store, the initial
 `None` of a mutable Option that both branches overwrite before anything reads it. On the product
 source (`src/`) there is **no** actionable finding, and the two files the frontend could not
 finish are reported `PARTIAL` with **0** findings withheld from them. `moon check --target all` on
-that same tree reports **117 warnings and no error**: the compiler does not diagnose the two
+that same tree reports **118 warnings and no error**: the compiler does not diagnose the two
 runtime-fatal shapes above (measured with a positive control beside it — it does diagnose a type
 mismatch in the same probe). Reproduce it with
-`moonx riantr/moonbit_static_analysis@0.7.3 riantr/LunaFlow@0.1.48`.
+`moonx riantr/moonbit_static_analysis@0.7.4 riantr/LunaFlow@0.1.50`.
 
 ## Contents
 
@@ -67,10 +67,10 @@ mismatch in the same probe). Reproduce it with
   states as bindings, drive slots as a type contract, the course as abstract execution.
 - ✅ **Mermaid diagram output** — `--mmd` / `--mmd-auto`, opt-in, and a truncated diagram
   says so in its own header.
-- ✅ **Provenance in the filename** — package, version, **toolchain** and timestamp, so a
-  scan can be compared with a later one.
+- ✅ **Provenance in the filename** — package, version, **analyzer** (its name and version),
+  **toolchain** and timestamp, so a scan can be compared with a later one.
 - ✅ **The report is a file too** — `--out`. The text report also lands in
-  `_build/qa/<package>_<version>_<toolchain>_<stamp>.md`, the same stem the diagram gets,
+  `_build/qa/<package>_<version>_<analyzer>-<analyzer-version>_<toolchain>_<stamp>.md`, the same stem the diagram gets,
   and `--out <path>` sends it anywhere else. **stdout does not change**: the path is
   announced on **stderr**, so every capture of the report stays byte-for-byte what it was.
 - ⚠️ **`--per-function`** — a second entry point for the behavioral lens. Read
@@ -103,14 +103,14 @@ callee's signature was never read. A boundary without a named cause is an excuse
 ## Installation
 
 ```bash
-moon add riantr/moonbit_static_analysis@0.7.3
+moon add riantr/moonbit_static_analysis@0.7.4
 ```
 
 Then import it in your `moon.mod`:
 
 ```moonbit
 import {
-  "riantr/moonbit_static_analysis@0.7.3",
+  "riantr/moonbit_static_analysis@0.7.4",
 }
 ```
 
@@ -122,7 +122,7 @@ supply every one of them when the module is instantiated. `moonx` supplies them 
 async runtime that ships with **your** MoonBit toolchain.
 
 **The set is measured, not stated, and it is a FLOOR rather than a mirror.** The published
-0.7.3 artifact imports **95** symbols; this tree's own release build of the *same source* —
+0.7.4 artifact imports **95** symbols; this tree's own release build of the *same source* —
 rebuilt against the toolchain this host now has, and carrying `--out` — imports **95** as well — and
 the contract is **96**, one wider than either, because a floor has to cover the artifact an older build
 produced as well as the one this build produces. `moon publish` uploads the **source** and
@@ -410,33 +410,38 @@ raw count put it first in a diagram whose job is to lead with what to fix.
 
 ### Provenance — the artifact name
 
-A scan result is a claim about a specific tree, read by a specific toolchain, at a specific
-moment. All three go in the filename — `<package>_<version>_<moonbit>_<stamp>.mmd`:
+A scan result is a claim about a specific tree, read by a specific analyzer, under a
+specific toolchain, at a specific moment. All four go in the filename —
+`<package>_<version>_<analyzer>-<analyzer-version>_<moonbit>_<stamp>.mmd`:
 
 ```
-moonbit_static_analysis_0.7.3_0.1.20261023_20261024T060000Z.mmd
-moonbitlang-core_0.1.20261105+65efd5b93_0.1.20261104_20261114T060000Z.mmd
-tree_unknown_unknown_0.1.20261104_20261114T055946Z.mmd     # version not determined
+moonbit_static_analysis_0.7.4_moonbit_static_analysis-0.7.4_0.1.20261023_20261024T060000Z.mmd
+moonbitlang-core_0.1.20261105+65efd5b93_moonbit_static_analysis-0.7.4_0.1.20261104_20261114T060000Z.mmd
+tree_unknown_unknown_moonbit_static_analysis-0.7.4_0.1.20261104_20261114T055946Z.mmd     # version not determined
 ```
 
 | field | question | source |
 |---|---|---|
 | `package` | what was read | the coordinate, or the **resolved** directory |
 | `version` | which revision of it | the target's `moon.mod` (`moon.mod.json` too) |
+| `analyzer` | **which analyzer read it** | the tool's own name and version: `moonbit_static_analysis-<version>` |
 | `moonbit` | **which toolchain read it** | `moon version`, run as a subprocess |
 | `stamp` | when | `@async.now()`, UTC |
 
 `moonbit` is the field that cannot be recovered from the tree, and it is the one that
 decides whether a scan can be compared with a later one. If the `moon version` subprocess
-fails, that field reads `unknown` rather than being wrong.
+fails, that field reads `unknown` rather than being wrong. `analyzer` names **this tool
+and its version**: a release reads a shape the next one may not, so two analyzers on the
+same toolchain can disagree about the same file, and an artifact has to say which one
+produced it.
 
-The TEXT report carries the same four fields under the same stem, with `.md` instead of
+The TEXT report carries the same five fields under the same stem, with `.md` instead of
 `.mmd` — `scan_report_name` and `scan_artifact_name` are the same string with a different
 suffix, so the drawing and the report of one scan cannot describe two scans. Both are
 built from `scan_artifact_stem`.
 
 Three things this deliberately does **not** do: it does not omit what it could not
-determine (a missing version, toolchain or clock is the literal token `unknown` — with four
+determine (a missing version, toolchain or clock is the literal token `unknown` — with five
 fields, dropping the segment would *shift* the others); it does not produce a dotfile (a
 name starting with `.` is invisible to `ls`, and an artifact nobody can list is not one
 anybody will find again); and it does not trust the filename as the record — the same
@@ -747,17 +752,17 @@ the sentence named are the only two that **report** anything. The other three ar
 
 | reason | this tree | the seven corpora | reports? |
 |---|---:|---:|---|
-| a method call — the lens has no signature for a method | **3,989** | **21,699** | silent |
+| a method call — the lens has no signature for a method | **3,987** | **21,699** | silent |
 | a callee that is not callable | **414** | **5,503** | reports (`MSA-008`) |
 | a cross-file value whose signature was never read | **202** | **1,936** | silent |
 | a `..` chain link — the lens has no signature for it | **0** | **107** | silent |
 | a name that did not resolve at all | **0** | **18** | reports (`MSA-002`) |
-| **the remainder** | **4,605** | **29,263** | |
+| **the remainder** | **4,603** | **29,263** | |
 
-So **91.0 %** of this tree's 4,605 unverified call sites are silent, **81.1 %** of the
+So **91.0 %** of this tree's 4,603 unverified call sites are silent, **81.1 %** of the
 corpora's 29,263 are, and **86.6 %** of this tree's remainder is one reason the old
 sentence never named — a method call. Across the seven corpora and this repository's own
-source together: **33,868** unverified call sites, of which **25,688** are method calls.
+source together: **33,866** unverified call sites, of which **25,686** are method calls.
 The old sentence was not wrong about the two classes it named — those are the two that
 report — but it was wrong about the **whole**, and a reader could not tell which part of
 the remainder was which. The split is printed by the analyzer as its own
@@ -807,12 +812,12 @@ implements, and the one place where the framework and this tree disagree — are
 Every declaration or expression form it reads past **without analysing** is reported as a
 notice, and the notice is a statement about the tool, not about your code — so it is
 rendered **`notice:`**, a label of its own rather than a borrowed `error:`. Measured on this
-project's own source (299 files), with the per-file printing cap lifted so the count is the
+project's own source (300 files), with the per-file printing cap lifted so the count is the
 whole finding set:
 
 | notice | n | | notice | n |
 |---|---:|---|---|---:|
-| `test` declaration | 1937 | | `const` declaration | 7 |
+| `test` declaration | 1943 | | `const` declaration | 9 |
 | `if` expression | 103 | | `short lambda` | 8 |
 | `struct` declaration | 123 | | `type` declaration | 7 |
 | `anonymous function literal` | 49 | | `try` expression | 1 |
@@ -821,7 +826,7 @@ whole finding set:
 Removing one of those rows needs an AST node for that form, which is why they are features
 and not notices to be reworded. The distinction that matters is not the wording but the
 **position**: **161** of them sit inside a function's extent and can switch that body's
-audit off, so they are printed one per line; the other **2115** sit outside every function's
+audit off, so they are printed one per line; the other **2123** sit outside every function's
 extent, hide nothing, and are counted by shape in one table at the end of the scan.
 
 **The split is the analyzer's own geometry, and it is a position rather than a wording.**
@@ -874,10 +879,10 @@ line.
 | a genuine defect in the file | `error:` | actionable |
 
 Measured across the seven pinned corpora and this repository's own source, with the
-per-file printing cap lifted so the count is the whole finding set: **24,222** notices —
+per-file printing cap lifted so the count is the whole finding set: **24,230** notices —
 every declared scope limit, plus the low-confidence findings demoted in 0.4.38. The scan
 says so itself: its `NOTICES` table counts **4,074** of them as printed per line and
-**20,148** as aggregated — which is 4,074 + 20,148 = 24,222, the same number — and the 4,074
+**20,156** as aggregated — which is 4,074 + 20,156 = 24,230, the same number — and the 4,074
 is exactly the number of rendered notice lines, the scope limits and the demoted findings
 together. A genuine defect of this family would
 render `error:`, and the release gate counts those separately and requires zero — and there
@@ -901,7 +906,7 @@ false positive on correct code.
 Measured, and the number is the reason this is worth reading. With the region suppression
 switched off — one line in `Walker::holes_in`, and the diff against the shipped build —
 the tool produces **713** `UnusedLocal` and **1,350** `UnusedParam` findings across the
-seven pinned corpora and this repository's own source — the same 299 files the notice table
+seven pinned corpora and this repository's own source — the same 300 files the notice table
 above counts, with `_verify/` excluded because it holds no tracked source, so the pair is
 reproducible from a clean checkout. With it on, as it ships, it
 produces **one** of them: a local assigned and never read, in `moonbit_labeler`. So the
@@ -977,22 +982,22 @@ numbers with and without the flag.
 > program that writes `a == b` over two `Array[Int]` and `c + 'z'`, `moon check --target all`
 > exits **0**, and the analyzer's per-function view reports `actionable=0`.
 >
-> **AND 18 MORE ARE DEMOTED.** Since 0.4.38 a finding the analyzer does not stand behind is
+> **AND 16 MORE ARE DEMOTED.** Since 0.4.38 a finding the analyzer does not stand behind is
 > rendered `notice:` and counted as a notice rather than as actionable, and the census keeps
 > the demoted set in its own table and its own total — a set of findings that leaves the
-> census is a set that can go missing silently. Every one of the 18 carries the confidence
+> census is a set that can go missing silently. Every one of the 16 carries the confidence
 > `low`, and every one of them is a name the analyzer could not resolve.
 >
 > **THE MODULE VIEW COUNTS 15 OF THEM, AND IT IS NOT THE SAME 15.** The two views are two
 > analyses — this one takes every function as an entry point, the module view takes the
-> module — so they do not find the same names: in `moonbit_core` this view reports 18 and
+> module — so they do not find the same names: in `moonbit_core` this view reports 16 and
 > the module view 15, and only **8** of those are the same site. That is the same difference
 > as the 38 against the 22 above, and the two views stay separate, not additive.
 >
 > | demoted family | n | what the lens claimed |
 > |---|---:|---|
 > | B | 8 | a BigInt literal's `N` suffix (`0N`) is not read |
-> | L | 10 | the documented `#doc(hidden)` limit (8), and two `#alias` calls the interface index does not bind |
+> | L | 8 | the documented `#doc(hidden)` limit |
 >
 > **FAMILY A IS GONE, AND IT IS GONE BECAUSE IT WAS FIXED.** It was the hex float: the
 > lexer read `0x1.0p1023` as the integer `0x1` followed by the name `p1023`, and every
@@ -1016,15 +1021,17 @@ numbers with and without the flag.
 > the probe's own error never appeared. The re-pin to `0.1.20261105+65efd5b93` brought a
 > corpus this toolchain can check end to end, and the row turned green with it.)
 >
-> **Family L's ten are limits of the index rather than defects.** Eight are the documented
+> **Family L's eight are limits of the index rather than defects.** All eight are the documented
 > `#doc(hidden)` limit: a cross-package `#doc(hidden)` function cannot be indexed from the
 > dependency's *source* — only from its `.mbti` — so the `new_uninitialized` constructors of
 > `io` are still reported as undefined functions: `@io.Utf8TextView::new_uninitialized` on four
 > sites, `@io.Utf8Writer::new_uninitialized` on two and `@io.Utf8Reader::new_uninitialized` on
-> two. The other two are in `lexbuf`: `@lexbuf.Lexbuf::from_fn` and
-> `@lexbuf.AsyncLexbuf::from_fn` name a `#alias(from_fn)` of the constructor, which the `.mbti`
-> carries on the line above the constructor and the interface index does not bind. Answering
-> them would mean growing the analyzer into a source indexer, which is a different project.
+> two. (Two `lexbuf` calls were counted in this family in 0.7.3's record —
+> `@lexbuf.Lexbuf::from_fn` and `@lexbuf.AsyncLexbuf::from_fn`, a `#alias(from_fn)` the interface
+> index does not bind. They appear only when a scan is given NO interface index, as a worktree
+> A/B without `.repos` is: with `--extern-iface-dir .repos` they resolve and the family is
+> eight.) Answering them would mean growing the analyzer into a source indexer, which is a
+> different project.
 > **Use the view to see the lens, not to gate a build on it.**
 >
 > (This note said **116 → 2** until 0.4.32, and the "2" was the census of **six** corpora
@@ -2176,19 +2183,19 @@ subscript while `x` has three, so a variable with exactly one definition keeps i
 phi-functions"* and *"May introduce inefficiency problem when translating to machine code (due to
 copy operations)"* — and neither claim carries a number. On the lecture's own twelve-instruction
 program: **8** variables become **16** versions, **8** phi-functions appear, and taking them away
-would need **16** copies. Over this project's own source — 281 files, 1,494 functions, 9,685
+would need **16** copies. Over this project's own source — 282 files, 1,496 functions, 9,682
 instructions of 3AC — the same measurement gives **1,217** variables becoming **2,916** versions,
 **1,007** phi-functions and **2,546** copies. The claim is not a figure of speech.
 
 The measurement is a mode of the scanner, `--ssa-cost`, and it prints a line and the table under it:
 
 ```
-SSA-COST	files=281	unreadable=0	functions=1494	converted=5	partial=1489	declined=6879	…
-SSA-DECLINE	declined=6879	gap=6879	refuse=0	gap/expr-method-call=2228	…	gap/stmt-tail-expr=1363
+SSA-COST	files=282	unreadable=0	functions=1496	converted=5	partial=1491	declined=6881	…
+SSA-DECLINE	declined=6881	gap=6881	refuse=0	gap/expr-method-call=2225	…	gap/stmt-tail-expr=1365
 ```
 
 It reports its **coverage** beside the numbers, because a number without its coverage is half a
-number: the files read, the functions measured, and the units the lowering declined (6,879 of them
+number: the files read, the functions measured, and the units the lowering declined (6,881 of them
 — the 3AC layer converts the forms it understands and counts the rest). The release gate pins both
 lines, so the next increment that moves them has to move the pins on purpose.
 
@@ -2196,16 +2203,16 @@ lines, so the next increment that moves them has to move the pins on purpose.
 integer cannot tell a **capability gap** from a **correct refusal** — "this analyzer is not strong
 enough" and "this analyzer declines to guess" printed the same digit. Every unit now carries a
 stable id, `gap/…` or `refuse/…`, and the cells add up to the total. Measured on this tree: all
-6,879 are `gap` and **none** is `refuse` — a dangling `break` does not compile, so the honesty case
+6,881 are `gap` and **none** is `refuse` — a dangling `break` does not compile, so the honesty case
 lives in the fixtures rather than in real code, and that is the answer the axis was built to give.
-The largest cells are the ones the 3AC layer has no form for: method calls (2,228), tail
-expressions (1,363), `for` loops (537), list literals (506), string literals (455).
+The largest cells are the ones the 3AC layer has no form for: method calls (2,225), tail
+expressions (1,365), `for` loops (537), list literals (507), string literals (455).
 
 ## Verification
 
 ```bash
 moon check --target all --deny-warn   # 0 errors, 0 warnings (js / native / wasm / wasm-gc)
-moon test --deny-warn                # 1937/1937 on wasm; 1762/1762 on js and wasm-gc
+moon test --deny-warn                # 1943/1943 on wasm; 1768/1768 on js and wasm-gc
 moon run src/cli                     # program demo + file-kind demo + sample machine audit
 ```
 

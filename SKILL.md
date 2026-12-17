@@ -34,7 +34,7 @@ analyzer → registry → target source.
 Pin a version when reproducibility matters:
 
 ```sh
-moonx riantr/moonbit_static_analysis@0.7.3 riantr/moonbit_doubleML
+moonx riantr/moonbit_static_analysis@0.7.4 riantr/moonbit_doubleML
 ```
 
 > `moonx` is the recommended invocation. It downloads the **prebuilt wasm** that
@@ -278,15 +278,15 @@ for one has been told nothing about the scale. `--metrics` appends the block
 that carries the scale:
 
 ```
-METRICS	read	files=299	parsed=299	partial=0	understood=100.0%
-METRICS	calls	sites=5858	checked=1253	not-verified=4605	checked-share=21.3%	(...)
-METRICS	unverified-split	sig-unknown=202	not-callable=414	unresolved=0	method=3989	dotdot=0	sum=4605	not-verified=4605	(...)
-METRICS	findings	total=2276	high=0	low=0	undecided=2276	(...)
-METRICS	family	MSA-001	ParseError	severity=error	high=0	low=0	undecided=2276	total=2276
+METRICS	read	files=300	parsed=300	partial=0	understood=100.0%
+METRICS	calls	sites=5858	checked=1255	not-verified=4603	checked-share=21.4%	(...)
+METRICS	unverified-split	sig-unknown=202	not-callable=414	unresolved=0	method=3987	dotdot=0	sum=4603	not-verified=4603	(...)
+METRICS	findings	total=2284	high=0	low=0	undecided=2284	(...)
+METRICS	family	MSA-001	ParseError	severity=error	high=0	low=0	undecided=2284	total=2284
 ```
 
-*(those are the analyzer's own tree, scanned by its own build — 299 files, every
-finding a declared scope limit, and a call-argument adequacy of 21.3%.)*
+*(those are the analyzer's own tree, scanned by its own build — 300 files, every
+finding a declared scope limit, and a call-argument adequacy of 21.4%.)*
 
   * **read** — `parsed/files`, the same ratio the `PARSED` line prints. A file
     the frontend did not understand is measured as blindness, not as a clean
@@ -299,7 +299,7 @@ finding a declared scope limit, and a call-argument adequacy of 21.3%.)*
     **2** sites and not 3 (measured). ⇒ the share is an **upper bound** on what
     was verified; it can overstate and cannot understate.
     `not-verified` has **FIVE** reasons, and the analyzer prints them in its own
-    `METRICS unverified-split` row: a method call (**3,989** on this tree), a callee
+    `METRICS unverified-split` row: a method call (**3,987** on this tree), a callee
     that is not callable (**414**, reported as `MSA-008`), a cross-file value whose
     signature was never read (**202**), a `..` chain link (**0**), and a name that
     did not resolve at all (**0**, reported as `MSA-002`). Only **two** of the five
@@ -935,10 +935,10 @@ on the module and call the API — `@pipeline.run`, `@moonfiles.literate` /
 
 ### Naming the artifact: what was read, by what, and when
 
-`@sa.provenance_for(target, root)` collects four facts and
+`@sa.provenance_for(target, root)` collects the facts and
 `@sa.scan_artifact_name(prov, root)` lays them out —
-`<package>_<version>_<moonbit>_<UTC stamp>.mmd`, e.g.
-`moonbit_static_analysis_0.7.3_0.1.20261023_20261024T060000Z.mmd`.
+`<package>_<version>_<analyzer>-<analyzer-version>_<moonbit>_<UTC stamp>.mmd`, e.g.
+`moonbit_static_analysis_0.7.4_moonbit_static_analysis-0.7.4_0.1.20261023_20261024T060000Z.mmd`.
 
 The same stem names the TEXT report with `.md`: `@sa.scan_report_name(prov, root)`. The
 two are built from `@sa.scan_artifact_stem`, so one scan's drawing and one scan's report
@@ -947,13 +947,15 @@ cannot end up describing two different scans.
 Read that name as provenance, not decoration: it is what distinguishes two
 scans of the same tree. `package` is the coordinate, or the **resolved**
 directory for a path. `version` comes from the coordinate's `@version` or the
-target's `moon.mod`. `moonbit` is the toolchain that did the reading, from
-`moon version` — it cannot be recovered from the tree, and it is the field that
-decides whether two results are comparable, because this analyzer's `.mbt`
-subset moved from 158 to 173 files on an unchanged checkout when method calls
-were modelled. `unknown` in any slot means it could not be determined — not that
-the value was `0`, and not that the segment may be dropped, because with four
-fields a dropped segment SHIFTS every later one. The same facts are repeated
+target's `moon.mod`. `analyzer` is this tool's own name and version (`moonbit_static_analysis-<version>`):
+a release reads a shape the next one may not, so the artifact has to say WHICH
+analyzer produced it, not only which compiler read the target. `moonbit` is the
+toolchain that did the reading, from `moon version` — it cannot be recovered from
+the tree, and it is the field that decides whether two results are comparable,
+because this analyzer's `.mbt` subset moved from 158 to 173 files on an unchanged
+checkout when method calls were modelled. `unknown` in any slot means it could not
+be determined — not that the value was `0`, and not that the segment may be
+dropped, because with five fields a dropped segment SHIFTS every later one. The same facts are repeated
 as `%%` header comments inside the document, because files get renamed.
 
 ### Rendering the result as a state diagram
@@ -972,7 +974,7 @@ text report on stdout is unchanged and stays authoritative.
 ### Writing the report to a file
 
 The text report lands in a file as well, and **it does so with no flag at all**:
-`_build/qa/<package>_<version>_<toolchain>_<stamp>.md`. `--out <path>` sends it
+`_build/qa/<package>_<version>_<analyzer>-<analyzer-version>_<toolchain>_<stamp>.md`. `--out <path>` sends it
 somewhere else, and a path ending in a separator names a directory and keeps the
 auto name.
 

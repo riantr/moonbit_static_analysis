@@ -1161,7 +1161,7 @@ Write-Output ('  version : ' + (((Select-String -Path (Join-Path $root 'moon.mod
 # files parse -- 1696 -> 1700). The eight-tree sum: 2276 + 21946 = 24222. The
 # corpus stage re-measures both halves on every run, so this is checked, not
 # trusted.
-$NOTICE_TOTAL = '24222'
+$NOTICE_TOTAL = '24230'
 # 0550. THE EIGHT-TREE SPLIT, and the gap it closes. 0547 recorded the gap in
 # these words: "the EIGHT-TREE split is not -- `check_readme_links.ps1` checks
 # the total and the own-source pair, and the '3,402 + 16,214' sentence is prose
@@ -1346,7 +1346,12 @@ $NOTICE_SPLIT_PRINTED = '4074'
 # 2104 -> 2115 (the 11 new `test declaration` notices: 7 in
 # parser_0677_test.mbt, 4 in sa_0677_test.mbt) and moonbit_core 12307 -> 12317
 # (+10). 4074 + 20148 = 24222 = $NOTICE_TOTAL.
-$NOTICE_SPLIT_AGGREGATED = '20148'
+# 0679. AND WITH IT: 20148 -> 20156 (+8), all of it own source and all of it
+# aggregated: the merged 0.7.3 line brought src/parser/parser_0673_test.mbt
+# (+6 `test declaration`) and this release's provenance.mbt adds two `const`
+# declarations (ANALYZER_NAME, ANALYZER_VERSION) (+2). Printed stays 4074.
+# 4074 + 20156 = 24230 = $NOTICE_TOTAL.
+$NOTICE_SPLIT_AGGREGATED = '20156'
 # 0542. THE OWN-SOURCE PINS, and the CONVENTION they were measured under.
 #
 # The count is the number of files the self-scan READS, and the self-scan now
@@ -1533,7 +1538,10 @@ $NOTICE_SPLIT_AGGREGATED = '20148'
 # `git archive HEAD` copy, so the number does not depend on the working tree.
 # 0677. AND AGAIN: 297 -> 299. The two new files are 0677's own guard tests,
 # `src/parser/parser_0677_test.mbt` and `src/sa/sa_0677_test.mbt`.
-$SELF_FILES = '299'
+# 0679. AND AGAIN: 299 -> 300. The new file is NOT this release's: it is
+# `src/parser/parser_0673_test.mbt`, brought in by the 0.7.3 merge (bd0e46a).
+# The analyzer-name change left provenance.mbt the same file count it was.
+$SELF_FILES = '300'
 # 0648. AND THE TABLE GREW A KIND. The type lens's own notice is a scope limit
 # with its own wording, so it is counted under its own kind: `recursive type
 # declaration`, SIX of them -- the recursive types in this tree's own source
@@ -1577,7 +1585,12 @@ $SELF_FILES = '299'
 # `let after = if ..` in src/sa/main.mbt). The other eight cells did not move,
 # and the cells add up to 2276 = the SUMMARY's `notices=` (49 + 7 + 35 + 103 +
 # 6 + 8 + 123 + 1937 + 1 + 7 = 2276).
-$SELF_NOTICES = 'anonymous function literal=49|const declaration=7|enum declaration=35|if expression=103|recursive type declaration=6|short lambda=8|struct declaration=123|test declaration=1937|try expression=1|type declaration=7'
+# 0679. AND THE TABLE MOVED IN TWO CELLS: `test declaration` 1937 -> 1943
+# (+6: src/parser/parser_0673_test.mbt, from the 0.7.3 merge) and
+# `const declaration` 7 -> 9 (+2: src/sa/provenance.mbt's new private
+# ANALYZER_NAME and ANALYZER_VERSION). The cells add up to 2284 = the
+# SUMMARY's `notices=` (49 + 9 + 35 + 103 + 6 + 8 + 123 + 1943 + 1 + 7 = 2284).
+$SELF_NOTICES = 'anonymous function literal=49|const declaration=9|enum declaration=35|if expression=103|recursive type declaration=6|short lambda=8|struct declaration=123|test declaration=1943|try expression=1|type declaration=7'
 # 0648. AND AGAIN: 158 -> 159 printed, 1996 -> 2022 aggregated. The printed one
 # is the `if expression` in the new src/types/typegraph.mbt, which sits inside
 # a function's extent and can therefore hide a finding.
@@ -1604,7 +1617,10 @@ $SELF_PRINTED = '161'
 # 0677. AND WITH IT: 2104 -> 2115. The eleven aggregated ones are the new
 # `test declaration` notices (7 + 4 in 0677's two test files). The pair closes:
 # 161 + 2115 = 2276 = the scan's own `notices=`.
-$SELF_AGGREGATED = '2115'
+# 0679. AND WITH IT: 2115 -> 2123 (+8: six `test declaration` from the merged
+# parser_0673_test.mbt, two `const declaration` from provenance.mbt). Printed
+# stays 161. The pair closes: 161 + 2123 = 2284 = the scan's own `notices=`.
+$SELF_AGGREGATED = '2123'
 #   $SELF_SAMPLES  the embedded sample set the CLI demo runs over: the entries of
 #                  `src/samples/samples.mbt`'s `all()` array.
 #
@@ -1665,7 +1681,12 @@ $SELF_SAMPLES = '6'
 # the analyzer's integer division prints as 21.3 % (it was 21.4 %). The delta
 # is 0677's two new test files (29 sites: 3 checked, 26 not verified);
 # --show-unreliable itself adds no call site.
-$SELF_CALLS = 'sites=5858|checked=1253|not-verified=4605|checked-share=21.3%'
+# 0679. AND THE CHECKED HALF MOVED WITH THE MERGE: 1253 -> 1255 checked,
+# 4605 -> 4603 not verified, sites 5858 unchanged (5858 - 1255 = 4603). Two
+# sites moved from not-verified to checked; the share moved one tenth back,
+# 1255/5858 = 21.42 %, printed 21.4 % (it was 21.3 %). The analyzer-name
+# change adds no call site.
+$SELF_CALLS = 'sites=5858|checked=1255|not-verified=4603|checked-share=21.4%'
 #   $SELF_UNCHECKED  the `unchecked=` on this tree's own SUMMARY: the number of call
 #                   VISITS the lens could not type, counted before de-duplication.
 #
@@ -1696,7 +1717,11 @@ $SELF_CALLS = 'sites=5858|checked=1253|not-verified=4605|checked-share=21.3%'
 # 0677. AND AGAIN: 4781 -> 4810 (+29). This is the VISITS count, so it is
 # NOT the 26 that the `not-verified` row above moved by -- the analyzer's own
 # METRICS line says the two are not arithmetically related.
-$SELF_UNCHECKED = '4810'
+# 0679. AND AGAIN: 4810 -> 4808 (-2). The SUMMARY's `unchecked=` moved the
+# other way from the `sites` row (which stayed 5858): two VISITS the type lens
+# could not type became typed. The SKILL.md subtraction (sites - checked -
+# unchecked) is 5858 - 1255 - 4808 = -205, the same negative tell as before.
+$SELF_UNCHECKED = '4808'
 #   $SELF_SURFACE   the deck's p.57 question over this repository's own source:
 #                   the hand-modelled native surface measured against the
 #                   DECLARED one.
@@ -1824,7 +1849,12 @@ $UNVERIFIED_SPLIT_CORPORA = 'sig-unknown=1936|not-callable=5503|unresolved=18|me
 # method 25707 -> 25688, dotdot 107, not-verified 33877 -> 33868. THE IDENTITY
 # HOLDS: 2138 + 5917 + 18 + 25688 + 107 = 33868 = not-verified, and
 # 29263 + 4605 = 33868.
-$UNVERIFIED_SPLIT_EIGHT = 'sig-unknown=2138|not-callable=5917|unresolved=18|method=25688|dotdot=107|not-verified=33868'
+# 0679. AND WITH IT: the seven-corpora half did NOT move; the own-source half
+# moved with the self-scan row above (method 3989 -> 3987, sum 4605 -> 4603).
+# Eight trees: method 25688 -> 25686, not-verified 33868 -> 33866, the other
+# four cells unchanged. THE IDENTITY HOLDS: 2138 + 5917 + 18 + 25686 + 107 =
+# 33866 = not-verified, and 29263 + 4603 = 33866.
+$UNVERIFIED_SPLIT_EIGHT = 'sig-unknown=2138|not-callable=5917|unresolved=18|method=25686|dotdot=107|not-verified=33866'
 #   $SUPPOFF_LOCAL   what the region suppression hides, measured by
 #   $SUPPOFF_PARAM   `_verify/measure_suppression_off.ps1` with the
 #                    suppression switched OFF.
@@ -2144,8 +2174,12 @@ $SUPPOFF_PARAM = '1350'
 # instructions 9646 -> 9685, variables 1215 -> 1217, versions 2911 -> 2916,
 # phis 1005 -> 1007, copies 2513 -> 2546, dead_blocks 490 -> 493, undef_uses
 # 1368 -> 1375). undef_operands (205) and converted (5) did not move.
+# 0679. AND THE SSA COST MOVED WITH THE MERGE + THIS RELEASE'S provenance.mbt
+# (files 281 -> 282, functions 1494 -> 1496, partial 1489 -> 1491, declined
+# 6879 -> 6881, instructions 9685 -> 9682). variables/versions/phis/copies,
+# undef_operands and dead_blocks did not move.
 # MEASURED with the gate's own `--ssa-cost` walk over the tree's own build.
-$SSA_COST = 'files=281|unreadable=0|functions=1494|converted=5|partial=1489|declined=6879|instructions=9685|variables=1217|versions=2916|phis=1007|copies=2546|undef_operands=205|dead_blocks=493|undef_uses=1375'
+$SSA_COST = 'files=282|unreadable=0|functions=1496|converted=5|partial=1491|declined=6881|instructions=9682|variables=1217|versions=2916|phis=1007|copies=2546|undef_operands=205|dead_blocks=493|undef_uses=1375'
 
 #   $SSA_DECLINE  the SECOND line `--ssa-cost` prints, since 0673: the same
 #                 measurement, cell by cell, split by WHY the lowering declined
@@ -2170,7 +2204,11 @@ $SSA_COST = 'files=281|unreadable=0|functions=1494|converted=5|partial=1489|decl
 # stmt-assign-place 262 -> 264, stmt-for-loop 535 -> 537, stmt-let-destruct
 # 89 -> 93, stmt-tail-expr 1359 -> 1363 (+34 in all). The other nine cells did
 # not move.
-$SSA_DECLINE = 'declined=6879|gap=6879|refuse=0|gap/expr-bigint=60|gap/expr-catch=13|gap/expr-char=287|gap/expr-field=363|gap/expr-float=16|gap/expr-index=390|gap/expr-is=14|gap/expr-list=506|gap/expr-match=169|gap/expr-method-call=2228|gap/expr-str=455|gap/expr-struct=80|gap/expr-tuple=32|gap/expr-tuple-field=4|gap/stmt-assign-place=264|gap/stmt-for-loop=537|gap/stmt-let-destruct=93|gap/stmt-local-func=5|gap/stmt-tail-expr=1363'
+# 0679. AND THE REASON TABLE MOVED WITH IT: declined 6879 -> 6881 (+2), all of
+# it still `gap` (`refuse` stays 0). The cells that moved: expr-list 506 -> 507,
+# expr-method-call 2228 -> 2225, expr-tuple 32 -> 33, stmt-let-destruct
+# 93 -> 94, stmt-tail-expr 1363 -> 1365. The other cells did not move.
+$SSA_DECLINE = 'declined=6881|gap=6881|refuse=0|gap/expr-bigint=60|gap/expr-catch=13|gap/expr-char=287|gap/expr-field=363|gap/expr-float=16|gap/expr-index=390|gap/expr-is=14|gap/expr-list=507|gap/expr-match=169|gap/expr-method-call=2225|gap/expr-str=455|gap/expr-struct=80|gap/expr-tuple=33|gap/expr-tuple-field=4|gap/stmt-assign-place=264|gap/stmt-for-loop=537|gap/stmt-let-destruct=94|gap/stmt-local-func=5|gap/stmt-tail-expr=1365'
 
 #   $NARRATIVE_CHAPTERS  the number of chapter headings in `_verify/NARRATIVE.md`,
 #                   counted by section 9 of `_verify/check_readme_links.ps1`. It is
@@ -2432,7 +2470,13 @@ $SSA_DECLINE = 'declined=6879|gap=6879|refuse=0|gap/expr-bigint=60|gap/expr-catc
 # 0677. AND AGAIN: 211 -> 212, with chapter 0677, the NARRATIVE's account of
 # the two grammar spellings the toolchain accepts and the count the flag would
 # not list.
-$NARRATIVE_CHAPTERS = '213'
+# 0678. AND AGAIN: 212 -> 213, with chapter 0678, the NARRATIVE's account of
+# the registry moving two slots and the A5 control expiring on 99/101.
+# 0679. AND AGAIN: 213 -> 215, with chapter 0679, the 0.7.4 release: the
+# artifact name now carries the analyzer's own name and version, and every pin
+# in the release was measured again over the merged tree. It is +2 because
+# the 0.7.3 merge brought a chapter (0673, tuple for-binder) too.
+$NARRATIVE_CHAPTERS = '215'
 
 # 0628. THE PIN THAT HOLDS THE LOOP'S OWN RULE LIST. The goal this repository
 # is written against is "compile the LOOP, and complete every task in
@@ -2604,7 +2648,12 @@ $NARRATIVE_CHAPTERS = '213'
 # way to list its members sends the reader to patch the source; and a comment
 # that says the toolchain rejects a spelling ages exactly as fast as the
 # toolchain does.
-$LOOP_RULES = '78'
+# 0679. AND AGAIN: 78 -> 79, with the rule this release adds: the per-function
+# census reproduces 18 or 16 on the SAME wasm and the SAME corpus depending on
+# whether `--extern-iface-dir` actually pointed at `.repos` -- a worktree A/B
+# that omits it is a measurement of a different environment, not of a different
+# tree.
+$LOOP_RULES = '79'
 
 # 0631. THE PIN THAT SAYS WHICH CORE THIS TREE WAS RE-GATED AGAINST. The CI
 # workflows install the toolchain with NO version, so the runner gets the
@@ -2941,8 +2990,27 @@ $CORE_REGATED = '1.0.0-rc2+ca74ebe6d'
 # THE HASH BELOW IS THE HASH OF THESE BYTES, re-hashed by
 # `_verify/settle_0672_lunaflow_remeasured.ps1` row C2.
 #
-# the capture's sha256 22e652b14d1ca7950793f87655f952aac615877705151d4136fe7577fd043ea5
-$LUNAFLOW_SCAN = 'analyzer=0.7.3|corpus=0.1.48|files=101|parsed=99|pct=98.0|actionable=3|notices=912|unreliable=24|withheld=0|unchecked=3703|total=939|notparse=2|src_actionable=0|defects_in=fixtures/eva_demo/lib.mbt|top_file=src/app/model.mbt|top_findings=50'
+# 0679. RE-MEASURED OVER 0.1.50 WITH THIS RELEASE'S OWN BUILD, AND BOTH ROWS
+# MOVED WITH THE CORPUS. `riantr/LunaFlow@0.1.50` is what the registry serves:
+# 101 -> 106 files, 99 -> 104 parsed (98.1 %), notices 912 -> 977, unreliable
+# 24 -> 26, total 939 -> 1006, unchecked 3703 -> 4073, actionable stays 3,
+# notparse stays 2 (`expected ')'` src/command/command.mbt, `unexpected token
+# ','` src/app/ffi.mbt), top_file stays src/app/model.mbt at 50. `moon check
+# --target all` over 0.1.50: 117 -> 118 warnings, 0 errors (same
+# `$CORE_REGATED`).
+#
+# THE CAPTURE IS `_verify/fixtures/lunaflow_scan_0.7.4_0.1.50.out` (40,158
+# bytes, 523 lines, LF, no BOM), taken in a scratch directory OUTSIDE this tree
+# (`%TEMP%\lf074_b6803b05`) with this tree's local 0.7.4 debug wasm through
+# `moonrun ... riantr/LunaFlow@0.1.50 --extern-iface-dir .repos
+# --no-auto-fetch-deps --findings-shown-per-file 1000000` -- NOT with
+# `moonx @0.7.4`, because 0.7.4 is not on the registry yet (this release's
+# publish is pending). The `0.7.3_0.1.48` capture is removed, not kept beside
+# it. After the tag publishes, the published artifact re-measures the record and
+# replaces these bytes if they differ.
+#
+# the capture's sha256 d33fa9950e3d4b4bdb8f0d12b6f9e2a99e99d9bb04b52e68b650c4cb43863a85
+$LUNAFLOW_SCAN = 'analyzer=0.7.4|corpus=0.1.50|files=106|parsed=104|pct=98.1|actionable=3|notices=977|unreliable=26|withheld=0|unchecked=4073|total=1006|notparse=2|src_actionable=0|defects_in=fixtures/eva_demo/lib.mbt|top_file=src/app/model.mbt|top_findings=50'
 
 # 0650. AND THE COMPILER'S ROW, which is a DIFFERENT tool's measurement and is
 # pinned separately so that the two are never confused for each other: `moon
@@ -2988,7 +3056,12 @@ $LUNAFLOW_SCAN = 'analyzer=0.7.3|corpus=0.1.48|files=101|parsed=99|pct=98.0|acti
 # 117 because one more warning arrived with the corpus -- 101 files against 93 --
 # and not because the compiler moved: the analyzer's row on that same tree was
 # re-taken in the same run.
-$LUNAFLOW_MOONCHECK = 'warnings=117|errors=0'
+# 0679. RE-MEASURED OVER 0.1.50, AND IT MOVED AGAIN FOR THE SAME REASON. `moon
+# check --target all` over `riantr/LunaFlow@0.1.50` reports 118 warnings and 0
+# errors under moonc `1.0.0-rc2+ca74ebe6d`, which IS `$CORE_REGATED`. 117 -> 118
+# because one more warning arrived with the corpus -- 106 files against 101 --
+# and not because the compiler moved.
+$LUNAFLOW_MOONCHECK = 'warnings=118|errors=0'
 
 #   $SOUNDINESS_SOUND    the deck's three-way verdict, DERIVED per family by
 #   $SOUNDINESS_SOUNDY   `_verify/check_family_roster.ps1` from the SOURCE, and
@@ -6356,7 +6429,7 @@ $PERFN_DEMOTED = [ordered]@{
   'async'           = '0'
   'proton'          = '0'
   'proton_contract' = '0'
-  'moonbit_core'    = '18'
+  'moonbit_core'    = '16'
 }
 # 0570. THE DEMOTED SET SHRANK, 22 -> 17, and every one of the five that left
 # was a false positive that the analyzer no longer stands behind: twelve hex
@@ -6387,7 +6460,35 @@ $PERFN_DEMOTED = [ordered]@{
 # The actionable half did not move (38 in both trees, total 39), and the
 # control's 13 files are the files carrying an ACTIONABLE finding, so
 # `$CONTROL_N` is untouched (control re-run: 13 of 13, GATE OK).
-$PERFN_DEMOTED_TOTAL = '18'
+#
+# 0679. THE PIN MOVED BACK, 18 -> 16, AND THE A/B SAYS WHY IT HAD BEEN 18.
+# Measured on the 0.7.4 tree: `moonbit_core` actionable=38, demoted=16, every
+# one low-confidence -- family B 8 and family L 8 (the eight documented
+# `#doc(hidden)` `io` sites: `@io.Utf8TextView::new_uninitialized` four,
+# `@io.Utf8Writer::new_uninitialized` two, `@io.Utf8Reader::new_uninitialized`
+# two), and NO lexbuf member. The two `@lexbuf.Lexbuf::from_fn` /
+# `@lexbuf.AsyncLexbuf::from_fn` notices that made the L family ten in 0.7.3's
+# record DO NOT APPEAR in a scan that is given the interface index.
+#
+# THE A/B, run over six commits with `--extern-iface-dir` pointing at THIS
+# repo's `.repos` (the same index the census uses): 444b909 (published 0.7.2),
+# 5d12066 (the 0.7.3-line commit that set 18), fb843db (0676), b425d33 (0677),
+# c0cf541 (0678) and fb29ce6 (0.7.4) ALL return actionable=38 demoted=16. So
+# the drift is NOT this release's and not any commit's: it is the ENVIRONMENT
+# the number was taken in. Run the SAME 0.7.4 wasm over the SAME core corpus
+# with `--extern-iface-dir` OMITTED and it returns demoted=18, actionable=37,
+# and the two lexbuf notices come back verbatim (`async_read_line_test.mbt:21`
+# and `read_line_test.mbt:48`, low-confidence UndefinedName). A worktree A/B
+# carries no `.repos` of its own, so a run from a worktree's root is the
+# no-index run. That is how 18 was recorded; the interface index the census
+# actually passes resolves the two lexbuf aliases and the count is 16.
+#
+# THE MODULE VIEW DID NOT MOVE AND SETTLES THE MIX-UP: with the index, module
+# view on core = demoted 15 (same as it was) and actionable 22 (same), and the
+# overlap with this view is 8 sites (same). Module view WITHOUT the index is
+# also 15, but its members are different -- so 15 cannot tell the two apart
+# while 16/18 can.
+$PERFN_DEMOTED_TOTAL = '16'
 # THE POSITIVE CONTROL'S FILE COUNT, pinned here for the same reason the census
 # total is: it is a corpus number, and the corpus numbers live in ONE place.
 # `_verify/check_readme_links.ps1` DERIVES the README's expectation from this

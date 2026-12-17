@@ -29960,7 +29960,12 @@ C2 重算的 sha256 与 pin 旁边记下的那一个相等。
 ⇒ ⇒ ⇒ **纪律：当发布撞上第二个变量时，「保持不动」不是中立选择 —— 它等于发布一份被自己的门禁判为陈旧的记录。
 两个变量可以同时移动，条件是两个都**重新量过**，并且把「哪一个动了数」写进记录。**
 
-## 0673 -- THE COVERAGE NUMBER WAS ONE INTEGER, AND AN INTEGER CANNOT TELL A CAPABILITY GAP FROM A CORRECT REFUSAL (INCREMENT 0673)
+## 0674 -- THE COVERAGE NUMBER WAS ONE INTEGER, AND AN INTEGER CANNOT TELL A CAPABILITY GAP FROM A CORRECT REFUSAL (INCREMENT 0674)
+
+> 编号注记（0679）：本章在本地线上写的是 0673。0.7.3 合并（bd0e46a）从远端线带来了**另一章**
+> 0673（`for` 头的元组绑定，已随 0.7.3 发布），`check_readme_links.ps1` 的章节号唯一性检查
+> 因此报 `0673` 用了两次 ⇒ 本章改号为 0674。`_verify/release.ps1` 旧注释里提到「0673」的
+> 地方若讲的是 SSA decline / coverage 轴，指的就是本章。
 
 `--ssa-cost` 那一行里，`declined=6798` 是一个整数。报告 §9.3 的原话是「不懂」与「做不到」是两件事，
 而一个整数把这两件事相加 ⇒ ⇒ 于是一个**不够强**的分析器和一个**很诚实**的分析器，印出同一个数字。
@@ -30211,3 +30216,93 @@ A5 明说「在本语料上两种推导一致，按四舍五入重算的 pin 在
 - `README.md` / `README.zh.md` / `SKILL.md`：0.7.3 / 0.1.48 / 101 / 99（98.0%）/ 117 / 50 / 两处文件名；
   删「多一个增量」段。
 - `_verify/NARRATIVE.md`：本章；`LOOP.md`：规则 78。
+
+## 0679 -- 文件名现在报出分析器自己，而这一版的每枚 pin 都在合并后的树上重新量过 (INCREMENT 0679)
+
+### 1. 合并：两条线并成一棵树
+
+`origin/master`（0.7.3 发布线，含 `for` 头元组绑定修复 bc99f25）与本地的 0.7.2 续线
+（0676、0677、0678 与 0674 的 SSA 放弃原因表）合并为 `bd0e46a`：14 个文件冲突，测量/注释/pin
+取 HEAD，parser 取远端；fixture 保留 `lunaflow_scan_0.7.3_0.1.48.out`。合并树的 `moon test
+--deny-warn` 1943/1943。合并带入的 `src/` 变化只有 `src/parser/parser.mbt`
+（`parse_for_binders`）与 `src/parser/parser_0673_test.mbt`。
+
+### 2. 建议落地：产物文件名加入分析器名与版本
+
+用户建议「在输出的结果文件名里加上 QA 工具名和版本号」。`src/sa/provenance.mbt` 新增私有
+常量 `ANALYZER_NAME = "moonbit_static_analysis"`、`ANALYZER_VERSION = "0.7.4"` 与
+`analyzer_tag()`；`scan_artifact_stem` 在 version 之后插入 `slug(analyzer_tag())` 段：
+
+    <package>_<version>_moonbit_static_analysis-0.7.4_<moonbit>_<stamp>.mmd|.md
+
+四个字段变五个字段，文档注释同步（`scan_artifact_name`、`scan_artifact_stem`、文件头都改成
+five fields）。公开接口没动（常量私有，`.mbti` 不变）。`provenance_test.mbt`、`sa_test.mbt`
+的期望名、`main.mbt` 的 usage 注释同步；`check_readme_links.ps1` 新增一道 pin：
+`src/sa/provenance.mbt` 的 `ANALYZER_NAME` 必须是 `moonbit_static_analysis`、
+`ANALYZER_VERSION` 必须等于 `moon.mod` 的 version——版本写两处，第二处会漂。
+
+### 3. 记录重采：LunaFlow@0.1.50，用本树 0.7.4 本地构建
+
+`riantr/LunaFlow` 注册表服务的是 **0.1.50**。在仓库外临时目录（`%TEMP%\lf074_b6803b05`）
+用本树的 0.7.4 debug wasm 经 `moonrun ... riantr/LunaFlow@0.1.50 --extern-iface-dir .repos
+--no-auto-fetch-deps --findings-shown-per-file 1000000` 采集（不是 `moonx @0.7.4`——0.7.4
+尚未发布）。新 capture `_verify/fixtures/lunaflow_scan_0.7.4_0.1.50.out`：40,158 字节、
+523 行、LF、无 BOM、sha256 `d33fa9950e3d4b4bdb8f0d12b6f9e2a99e99d9bb04b52e68b650c4cb43863a85`；
+`0.7.3_0.1.48` capture 以 `git rm` 去掉。
+
+| 行 | 旧（0.7.3 / 0.1.48） | 新（0.7.4 / 0.1.50） |
+|---|---|---|
+| files / parsed / pct | 101 / 99 / 98.0% | 106 / 104 / 98.1% |
+| actionable / notices / unreliable / withheld | 3 / 912 / 24 / 0 | 3 / 977 / 26 / 0 |
+| unchecked / total / notparse | 3703 / 939 / 2 | 4073 / 1006 / 2 |
+| top_file @ findings | `src/app/model.mbt` @ 50 | `src/app/model.mbt` @ 50 |
+| 编译器行 | 117 warnings / 0 errors | 118 / 0（同 `$CORE_REGATED`） |
+
+### 4. demoted 18 → 16：A/B 说明 18 量的是没有接口索引的环境
+
+`release.ps1` 的 `$PERFN_DEMOTED` 在 0.7.3 线上是 18（B=8、L=10；多出的两条是
+`@lexbuf.Lexbuf::from_fn` 与 `@lexbuf.AsyncLexbuf::from_fn`）。0.7.4 的 per-function 普查实测
+**core actionable=38、demoted=16**（B=8、L=8，只剩 `@io.*::new_uninitialized` 的八处）。
+
+A/B（每棵树都 `moon build --target wasm` 后跑同一份 core 语料，`--extern-iface-dir` 指向
+本仓库 `.repos`）：444b909（已发布 0.7.2）、5d12066（设 18 的 0.7.3 线提交）、fb843db
+（0676）、b425d33（0677）、c0cf541（0678）、fb29ce6（0.7.4）**全部 actionable=38 demoted=16**。
+同一枚 0.7.4 wasm 跑同一份语料，只把 `--extern-iface-dir` 省掉 ⇒ **demoted=18、actionable=37**，
+`async_read_line_test.mbt:21` 与 `read_line_test.mbt:48` 两条 `@lexbuf.*::from_fn` 原样回来。
+worktree 没有自己的 `.repos` ⇒ 从 worktree 根跑的 A/B 就是无索引那一次。模块视图（带索引）
+仍是 demoted 15、actionable 22、与 per-function 共同位点 8——15 分辨不出索引在不在，16/18 能。
+
+### 5. 合并带来的重号章节：本地 0673 改为 0674
+
+`check_readme_links.ps1` 第 9 节报 `0673` 用了两次：0.7.3 线带来一章 0673（元组 `for` 头），
+本地线也有一章 0673（SSA 覆盖轴）。已发布那一章保留原号；本地那一章改号 0674，并在章首注入
+一段编号注记。LOOP.md 规则 76 的「这一条来自 0673」同步指 0674。
+
+### 6. 数字的位移（全部实测）
+
+- self-scan：files 299→300（合并带入 `parser_0673_test.mbt`）、notices 2276→2284（`test
+  declaration` 1937→1943、`const declaration` 7→9）、printed 161 不变、aggregated 2115→2123、
+  calls `sites=5858 checked=1253→1255 not-verified=4605→4603 share=21.3%→21.4%`、
+  unchecked 4810→4808。
+- 七语料 `$PINNED` 全部不变；八树 notice 24222→24230（4074+20156）；unverified 八树
+  method 25688→25686、not-verified 33868→33866。
+- SSA：files 281→282、functions 1494→1496、partial 1489→1491、declined 6879→6881、
+  instructions 9685→9682；decline 表 expr-list 506→507、expr-method-call 2228→2225、
+  expr-tuple 32→33、stmt-let-destruct 93→94、stmt-tail-expr 1363→1365。
+- 不变的：suppression-off 713/1350、control 13 of 13、iface-sig 2941/2280、soundiness、
+  raiseq、dir2、noticeflood、settle_0505 GATE OK。
+
+### 7. 落地清单
+
+- `moon.mod`：0.7.3 → 0.7.4；`src/sa/provenance.mbt` 五字段文件名；`main.mbt`、测试。
+- `_verify/release.ps1`：`$NOTICE_TOTAL` 24230、`$NOTICE_SPLIT_AGGREGATED` 20156、
+  `$SELF_FILES` 300、`$SELF_NOTICES`、`$SELF_AGGREGATED` 2123、`$SELF_CALLS`、
+  `$SELF_UNCHECKED` 4808、`$UNVERIFIED_SPLIT_EIGHT`、`$SSA_COST`、`$SSA_DECLINE`、
+  `$LUNAFLOW_SCAN`/`$LUNAFLOW_MOONCHECK`/sha256、`$PERFN_DEMOTED`/`$PERFN_DEMOTED_TOTAL` 16、
+  `$NARRATIVE_CHAPTERS`、`$LOOP_RULES` 79 及各段 0679 注释。
+- `_verify/census_perfunction.ps1`：family L 说明（lexbuf 两条只在无接口索引时出现）。
+- `_verify/check_readme_links.ps1`：`ANALYZER_NAME`/`ANALYZER_VERSION` pin。
+- README.md / README.zh.md / SKILL.md / .dsh SKILL.md / EXTENSIONS.md / QA_TODO.md：
+  0.7.4、0.1.50、106/104(98.1%)、118、五字段文件名、24,230、300、1943、9、2123、21.4%、
+  3,987、4,603、33,866、25,686、SSA 282/1496/9682/6881、demoted 16。
+- CHANGELOG.md / CHANGELOG.zh.md：0.7.4 节；LOOP.md：规则 79。

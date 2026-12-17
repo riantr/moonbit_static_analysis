@@ -6721,3 +6721,66 @@ registry serves, with the PUBLISHED 0.7.3 artifact:
 The capture is `_verify/fixtures/lunaflow_scan_0.7.3_0.1.47.out` (36,238 bytes, 472 lines,
 LF, no BOM, sha256 `ca6645c9...`); the `0.1.46` capture was renamed away, not kept beside
 it.
+
+## 0.7.4 -- the artifact name names its analyzer, and every pin in the release was measured over the merged tree
+
+**This release sits on the published 0.7.3 lineage** (the tuple-binder fix, v0.7.3) and
+merges the local line that had continued from 0.7.2 (increments 0676, 0677, 0678 and the
+SSA decline-reason table, chapter 0674) into one tree.
+
+THE FILENAME NOW NAMES ITS ANALYZER. A scan artifact used to be
+`<package>_<version>_<moonbit>_<stamp>.mmd` -- four fields. It is now
+`<package>_<version>_<analyzer>-<analyzer-version>_<moonbit>_<stamp>.mmd` -- five, with
+`analyzer` = `moonbit_static_analysis-0.7.4`. The reason is the same one `moonbit` is in the
+name for: a release reads a shape the next one may not, so the artifact has to name WHICH
+analyzer produced it, not only which compiler read the target. Both the `.mmd` diagram and
+the `.md` text report carry the same stem, and the default report path is
+`_build/qa/<package>_<version>_<analyzer>-<analyzer-version>_<toolchain>_<stamp>.md`.
+
+THE PUBLIC INTERFACE DID NOT MOVE: the analyzer name and version are private constants in
+`src/sa/provenance.mbt`, and `_verify/check_readme_links.ps1` now holds `ANALYZER_VERSION`
+equal to `moon.mod`'s version — a second copy of the version would otherwise be free to
+drift from the one the registry reads. Tests: 1943/1943 on wasm, 1768/1768 on js and
+wasm-gc.
+
+THE RECORD, RE-MEASURED OVER `riantr/LunaFlow@0.1.50` (what the registry serves):
+
+    the analyzer's row   riantr/moonbit_static_analysis@0.7.4 over riantr/LunaFlow@0.1.50
+                         106 files / 104 parsed (98.1%) / 3 actionable / 977 notices /
+                         26 unreliable / 0 withheld / 4073 unchecked / 1006 total / 2 notparse
+    the compiler's row   moon check --target all on the same tree: 118 warnings, 0 errors
+                         (moonc 1.0.0-rc2+ca74ebe6d)
+
+The three actionable findings are the same three: all in `fixtures/eva_demo/lib.mbt`, none in
+`src/`. The two PARTIAL files are `src/command/command.mbt` (`expected ')'`) and
+`src/app/ffi.mbt` (`unexpected token ','`).
+
+**A STALE PIN CORRECTED ON THE WAY OUT: the per-function demoted count is 16, not 18.**
+0.7.3's record carried 18 demoted findings (family B 8 + family L 10, the two extra L members
+being `@lexbuf.Lexbuf::from_fn` and `@lexbuf.AsyncLexbuf::from_fn`). Measured on this tree
+with the interface index the census uses, the count is 16 (L = 8: only the `@io.*`
+`new_uninitialized` `#doc(hidden)` sites). The A/B that settles it ran six commits --
+444b909 (published 0.7.2), 5d12066 (the 0.7.3-line commit that set 18), 0676, 0677, 0678
+and 0.7.4 -- all with `--extern-iface-dir` pointing at this repo's `.repos`: every one
+returns actionable=38, demoted=16. The SAME wasm over the SAME core corpus with
+`--extern-iface-dir` omitted returns demoted=18 and the two lexbuf notices come back: a
+worktree A/B has no `.repos` of its own, so its run is the no-index run. 18 was a measurement
+of the wrong environment, not of a different tree. The module view is unchanged: demoted 15,
+actionable 22, 8 sites in common.
+
+THE MERGE ALSO BROUGHT A DUPLICATE CHAPTER NUMBER: the local line's chapter on the SSA
+coverage axis (`--ssa-cost`'s `SSA-DECLINE` table) and the 0.7.3 line's chapter on the tuple
+`for` head are both numbered 0673. The local one is renumbered 0674; the published one keeps
+its number. That was the only change to the NARRATIVE's numbering.
+
+The seven corpora's own pins did not move; the derived eight-tree rows did: notices 24,230
+(4,074 printed + 20,156 aggregated), self-scan 300 files and 2284 notices (161 + 2123), calls
+5858 / 1255 checked / 4603 not verified (21.4%), unchecked 4808, unverified split method
+25,686 / not-verified 33,866; SSA cost 282 files, 1496 functions, 9682 instructions, 6881
+declined (all `gap`, `refuse` 0).
+
+The capture is `_verify/fixtures/lunaflow_scan_0.7.4_0.1.50.out` (40,158 bytes, 523 lines,
+LF, no BOM, sha256 `d33fa995...`); the `0.7.3_0.1.48` capture is removed, not kept beside it.
+It was taken with this tree's local 0.7.4 debug wasm (0.7.4 is not on the registry until
+this tag publishes); the published artifact re-measures the record after the tag, and
+replaces the bytes if they differ.

@@ -280,7 +280,10 @@ way a hand-written table rots. **A QA that is not a gate is a comment.**
       and **0673**): the tree of today has **297** and **2264**. **RE-MEASURED
       2026-12-15** (increment 0677; the counts moved with 0677's two new test
       files `src/parser/parser_0677_test.mbt` and `src/sa/sa_0677_test.mbt`):
-      the tree of today has **299** and **2276**. The pins in
+      the tree of today has **299** and **2276**. **RE-MEASURED 2026-12-18**
+      (increment 0679; the counts moved with the merged 0.7.3 line's
+      `src/parser/parser_0673_test.mbt` and this release's provenance.mbt):
+      the tree of today has **300** and **2284**. The pins in
       `_verify/release.ps1` say the same.
 
 - [x] **T7. Register both gates.** The gate roster
@@ -474,8 +477,8 @@ fixed and measured.
 
 | # | candidate | the number that would rank it | step |
 |---|---|---|---|
-| C1 | the 1937 test-declaration bodies outside the subset | the largest blind region BY COUNT | 广 |
-| C2 | the 4605 unverified call sites (five reasons, three of them silent) | the largest blind region BY DEFECT RISK | 深 |
+| C1 | the 1943 test-declaration bodies outside the subset | the largest blind region BY COUNT | 广 |
+| C2 | the 4603 unverified call sites (five reasons, three of them silent) | the largest blind region BY DEFECT RISK | 深 |
 | C3 | the merge group `arg-type` hiding MSA-007/MSA-008 | how many corpus findings are merged echoes | 深 (report shape) |
 | C4 | MSA-001 never being actionable | how many corpus files are withheld | 广 |
 
