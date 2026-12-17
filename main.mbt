@@ -80,14 +80,15 @@ async fn main {
   //                           The DEFAULT -- with no flag at all -- is
   //                           `_build/qa/<name>.md`, where `<name>` is the
   //                           same stem the mermaid artifact gets (package,
-  //                           version, toolchain, stamp) with `.md` for the
+  //                           version, analyzer, toolchain, stamp) with `.md`
+  //                           for the
   //                           text report. A path ending in a separator names
   //                           a DIRECTORY and keeps the auto name.
   //   --mmd-auto              Same, but pick the name and write it to the
   //                           working directory -- and the name is the SAME
   //                           one `scan_artifact_name` builds:
-  //                           `<package>_<version>_<moonbit>_<stamp>.mmd`, with
-  //                           `unknown` for anything it could not determine.
+  //                           `<package>_<version>_<analyzer>-<ver>_<moonbit>_<stamp>.mmd`,
+  //                           with `unknown` for anything it could not determine.
   //                           Never inside the analysed tree: this
   //                           module only ever READS the target's files.
   //   --per-function          Enter the BEHAVIORAL lens at each FUNCTION rather

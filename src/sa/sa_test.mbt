@@ -318,15 +318,16 @@ test "artifact name: a coordinate contributes the module, not the path" {
   }
   assert_eq(
     @sa.scan_artifact_name(p, "some/local/path"),
-    "moonbitlang-core_0.1.20260920_0.1.20260920_20261009T051925Z.mmd",
+    "moonbitlang-core_0.1.20260920_moonbit_static_analysis-0.7.4_0.1.20260920_20261009T051925Z.mmd",
   )
 }
 
 ///|
-/// The four fields, in order: package, target version, toolchain, stamp. The
-/// toolchain is a separate fact from the target's version and both are kept —
-/// a scan is only reproducible against a known parser.
-test "artifact name: all four fields appear in the agreed order" {
+/// The fields, in order: package, target version, analyzer (`name-version`),
+/// toolchain, stamp. The analyzer and the toolchain are separate facts from the
+/// target's version and all are kept — a scan is only reproducible against a
+/// known parser, and the analyzer's own version says which parser that was.
+test "artifact name: every field appears in the agreed order" {
   let p = @sa.ScanProvenance::{
     target: "my_pkg",
     version: "1.2.3",
@@ -335,7 +336,7 @@ test "artifact name: all four fields appear in the agreed order" {
   }
   assert_eq(
     @sa.scan_artifact_name(p, "my_pkg"),
-    "my_pkg_1.2.3_9.9.9_20261009T051925Z.mmd",
+    "my_pkg_1.2.3_moonbit_static_analysis-0.7.4_9.9.9_20261009T051925Z.mmd",
   )
 }
 
@@ -348,7 +349,10 @@ test "artifact name: an unavailable clock is written as 'unknown', not dropped" 
     scanned_at: "",
     moonbit: "0.1.20260920",
   }
-  assert_eq(@sa.scan_artifact_name(p, "t"), "t_1.0.0_0.1.20260920_unknown.mmd")
+  assert_eq(
+    @sa.scan_artifact_name(p, "t"),
+    "t_1.0.0_moonbit_static_analysis-0.7.4_0.1.20260920_unknown.mmd",
+  )
 }
 
 ///|
@@ -362,7 +366,7 @@ test "artifact name: an unavailable version is written as 'unknown', not dropped
   }
   assert_eq(
     @sa.scan_artifact_name(p, "t"),
-    "t_unknown_0.1.20260920_20261009T051925Z.mmd",
+    "t_unknown_moonbit_static_analysis-0.7.4_0.1.20260920_20261009T051925Z.mmd",
   )
 }
 
@@ -381,22 +385,26 @@ test "artifact name: an unavailable toolchain says 'unknown' IN PLACE" {
   }
   assert_eq(
     @sa.scan_artifact_name(p, "t"),
-    "t_1.0.0_unknown_20261009T051925Z.mmd",
+    "t_1.0.0_moonbit_static_analysis-0.7.4_unknown_20261009T051925Z.mmd",
   )
 }
 
 ///|
 /// The negative control for the test above: four `unknown`-able fields must
-/// still produce FOUR segments. A name that collapses them is the failure this
-/// format is most exposed to.
-test "artifact name: every field missing still yields four segments" {
+/// still produce their FOUR segments (the analyzer segment is a compile-time
+/// constant and is never `unknown`). A name that collapses them is the failure
+/// this format is most exposed to.
+test "artifact name: every field missing still yields every segment" {
   let p = @sa.ScanProvenance::{
     target: "t",
     version: "",
     scanned_at: "",
     moonbit: "",
   }
-  assert_eq(@sa.scan_artifact_name(p, "t"), "t_unknown_unknown_unknown.mmd")
+  assert_eq(
+    @sa.scan_artifact_name(p, "t"),
+    "t_unknown_moonbit_static_analysis-0.7.4_unknown_unknown.mmd",
+  )
 }
 
 ///|

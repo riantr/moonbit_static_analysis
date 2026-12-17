@@ -3,8 +3,9 @@
 //
 // A scan result is a claim about a specific tree at a specific moment. Two
 // scans of "the same target" a week apart are different artifacts, and a file
-// called `scan.mmd` cannot say which it is. So the name carries all three
-// facts: `<target-slug>-<version>_<UTC stamp>.mmd`.
+// called `scan.mmd` cannot say which it is. So the name carries every fact the
+// claim rests on: package, version, the analyzer's own name and version, the
+// toolchain, and the UTC stamp -- see `scan_artifact_stem`.
 //
 // Two decisions, both measured rather than assumed:
 //
@@ -191,12 +192,32 @@ fn pad4(n : Int32) -> String {
 }
 
 ///|
+/// The analyzer's own name. It is written into every artifact filename beside
+/// its version, because a report is only comparable against another report
+/// from the SAME analyzer: the tool's results move with its own releases --
+/// its `.mbt` subset is a property of this code, not of the target tree.
+const ANALYZER_NAME : String = "moonbit_static_analysis"
+
+///|
+/// The analyzer's own version -- the one `moon.mod` declares. The wasm has no
+/// `moon.mod` to read at run time, so the value is a constant here and
+/// `_verify/check_readme_links.ps1` holds it equal to `moon.mod`'s version.
+const ANALYZER_VERSION : String = "0.7.4"
+
+///|
+/// `<name>-<version>`: the segment an artifact filename gives the analyzer.
+fn analyzer_tag() -> String {
+  ANALYZER_NAME + "-" + ANALYZER_VERSION
+}
+
+///|
 /// The filename for a scan artifact:
-/// `<package>_<version>_<moonbit>_<stamp>.mmd`.
+/// `<package>_<version>_<analyzer>-<analyzer-version>_<moonbit>_<stamp>.mmd`.
 ///
-/// Four fields, and each answers a different question about one scan:
+/// Five fields, and each answers a different question about one scan:
 ///   - `package`  — what was read
 ///   - `version`  — which revision of it
+///   - `analyzer` — which analyzer read it, as `<name>-<version>`
 ///   - `moonbit`  — which toolchain read it
 ///   - `stamp`    — when
 ///
@@ -206,6 +227,12 @@ fn pad4(n : Int32) -> String {
 /// unchanged core checkout the `.mbt` subset went from 158 files to 173 in one
 /// change. An artifact that does not name its analyzer cannot be reproduced,
 /// or even correctly compared against a later one.
+///
+/// `analyzer` is `moonbit_static_analysis-<version>`, the tool's own name and
+/// version. The `moonbit` row says what compiler the target was read under;
+/// this row says WHICH analyzer read it. Two analyzers can run on the same
+/// toolchain and disagree about the same file -- one release reads a shape and
+/// the next does not -- so the tool has to name itself as well.
 ///
 /// `package` is the thing a human browsing a folder of scans would recognise.
 /// For a coordinate that is the module name; for a path it is the resolved
@@ -220,15 +247,16 @@ fn pad4(n : Int32) -> String {
 ///
 /// A field that could not be determined becomes the literal `unknown`. Dropping
 /// the segment instead would produce a name that looks complete and is not —
-/// and with four fields, dropping one shifts every later field into the wrong
-/// slot, so a reader would parse `core_0.1.2_20261009` as the moonbit version.
+/// and with five fields, dropping one shifts every later field into the wrong
+/// slot, so a reader would parse `core_0.1.2_0.1.20261009` as the moonbit
+/// version.
 pub fn scan_artifact_name(p : ScanProvenance, root : String) -> String {
   scan_artifact_stem(p, root) + ".mmd"
 }
 
 ///|
-/// The STEM of a scan artifact: package, version, toolchain, stamp -- and NOT
-/// the suffix.
+/// The STEM of a scan artifact: package, version, analyzer, toolchain, stamp
+/// -- and NOT the suffix.
 ///
 /// The stem is the part two artifacts of ONE scan share. The mermaid drawing
 /// and the text report are two views of the same scan, so they carry the same
@@ -251,6 +279,8 @@ pub fn scan_artifact_stem(p : ScanProvenance, root : String) -> String {
   slug(stem) +
   "_" +
   slug(or_unknown(p.version)) +
+  "_" +
+  slug(analyzer_tag()) +
   "_" +
   slug(or_unknown(p.moonbit)) +
   "_" +

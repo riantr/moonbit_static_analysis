@@ -209,7 +209,7 @@ test "a coordinate is named by its module" {
       p("moonbitlang/core", "0.1.20260920+7d59c7ec9", "20261009T051511Z"),
       "",
     ),
-    "moonbitlang-core_0.1.20260920+7d59c7ec9_0.1.20260920_20261009T051511Z.mmd",
+    "moonbitlang-core_0.1.20260920+7d59c7ec9_moonbit_static_analysis-0.7.4_0.1.20260920_20261009T051511Z.mmd",
   )
 }
 
@@ -222,7 +222,7 @@ test "a coordinate's inline version is not printed twice" {
       p("moonbitlang/core@0.4.4", "0.4.4", "20261009T051511Z"),
       "",
     ),
-    "moonbitlang-core_0.4.4_0.1.20260920_20261009T051511Z.mmd",
+    "moonbitlang-core_0.4.4_moonbit_static_analysis-0.7.4_0.1.20260920_20261009T051511Z.mmd",
   )
 }
 
@@ -236,12 +236,12 @@ test "a path is named by its RESOLVED directory, not by what was typed" {
       p(".", "0.4.4", "20261009T052045Z"),
       "D:/work/deepseek/moonbit_static_analysis",
     ),
-    "moonbit_static_analysis_0.4.4_0.1.20260920_20261009T052045Z.mmd",
+    "moonbit_static_analysis_0.4.4_moonbit_static_analysis-0.7.4_0.1.20260920_20261009T052045Z.mmd",
   )
   // A trailing separator and a redundant `.` change nothing.
   assert_eq(
     @sa.scan_artifact_name(p("./tree/", "1.0", "20261009T052045Z"), "./tree/"),
-    "tree_1.0_0.1.20260920_20261009T052045Z.mmd",
+    "tree_1.0_moonbit_static_analysis-0.7.4_0.1.20260920_20261009T052045Z.mmd",
   )
   // A `..` inside the path pops the segment before it, the way a filesystem
   // does — `a/b/..` IS `a`, so naming the artifact `b` would be wrong. This
@@ -251,7 +251,7 @@ test "a path is named by its RESOLVED directory, not by what was typed" {
       p("x", "1.0", "20261009T052045Z"),
       "D:/work/deepseek/moonbit_static_analysis/..",
     ),
-    "deepseek_1.0_0.1.20260920_20261009T052045Z.mmd",
+    "deepseek_1.0_moonbit_static_analysis-0.7.4_0.1.20260920_20261009T052045Z.mmd",
   )
 }
 
@@ -264,7 +264,9 @@ test "a Windows path becomes a legal filename" {
     p("..\\_mbcore", "0.1.20260920", "20261009T051511Z"),
     "..\\_mbcore",
   )
-  assert_eq(name, "_mbcore_0.1.20260920_0.1.20260920_20261009T051511Z.mmd")
+  assert_eq(
+    name, "_mbcore_0.1.20260920_moonbit_static_analysis-0.7.4_0.1.20260920_20261009T051511Z.mmd",
+  )
   for c in name {
     assert_true(
       c != '/' &&
@@ -289,7 +291,9 @@ test "a name is never a dotfile" {
     ".hidden",
   )
   assert_false(name.has_prefix("."))
-  assert_eq(name, "_.hidden_1.0_0.1.20260920_20261009T051511Z.mmd")
+  assert_eq(
+    name, "_.hidden_1.0_moonbit_static_analysis-0.7.4_0.1.20260920_20261009T051511Z.mmd",
+  )
 }
 
 ///|
@@ -301,11 +305,11 @@ test "a name that could not determine a version says unknown" {
   // coordinate branch, which is a different test.
   assert_eq(
     @sa.scan_artifact_name(p("..\\tree", "", "20261009T051511Z"), "..\\tree"),
-    "tree_unknown_0.1.20260920_20261009T051511Z.mmd",
+    "tree_unknown_moonbit_static_analysis-0.7.4_0.1.20260920_20261009T051511Z.mmd",
   )
   assert_eq(
     @sa.scan_artifact_name(p("..\\tree", "1.0", ""), "..\\tree"),
-    "tree_1.0_0.1.20260920_unknown.mmd",
+    "tree_1.0_moonbit_static_analysis-0.7.4_0.1.20260920_unknown.mmd",
   )
 }
 
@@ -313,7 +317,7 @@ test "a name that could not determine a version says unknown" {
 test "an empty target still yields a usable name" {
   assert_eq(
     @sa.scan_artifact_name(p("", "1.0", "20261009T051511Z"), ""),
-    "target_1.0_0.1.20260920_20261009T051511Z.mmd",
+    "target_1.0_moonbit_static_analysis-0.7.4_0.1.20260920_20261009T051511Z.mmd",
   )
 }
 
@@ -364,7 +368,7 @@ test "the stem is the name without its suffix, and the name is the stem with it"
   let prov = p("t", "1.0", "20261009T051511Z")
   assert_eq(
     @sa.scan_artifact_stem(prov, "t"),
-    "t_1.0_0.1.20260920_20261009T051511Z",
+    "t_1.0_moonbit_static_analysis-0.7.4_0.1.20260920_20261009T051511Z",
   )
   assert_eq(
     @sa.scan_artifact_name(prov, "t"),
